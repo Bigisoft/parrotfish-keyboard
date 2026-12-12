@@ -17,7 +17,6 @@ import Parrotfish.Keyboard 1.0
 InputHandler {
     id: inputHandler
 
-    readonly property int dividerWidth: Math.max(1, Math.round(Theme.pixelRatio))
     // The field reported a hidden password since it got focus: "show
     // password" drops the hidden and sensitive hints.
     property bool _hiddenSeen: false
@@ -471,35 +470,7 @@ InputHandler {
                 clip: true
                 handler: inputHandler
                 model: engine
-
-                delegate: BackgroundItem {
-                    id: delegate
-
-                    width: Theme.paddingLarge + label.width + candidateList._buttonMargin
-                    height: candidateList.height
-                    onClicked: inputHandler.select(model.text, model.index)
-
-                    Rectangle {
-                        visible: model.index > 0
-                        width: inputHandler.dividerWidth
-                        height: Math.round(delegate.height / 2)
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: label.color
-                        opacity: 0.3
-                    }
-
-                    Label {
-                        id: label
-
-                        x: Theme.paddingLarge
-                        height: delegate.height
-                        text: model.text
-                        color: inputHandler._candidateColor(model.index, delegate.highlighted)
-                        font.pixelSize: Theme.fontSizeMedium
-                        font.bold: model.whole === true
-                        verticalAlignment: Text.AlignVCenter
-                    }
-                }
+                delegate: PredictionDelegate { candidates: true; highlightFirst: engine.composing }
 
                 onAtXEndChanged: if (atXEnd && count > 0) engine.fetchMore()
 
@@ -551,37 +522,10 @@ InputHandler {
                 visible: !inputHandler._emojiOpen && !deleteColumn.covering
                 handler: inputHandler
                 model: engine
-
-                delegate: BackgroundItem {
-                    id: verticalDelegate
-
-                    width: parent.width
+                delegate: PredictionColumnDelegate {
                     height: geometry.keyHeightLandscape
-                    onClicked: inputHandler.select(model.text, model.index)
-
-                    Rectangle {
-                        visible: model.index > 0
-                        width: Math.round(verticalDelegate.width / 2)
-                        height: inputHandler.dividerWidth
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        color: verticalLabel.color
-                        opacity: 0.3
-                    }
-
-                    Label {
-                        id: verticalLabel
-
-                        width: verticalDelegate.width
-                        height: verticalDelegate.height
-                        text: model.text
-                        color: inputHandler._candidateColor(model.index, verticalDelegate.highlighted)
-                        font.pixelSize: Theme.fontSizeMedium
-                        font.bold: model.whole === true
-                        verticalAlignment: Text.AlignVCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
-                    }
+                    candidates: true
+                    highlightFirst: engine.composing
                 }
 
                 onAtYEndChanged: if (atYEnd && count > 0) engine.fetchMore()
@@ -592,10 +536,5 @@ InputHandler {
                 }
             }
         }
-    }
-
-    // The first candidate is what Space takes.
-    function _candidateColor(index, highlighted) {
-        return highlighted || (index === 0 && engine.composing) ? Theme.highlightColor : Theme.primaryColor
     }
 }

@@ -279,6 +279,34 @@ Item {
                              "/apps/parrotfish-keyboard/autocorrect": "normal" }
         }
 
+        // The bar's delegate (both handlers): a tap picks; a long press picks a
+        // Chinese candidate (on release), not a word (Jolla's: it would show
+        // the remove button where removing is allowed).
+        function test_predictionDelegate() {
+            var view = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; ListView {'
+                + ' width: 300; height: 40; orientation: ListView.Horizontal;'
+                + ' property var picked: []; property bool canRemove: false; property bool showRemoveButton: false;'
+                + ' property real _buttonMargin: 10; property real _maximumLabelWidth: 280;'
+                + ' property QtObject handler: QtObject {'
+                + '   function select(text, index) { view.picked = view.picked.concat([text]) }'
+                + '   function formatText(text) { return text } }'
+                + ' id: view; model: ListModel { ListElement { text: "你" } ListElement { text: "好" } }'
+                + ' property bool candidates: false;'
+                + ' delegate: PredictionDelegate { candidates: view.candidates } }', root)
+            function item(i) { return view.itemAtIndex(i) }
+            tryVerify(function() { return item(1) !== null })
+            mouseClick(item(1))
+            compare(view.picked, ["好"], "a tap picks")
+            mousePress(item(0)); wait(1000); mouseRelease(item(0))
+            compare(view.picked, ["好"], "a long press on a word: nothing")
+            view.candidates = true
+            mousePress(item(0)); wait(1000); mouseRelease(item(0))
+            compare(view.picked, ["好", "你"], "a long press on a candidate picks it")
+            mousePress(item(1)); wait(1000); mouseMove(item(1), 400, 20); mouseRelease(item(1), 400, 20)
+            compare(view.picked, ["好", "你"], "not if the finger left it")
+            view.destroy()
+        }
+
         // After a pick, signs typed in a row stay together: the space moves
         // after the last one (word... and word?!), also with the space
         // before ! ? kept (mot ?!).

@@ -1,2 +1,2 @@
 import QtQuick 2.15
-Text { color: "white"; property int truncationMode }
+Text { property bool highlighted; color: highlighted ? "orange" : "white"; property int truncationMode }

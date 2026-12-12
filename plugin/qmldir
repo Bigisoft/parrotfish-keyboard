@@ -11,3 +11,6 @@ FieldWriter 1.0 FieldWriter.qml
 DeleteDrag 1.0 DeleteDrag.qml
 DeleteBar 1.0 DeleteBar.qml
 DeleteColumn 1.0 DeleteColumn.qml
+PredictionItem 1.0 PredictionItem.qml
+PredictionDelegate 1.0 PredictionDelegate.qml
+PredictionColumnDelegate 1.0 PredictionColumnDelegate.qml

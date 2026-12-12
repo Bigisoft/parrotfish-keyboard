@@ -10,9 +10,8 @@
 // next words and learning from our engine (Parrotfish.Keyboard), which gets
 // the real key geometry and the text before the cursor; the typing aids;
 // emoji and emoticons; voice input; the typing language on the spacebar;
-// dividers in the bar (delegates from Jolla's HorizontalPredictionListView.qml
-// and VerticalPredictionListView.qml); plainHandler is PasteInputHandler.qml
-// with the emoji button.
+// the bar's delegates in Parrotfish.Keyboard; plainHandler is
+// PasteInputHandler.qml with the emoji button.
 import QtQuick 2.6
 import com.meego.maliitquick 1.0
 import Sailfish.Silica 1.0
@@ -27,7 +26,6 @@ InputHandler {
     property var engine: predictionEngine
 
     readonly property string language: keyboard.language
-    readonly property int dividerWidth: Math.max(1, Math.round(Theme.pixelRatio))
     property string preedit
 
     readonly property bool showApplicationSuggestions: (MInputMethodQuick.surroundingText.length + preedit.length) < 1
@@ -1463,71 +1461,7 @@ InputHandler {
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine
                 canRemove: inputHandler.showApplicationSuggestions
                            && !!MInputMethodQuick.extensions.autoFillCanRemove
-
-                // Jolla's delegate plus a divider.
-                delegate: BackgroundItem {
-                    id: delegate
-
-                    width: Theme.paddingLarge + label.width + predictionList._buttonMargin
-                    height: predictionList.height
-                    clip: predictionList.canRemove
-
-                    onClicked: {
-                        if (predictionList.showRemoveButton) {
-                            predictionList.showRemoveButton = false
-                        } else {
-                            predictionList.handler.select(model.text, model.index)
-                        }
-                    }
-
-                    onPressAndHold: {
-                        if (predictionList.canRemove && !predictionList.showRemoveButton) {
-                            predictionList.currentIndex = index
-                            delegate.HorizontalAutoScroll.keepVisible = Qt.binding(function() {
-                                return delegate.ListView.isCurrentItem
-                            })
-                            predictionList.showRemoveButton = true
-                        } else {
-                            predictionList.showRemoveButton = false
-                        }
-                    }
-
-                    Rectangle {
-                        visible: model.index > 0
-                        width: inputHandler.dividerWidth
-                        height: Math.round(delegate.height / 2)
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: label.color
-                        opacity: 0.3
-                    }
-
-                    Label {
-                        id: label
-
-                        x: Theme.paddingLarge
-                        width: Math.min(implicitWidth, predictionList._maximumLabelWidth + Theme.paddingLarge
-                                        - predictionList._buttonMargin)
-                        height: delegate.height
-                        text: predictionList.handler.formatText(model.text)
-                        font.pixelSize: Theme.fontSizeSmall
-                        verticalAlignment: Text.AlignVCenter
-                        truncationMode: TruncationMode.Fade
-                        textFormat: Text.StyledText
-                    }
-
-                    IconButton {
-                        x: label.x + label.width
-                        height: delegate.height
-                        width: delegate.height
-                        icon.source: "image://theme/icon-m-input-remove"
-                        enabled: predictionList.showRemoveButton
-                        opacity: predictionList.showRemoveButton ? 1 : 0
-
-                        onClicked: predictionList.handler.remove(model.text, model.index)
-
-                        Behavior on opacity { FadeAnimator { duration: 100 } }
-                    }
-                }
+                delegate: PredictionDelegate {}
 
                 Connections {
                     target: predictionEngine
@@ -1584,73 +1518,7 @@ InputHandler {
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine
                 canRemove: inputHandler.showApplicationSuggestions
                         && !!MInputMethodQuick.extensions.autoFillCanRemove
-
-                // Jolla's delegate plus a divider.
-                delegate: BackgroundItem {
-                    id: verticalDelegate
-
-                    width: parent.width
-                    height: geometry.keyHeightLandscape // assuming landscape!
-
-                    onClicked: {
-                        if (verticalList.showRemoveButton) {
-                            verticalList.showRemoveButton = false
-                        } else {
-                            verticalList.handler.select(model.text, model.index)
-                        }
-                    }
-
-                    onPressAndHold: {
-                        if (verticalList.canRemove && !verticalList.showRemoveButton) {
-                            verticalList.currentIndex = index
-                            verticalDelegate.HorizontalAutoScroll.keepVisible = Qt.binding(function() {
-                                return verticalDelegate.ListView.isCurrentItem
-                            })
-                            verticalList.showRemoveButton = true
-                        } else {
-                            verticalList.showRemoveButton = false
-                        }
-                    }
-
-                    Rectangle {
-                        visible: model.index > 0
-                        width: Math.round(verticalDelegate.width / 2)
-                        height: inputHandler.dividerWidth
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        color: verticalLabel.color
-                        opacity: 0.3
-                    }
-
-                    Label {
-                        id: verticalLabel
-
-                        width: verticalDelegate.width - verticalList._buttonMargin
-                        height: verticalDelegate.height
-
-                        text: verticalList.handler.formatText(model.text)
-                        font.pixelSize: Theme.fontSizeSmall
-
-                        verticalAlignment: Text.AlignVCenter
-                        horizontalAlignment: Text.AlignHCenter
-
-                        elide: Text.ElideRight
-                        textFormat: Text.StyledText
-                        fontSizeMode: Text.HorizontalFit
-                    }
-
-                    IconButton {
-                        x: verticalDelegate.width - width
-                        width: Theme.itemSizeExtraSmall
-                        height: verticalDelegate.height
-                        icon.source: "image://theme/icon-m-input-remove"
-                        enabled: verticalList.showRemoveButton
-                        opacity: verticalList.showRemoveButton ? 1 : 0
-
-                        onClicked: verticalList.handler.remove(model.text, model.index)
-
-                        Behavior on opacity { FadeAnimator { duration: 100 } }
-                    }
-                }
+                delegate: PredictionColumnDelegate { height: geometry.keyHeightLandscape }
 
                 Connections {
                     target: predictionEngine
