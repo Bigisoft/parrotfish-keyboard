@@ -32,6 +32,10 @@ QtObject {
     property bool showsPreedit: false
     property string _base: ""      // the text without the preedit
     property int _baseCursor: -1   // -1: no preedit shown
+    // The app reports its field again, unchanged (as after a commit).
+    function report() {
+        cursorPositionChanged()
+    }
     function _moveBy(n) {
         if (movesCursor)
             cursorPosition = Math.max(0, Math.min(surroundingText.length, cursorPosition + n))

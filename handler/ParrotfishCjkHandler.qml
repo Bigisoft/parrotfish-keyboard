@@ -35,7 +35,7 @@ InputHandler {
         learning: learningConfig.value === "on" && !MInputMethodQuick.extensions.parrotfishNoLearning
         onCommit: {
             engine.log("commit, length " + text.length)
-            inputHandler._ownChangeTime = Date.now()
+            inputHandler._ownChangeTime = Clock.now()
             MInputMethodQuick.sendCommit(text)
             inputHandler._shownPreedit = ""
         }
@@ -162,7 +162,7 @@ InputHandler {
             return "problem"
         if (_latinField())
             return "latin field"
-        if (Date.now() - _ownChangeTime < 500)
+        if (Clock.now() - _ownChangeTime < 500)
             return "own change"
         if (deleteDrag.dragging)
             return "drag"
@@ -201,7 +201,7 @@ InputHandler {
         // The engine's preedit is these letters too: _showPreedit sends nothing more.
         MInputMethodQuick.sendPreedit(letters, undefined, -letters.length, letters.length)
         _shownPreedit = letters
-        _ownChangeTime = Date.now()
+        _ownChangeTime = Clock.now()
         engine.typeText(letters)
     }
 
@@ -271,7 +271,7 @@ InputHandler {
         if (_resetting || shown === _shownPreedit)
             return
         engine.log("preedit, length " + shown.length)
-        _ownChangeTime = Date.now()
+        _ownChangeTime = Clock.now()
         MInputMethodQuick.sendPreedit(shown)
         _shownPreedit = shown
     }
@@ -355,7 +355,7 @@ InputHandler {
     }
 
     function _dragEnded(gone) {
-        _ownChangeTime = Date.now()
+        _ownChangeTime = Clock.now()
         if (engine.composing && gone.pending === "")
             engine.reset()   // hidden already: _showPreedit sends nothing
         engine.forgetContext()
@@ -364,7 +364,7 @@ InputHandler {
     // The bar's offer after a drag: the Han characters are back as text, the
     // pinyin of a deleted composition composes again.
     function _dragRestored(pending) {
-        _ownChangeTime = Date.now()
+        _ownChangeTime = Clock.now()
         engine.forgetContext()
         var parts = /^(.*?)([a-z']*)$/.exec(pending)   // the pinyin may hold the separator '
         if (parts[1] !== "")
@@ -413,7 +413,7 @@ InputHandler {
     // The bar's paste button: after the letters pending, if any.
     onPaste: {
         deleteDrag.stop()
-        _ownChangeTime = Date.now()   // no take-back of the pasted text's end
+        _ownChangeTime = Clock.now()   // no take-back of the pasted text's end
         if (engine.composing) {
             engine.commitRaw(text)
         } else {

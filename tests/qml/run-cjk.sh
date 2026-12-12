@@ -20,6 +20,7 @@ cp -r "$HERE/stubs/." "$TMP/imports/"
 cp "$SRC/plugin/qmldir" "$BUILD/plugin/libparrotfishkeyboard.so" "$TMP/imports/Parrotfish/Keyboard/"
 cp "$SRC/plugin/emoji/emojiutil.js" "$SRC/plugin/emoji/emoticons.js" "$TMP/imports/Parrotfish/Keyboard/"
 cp "$SRC"/plugin/qml/*.qml "$TMP/imports/Parrotfish/Keyboard/"
+cp "$HERE/clock.js" "$TMP/imports/Parrotfish/Keyboard/"   # a clock the tests move on
 ln -s "$SRC/handler/ParrotfishCjkHandler.qml" "$TMP/handlers/ParrotfishCjkHandler.qml"
 cp "$HERE/tst_cjkhandler.qml" "$TMP/"
 # The data through a folder of its own: the test writes its version file

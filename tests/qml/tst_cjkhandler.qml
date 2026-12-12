@@ -8,6 +8,7 @@ import Nemo.Configuration 1.0
 import com.meego.maliitquick 1.0
 import com.jolla.keyboard 1.0
 import "handlers"
+import Parrotfish.Keyboard 1.0
 
 // The Chinese handler (handler/ParrotfishCjkHandler.qml) with the real
 // plugin, helper and pinyin data (run-cjk.sh): keys tapped by calling
@@ -128,7 +129,7 @@ Item {
             tryCompare(MInputMethodQuick, "committedText", "你好", 3000)
             MInputMethodQuick.committedText = ""
             setField("", 0)
-            wait(600)   // past our own commit
+            Clock.advance(600)   // past our own commit
             setField("ok nihao", 8)
             tryVerify(function() { return findEngine().composing }, 3000)
             verify(tap(enter))
@@ -141,7 +142,7 @@ Item {
             typeLetters("nihao")
             tryCompare(root, "_preedit", "nihao", 3000)
             handler.reset()
-            wait(600)   // past our own preedit
+            Clock.advance(600)   // past our own preedit
             setField("nihao", 5)
             tryVerify(function() { return findEngine().composing }, 3000)
             var p = MInputMethodQuick.preedits

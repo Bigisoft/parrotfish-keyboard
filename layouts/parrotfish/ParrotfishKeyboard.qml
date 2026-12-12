@@ -11,6 +11,7 @@ import Nemo.Configuration 1.0
 import Parrotfish.Keyboard 1.0
 import "../.."
 import "arrangements.js" as Arrangements
+import "handlerchoice.js" as HandlerChoice
 import "emoji"
 import "voice"
 
@@ -346,15 +347,11 @@ KeyboardLayout {
     // fields with autocomplete="off"): our plain handler, with the emoji button.
     handler: {
         var own = model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
-        if (!own)
-            return keyboard.pasteInputHandler
-        if (type !== "")
-            return own
-        if (MInputMethodQuick.contentType !== Maliit.FreeTextContentType || MInputMethodQuick.hiddenText)
-            return keyboard.pasteInputHandler
-        if (MInputMethodQuick.predictionEnabled)
-            return own
-        return own.plainHandler ? own.plainHandler : keyboard.pasteInputHandler
+        return HandlerChoice.choose({"own": own, "plain": own ? own.plainHandler : null,
+                                     "paste": keyboard.pasteInputHandler, "everyField": type !== "",
+                                     "freeText": MInputMethodQuick.contentType === Maliit.FreeTextContentType,
+                                     "hidden": MInputMethodQuick.hiddenText,
+                                     "prediction": MInputMethodQuick.predictionEnabled})
     }
     // jolla-keyboard.qml's updateInputHandler() can read `handler` before it
     // follows the field's hints, and keep the wrong one: pick again.

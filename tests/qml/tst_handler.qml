@@ -166,7 +166,7 @@ Item {
             keyboard.layout = withNumbers
             handler.active = false
             handler.active = true
-            handler._committedDigit = false
+            handler.reset()
         }
 
         function context(text) {
@@ -207,7 +207,7 @@ Item {
             MInputMethodQuick.surroundingTextValid = true
             MInputMethodQuick.surroundingText = "4"
             MInputMethodQuick.cursorPosition = 1
-            handler._committedDigit = false
+            handler.reset()
             compare(type("yu "), "yu ", "a digit already in the text")
             MInputMethodQuick.surroundingText = "4 "
             MInputMethodQuick.cursorPosition = 2
@@ -284,7 +284,7 @@ Item {
         // before ! ? kept (mot ?!).
         function test_signsAfterPick() {
             context("I think it is ")
-            handler._awaitingReport = false
+            MInputMethodQuick.report()
             handler.applyPrediction("good", 0)
             MInputMethodQuick.committedText = ""
             MInputMethodQuick.sentKeys = []
@@ -295,7 +295,7 @@ Item {
                     ["-1,1", "-1,1", "-1,1"], "each sign replaces the space before it")
             compare(handler._currentTextBefore(), "I think it is good... ")
             context("Really ")
-            handler._awaitingReport = false
+            MInputMethodQuick.report()
             handler.applyPrediction("good", 0)
             type("?!")
             compare(handler._currentTextBefore(), "Really good?! ")
@@ -304,7 +304,7 @@ Item {
                            "/apps/parrotfish-keyboard/space-before-punctuation": true }
             Dconf.values = values
             context("Je le trouve vraiment ")
-            handler._awaitingReport = false
+            MInputMethodQuick.report()
             handler.applyPrediction("bien", 0)
             type("?!")
             compare(handler._currentTextBefore(), "Je le trouve vraiment bien ?! ")
@@ -952,7 +952,7 @@ Item {
             // A Qt app commits it and leaves the field: typing on takes it back.
             context("I think ")
             type("hel")
-            handler._ownChangeTime -= 1000   // the reset comes later, not in reply to a preedit
+            Clock.advance(1000)   // the reset comes later, not in reply to a preedit
             handler.reset()
             MInputMethodQuick.surroundingTextValid = false
             MInputMethodQuick.surroundingText = ""
@@ -978,7 +978,7 @@ Item {
             // A native app (it reports the anchor) that keeps the field: underlined.
             context("I think ")
             type("hel")
-            handler._ownChangeTime -= 1000   // an app switch, not a reply to the preedit
+            Clock.advance(1000)   // an app switch, not a reply to the preedit
             handler.reset()
             field("I think hel")
             MInputMethodQuick.anchorPosition = 11
@@ -1009,7 +1009,7 @@ Item {
             handler.reset()
             MInputMethodQuick.preedits = []
             MInputMethodQuick.committedText = ""
-            handler._ownChangeTime = 0
+            Clock.advance(1000)   // long after our last change
             MInputMethodQuick.cursorPosition = pos
             wait(450)
         }
@@ -1108,7 +1108,7 @@ Item {
             handler.reset()
             field("I think hel")
             MInputMethodQuick.cursorPosition = 10
-            handler._ownChangeTime = Date.now()
+            handler._ownChangeTime = Clock.now()   // our own change, just now
             MInputMethodQuick.cursorPosition = 11
             wait(450)
             compare(handler.preedit, "", "the app reporting our own commit")
@@ -1816,7 +1816,7 @@ Item {
             compare(handler.emoticonBefore.emoji, "\u{1F606}")
             // (Switching fields commits XD: the app reports nothing here.)
             context("see http:/")
-            handler._awaitingReport = false
+            MInputMethodQuick.report()
             compare(handler.emoticonBefore, null, "not after a letter")
             context("I <3")
             compare(handler.emoticonBefore.emoji, "\u2764\uFE0F")
@@ -1866,7 +1866,7 @@ Item {
             // A new field each time: nothing reported from the last one.
             var fresh = function(text) {
                 context(text)
-                handler._awaitingReport = false
+                MInputMethodQuick.report()
             }
             fresh("I think it is ")
             MInputMethodQuick.commits = []
@@ -1889,7 +1889,7 @@ Item {
             compare(type("good,  "), "good,  ", "not after punctuation")
             fresh("I think it is ")
             type("good ")
-            handler._spaceTime -= 1500
+            Clock.advance(1500)
             compare(type(" "), " ", "not after a pause")
             fresh("I think it is ")
             type("goo")

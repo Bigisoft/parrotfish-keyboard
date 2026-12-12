@@ -251,7 +251,7 @@ InputHandler {
 
     onRemove: {
         deleteDrag.stop()
-        _ownChangeTime = Date.now()
+        _ownChangeTime = Clock.now()
         // We're using an unused key modifier flag as a back channel.
         MInputMethodQuick.sendKey(Qt.Key_Delete, 0x80000000, text)
         _awaitingReport = false
@@ -443,7 +443,7 @@ InputHandler {
     }
 
     function _dragEnded(gone) {
-        _ownChangeTime = Date.now()
+        _ownChangeTime = Clock.now()
         _correction = null
         _emoticonReplaced = null
         _periodAdded = false
@@ -527,7 +527,7 @@ InputHandler {
         }
         if (keyboard.shiftState !== ShiftState.LockedShift)
             keyboard.shiftState = ShiftState.AutoShift
-        _spaceTime = Date.now()
+        _spaceTime = Clock.now()
     }
 
     // The field reported its text or cursor (`why`).
@@ -577,7 +577,7 @@ InputHandler {
 
     // A key, a pick or a commit of ours changes the field.
     function _ownChange() {
-        _ownChangeTime = Date.now()
+        _ownChangeTime = Clock.now()
         _reported = false
     }
 
@@ -599,7 +599,7 @@ InputHandler {
                 || pressedKey.key === Qt.Key_Return || pressedKey.key === Qt.Key_Paste)
             _ownChange()
         else
-            _ownChangeTime = Date.now()
+            _ownChangeTime = Clock.now()
         deleteDrag.stop()
         var handled = false
         var correction = _correction
@@ -646,7 +646,7 @@ InputHandler {
                 keyboard.shiftState = ShiftState.AutoShift
             }
             if (!_periodAdded)
-                _spaceTime = Date.now()
+                _spaceTime = Clock.now()
 
             handled = true
 
@@ -926,7 +926,7 @@ InputHandler {
     // the word is taken back as preedit, for the bar's corrections.
     function _takeBackAtCursor() {
         if (!active || preedit !== "" || Voice.state !== "off" || _emojiDeleting !== null || deleteDrag.dragging
-                || Date.now() - _ownChangeTime < 500
+                || Clock.now() - _ownChangeTime < 500
                 || !MInputMethodQuick.surroundingTextValid || MInputMethodQuick.hasSelection
                 || (keyboard.layout && keyboard.layout.emojiView === true))
             return
@@ -1051,7 +1051,7 @@ InputHandler {
             predictionEngine.log("reset: preedit of " + preedit.length + (_tappedBack !== null ? " taken back" : ""))
             _interrupted = preedit
             _resetKept = true
-            _interruptedCommitted = Date.now() - _ownChangeTime < 300
+            _interruptedCommitted = Clock.now() - _ownChangeTime < 300
         }
         preedit = ""
         _correction = null
@@ -1159,7 +1159,7 @@ InputHandler {
 
     // Whether this Space, within a second of the last after a word, types a period.
     function _periodOnDoubleSpace(spaceTime) {
-        if (spaceTime === 0 || Date.now() - spaceTime > 1000
+        if (spaceTime === 0 || Clock.now() - spaceTime > 1000
                 || doubleSpacePeriodConfig.value === false || doubleSpacePeriodConfig.value === "false")
             return false
         var before = _currentTextBefore()

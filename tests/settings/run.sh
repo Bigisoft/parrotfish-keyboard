@@ -31,7 +31,7 @@ for f in "$HERE"/stubs/Sailfish/Silica/*.qml; do
 done
 cp -r "$HERE/stubs/." "$TMP/imports/"
 cp "$SRC/plugin/qmldir" "$BUILD/plugin/libparrotfishkeyboard.so" "$TMP/imports/Parrotfish/Keyboard/"
-cp "$SRC"/plugin/qml/*.qml "$TMP/imports/Parrotfish/Keyboard/"
+cp "$SRC"/plugin/qml/*.qml "$SRC"/plugin/qml/*.js "$TMP/imports/Parrotfish/Keyboard/"
 cp "$SRC"/plugin/emoji/*.js "$TMP/imports/Parrotfish/Keyboard/"
 # The build's dictionaries but fr, uk and el (to download), and a
 # downloaded de that is not this release's (an update).

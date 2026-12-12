@@ -181,6 +181,12 @@ if(PARROTFISH_PLUGIN AND QMLTESTRUNNER)
     set_tests_properties(qml PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
 endif()
 
+# The layout's pure parts (arrangements, handler choice): no plugin needed.
+if(QMLTESTRUNNER)
+    add_test(NAME qml-layout COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-layout.sh)
+    set_tests_properties(qml-layout PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
+endif()
+
 # The settings pages (tests/settings), in a private D-Bus session with dconf.
 find_program(DBUS_RUN_SESSION dbus-run-session)
 find_program(DCONF_TOOL dconf)
