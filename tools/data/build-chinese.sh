@@ -31,16 +31,32 @@ fetch https://download.fcitx-im.org/data/dict-20260907.tar.zst \
 fetch https://download.fcitx-im.org/data/lm_sc.arpa-20260629.tar.zst \
     06808333b9173e5374cf2cb5afc12d08f5625bf9abb536489cac376fc05f2e7f
 
+# libime compresses the dictionary with the libzstd it loads, and zstd's
+# output differs between its versions: a pinned one, for the same bytes.
+fetch https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz \
+    eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3
+zstdlib=$dl/zstd-1.5.7/lib
+if [ ! -e "$zstdlib/libzstd.so.1" ]; then
+    rm -rf "$dl/zstd-1.5.7"
+    tar -xzf "$dl/zstd-1.5.7.tar.gz" -C "$dl"
+    make -s -C "$zstdlib" -j"$(nproc)" libzstd > /dev/null
+fi
+with_zstd() { # command args...
+    LD_LIBRARY_PATH=$zstdlib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} "$@"
+}
+with_zstd ldd "$tools/libime_pinyindict" | grep -q "$zstdlib/libzstd" \
+    || { echo "libime_pinyindict doesn't load $zstdlib/libzstd.so.1" >&2; exit 1; }
+
 tmp=$out/tmp
 rm -rf "$tmp"
 mkdir -p "$tmp"
 zstd -dcq "$dl/dict-20260907.tar.zst" | tar -xf - -C "$tmp" dict_sc.txt dict_extb.txt
 zstd -dcq "$dl/lm_sc.arpa-20260629.tar.zst" | tar -xf - -C "$tmp" lm_sc.arpa
 
-"$tools/libime_pinyindict" "$tmp/dict_sc.txt" "$out/sc.dict"
-"$tools/libime_pinyindict" "$tmp/dict_extb.txt" "$out/extb.dict"
+with_zstd "$tools/libime_pinyindict" "$tmp/dict_sc.txt" "$out/sc.dict"
+with_zstd "$tools/libime_pinyindict" "$tmp/dict_extb.txt" "$out/extb.dict"
 # The options of libime's data/CMakeLists.txt.
-"$tools/libime_slm_build_binary" -s -a 22 -q 4 trie "$tmp/lm_sc.arpa" "$out/zh_CN.lm"
-"$tools/libime_prediction" "$out/zh_CN.lm" "$tmp/lm_sc.arpa" "$out/zh_CN.lm.predict"
+with_zstd "$tools/libime_slm_build_binary" -s -a 22 -q 4 trie "$tmp/lm_sc.arpa" "$out/zh_CN.lm"
+with_zstd "$tools/libime_prediction" "$out/zh_CN.lm" "$tmp/lm_sc.arpa" "$out/zh_CN.lm.predict"
 rm -rf "$tmp"
 (cd "$out" && sha256sum sc.dict extb.dict zh_CN.lm zh_CN.lm.predict)

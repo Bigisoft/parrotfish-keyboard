@@ -215,12 +215,19 @@ Item {
         }
 
         // Picks a suggestion, then types `sign`: what reached the field after
-        // the pick, and whether the pick's space was deleted.
+        // the pick, and whether the pick's space was replaced (one replacing
+        // commit where the field reports its text, else a Backspace event).
         function pickThen(word, sign) {
             handler.applyPrediction(word, 0)
             MInputMethodQuick.sentKeys = []
+            MInputMethodQuick.commits = []
             var text = type(sign)
-            return [text, MInputMethodQuick.sentKeys.indexOf(Qt.Key_Backspace) >= 0]
+            var last = MInputMethodQuick.commits[MInputMethodQuick.commits.length - 1]
+            verify(last !== undefined, "a commit")
+            if (MInputMethodQuick.surroundingTextValid)
+                compare(MInputMethodQuick.sentKeys, [], "no Backspace event")
+            return [text, MInputMethodQuick.sentKeys.indexOf(Qt.Key_Backspace) >= 0
+                          || (last[0] === -1 && last[1] === 1)]
         }
 
         // A pick ends a word as Space does: the same text, Shift back to
@@ -249,6 +256,8 @@ Item {
             context("I think it is ")
             compare(pickThen("good", "?"), ["? ", true], "default: the space goes")
             compare(pickThen("good", ":"), [": ", true])
+            MInputMethodQuick.surroundingTextValid = false   // a field that doesn't report its text
+            compare(pickThen("good", "?"), ["? ", true], "a Backspace event")
             var values = { "/apps/parrotfish-keyboard/languages": "fr en",
                            "/apps/parrotfish-keyboard/autocorrect": "normal" }
             values[key] = true
@@ -279,8 +288,11 @@ Item {
             handler.applyPrediction("good", 0)
             MInputMethodQuick.committedText = ""
             MInputMethodQuick.sentKeys = []
+            MInputMethodQuick.commits = []
             type("...")
-            compare(MInputMethodQuick.sentKeys, [Qt.Key_Backspace, Qt.Key_Backspace, Qt.Key_Backspace])
+            compare(MInputMethodQuick.sentKeys, [])
+            compare(MInputMethodQuick.commits.map(function(c) { return c[0] + "," + c[1] }),
+                    ["-1,1", "-1,1", "-1,1"], "each sign replaces the space before it")
             compare(handler._currentTextBefore(), "I think it is good... ")
             context("Really ")
             handler._awaitingReport = false
@@ -423,6 +435,35 @@ Item {
             listed.reload()
             compare(listed.count, 0)
             listed.destroy()
+        }
+
+        // Words kept since the last save (a text's end, the keyboard's close,
+        // 50 words): a change from the settings page stores them first, then
+        // wins over them.
+        function test_learningSettingsUnsaved() {
+            learningMode("on")
+            for (var k = 0; k < 3; ++k) {
+                context("Yesterday I met ")   // a new text: the last one's saved
+                compare(type("zentrolf "), "zentrolf ")
+                compare(type("blorvith "), "blorvith ")
+                type("and ")
+            }
+            var listed = Qt.createQmlObject('import Parrotfish.Keyboard 1.0; LearnedWords {}', root)
+            listed.forget("blorvith", "en")
+            listed.destroy()
+            Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                             "/apps/parrotfish-keyboard/autocorrect": "normal",
+                             "/apps/parrotfish-keyboard/learning": "on",
+                             "/apps/parrotfish-keyboard/learning-changed":
+                                 JSON.stringify({"forget": "blorvith", "language": "en", "at": Date.now()}) }
+            context("Today I met ")
+            type("zentr")
+            verify(bar().split(" ").indexOf("zentrolf") >= 0, "kept: " + bar())
+            backspace(); backspace(); backspace(); backspace(); backspace()
+            context("Today I met ")
+            type("blorv")
+            verify(bar().split(" ").indexOf("blorvith") < 0, "forgotten: " + bar())
+            backspace(); backspace(); backspace(); backspace(); backspace()
         }
 
         // slips.log counts the suggestions used, and of them the learned ones,

@@ -70,6 +70,9 @@ public:
     explicit Learned(LearnParams params = {});
     const LearnParams &params() const { return m_params; }
 
+    // The key of `word` in words and next: its lowercase spelling.
+    static std::u32string key(const std::u32string &word);
+
     // A text ends (the keyboard closes, the field is emptied): a new word
     // counts once per text.
     void endText();

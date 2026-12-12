@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "learningstore.h"
+#include "learnedkey.h"
 
 #include <QDateTime>
 #include <algorithm>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMap>
 #include <QtDebug>
 
@@ -27,12 +30,14 @@ QString LearningStore::defaultPath()
     return QDir::homePath() + QStringLiteral("/.local/share/parrotfish-keyboard/learning.db");
 }
 
-LearningStore::LearningStore(const QString &path)
+LearningStore::LearningStore(const QString &path, Mode mode)
 {
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    if (sqlite3_open_v2(path.toUtf8().constData(), &m_db,
-                        SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nullptr) != SQLITE_OK) {
-        qWarning("parrotfish: can't open %s: %s", qPrintable(path), sqlite3_errmsg(m_db));
+    if (mode == ReadWrite)
+        QDir().mkpath(QFileInfo(path).absolutePath());
+    const int flags = mode == ReadOnly ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE;
+    if (sqlite3_open_v2(path.toUtf8().constData(), &m_db, flags, nullptr) != SQLITE_OK) {
+        if (mode == ReadWrite)
+            qWarning("parrotfish: can't open %s: %s", qPrintable(path), sqlite3_errmsg(m_db));
         sqlite3_close(m_db);
         m_db = nullptr;
         return;
@@ -40,6 +45,8 @@ LearningStore::LearningStore(const QString &path)
     // A write waits for another's: the keyboard's writer storing a language
     // whole after fading (a second or so on a phone), the settings page.
     sqlite3_busy_timeout(m_db, 5000);
+    if (mode == ReadOnly)
+        return;
     // auto_vacuum only takes effect before the first table is created: freed
     // pages are given back by prune().
     if (!exec("PRAGMA auto_vacuum = INCREMENTAL")
@@ -395,7 +402,7 @@ void LearningStore::forgetWord(const QString &word, const QString &language)
 {
     if (!m_db)
         return;
-    const QByteArray key = word.toLower().toUtf8();
+    const QByteArray key = learnedKey(word).toUtf8();
     const QByteArray lang = language.toUtf8();
     if (!exec("BEGIN"))
         return;
@@ -446,6 +453,35 @@ void LearningStore::clearAll()
     if (!exec("COMMIT"))
         exec("ROLLBACK");
     exec("PRAGMA incremental_vacuum");
+}
+
+QString LearningStore::forgetChange(const QString &word, const QString &language)
+{
+    return QString::fromUtf8(QJsonDocument(QJsonObject{{QStringLiteral("forget"), word},
+                                                       {QStringLiteral("language"), language},
+                                                       {QStringLiteral("at"), QDateTime::currentMSecsSinceEpoch()}})
+                                 .toJson(QJsonDocument::Compact));
+}
+
+QString LearningStore::clearChange(const QString &language)
+{
+    return QString::fromUtf8(QJsonDocument(QJsonObject{{QStringLiteral("clear"), language},
+                                                       {QStringLiteral("at"), QDateTime::currentMSecsSinceEpoch()}})
+                                 .toJson(QJsonDocument::Compact));
+}
+
+void LearningStore::apply(const QString &change)
+{
+    const QJsonObject c = QJsonDocument::fromJson(change.toUtf8()).object();
+    if (c.contains(QLatin1String("forget"))) {
+        forgetWord(c.value(QLatin1String("forget")).toString(), c.value(QLatin1String("language")).toString());
+    } else if (c.contains(QLatin1String("clear"))) {
+        const QString language = c.value(QLatin1String("clear")).toString();
+        if (language.isEmpty())
+            clearAll();
+        else
+            clearLanguage(language);
+    }
 }
 
 QStringList LearningStore::languagesWithData() const

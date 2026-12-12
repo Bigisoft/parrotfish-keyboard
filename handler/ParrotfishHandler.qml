@@ -210,18 +210,18 @@ InputHandler {
         defaultValue: false
     }
 
-    // Bumped by the settings page after it changed learning.db.
+    // Set by the settings page after it changed learning.db: what it did.
     ConfigurationValue {
         id: learningChangedConfig
         key: "/apps/parrotfish-keyboard/learning-changed"
-        defaultValue: 0
+        defaultValue: ""
         property string _seen   // the value last acted on (not a binding)
         Component.onCompleted: _seen = String(value)
         onValueChanged: {
             if (String(value) === _seen)
                 return
             _seen = String(value)
-            predictionEngine.reloadLearned()
+            predictionEngine.reloadLearned(_seen)
         }
     }
 
@@ -751,14 +751,8 @@ InputHandler {
                     var afterSign = _autoSpacedSign
                     if (autoSpaced !== "" && (afterSign ? ".?!" : ",.;:?!").indexOf(pressedKey.text) >= 0
                             && (_endsTextBefore(autoSpaced) || _textBefore() === _autoSpacedBefore)) {
-                        // The pick's space: a Backspace key event.
                         var reported = _textBefore()   // as at a pick: unchanged if the app is late
-                        if (afterSign || !_spaceBefore(pressedKey.text)) {
-                            MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
-                            if (_awaitingReport)
-                                _committedContext = _committedContext.slice(0, -1)
-                        }
-                        commit(pressedKey.text + " ")
+                        commit(pressedKey.text + " ", afterSign || !_spaceBefore(pressedKey.text) ? " " : "")
                         if (".?!".indexOf(pressedKey.text) >= 0) {
                             _autoSpaced = pressedKey.text + " "
                             _autoSpacedBefore = reported
@@ -1032,7 +1026,8 @@ InputHandler {
     Connections {
         target: MInputMethodQuick
         onActiveChanged: {
-            predictionEngine.log("keyboard " + (MInputMethodQuick.active ? "shown" : "hidden"))
+            if (inputHandler.active)
+                predictionEngine.log("keyboard " + (MInputMethodQuick.active ? "shown" : "hidden"))
             if (!MInputMethodQuick.active) {
                 Voice.pause()
                 return

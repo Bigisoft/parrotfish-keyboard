@@ -22,7 +22,9 @@ struct sqlite3;
 class LearningStore
 {
 public:
-    explicit LearningStore(const QString &path);
+    // ReadOnly: no file created, no schema change, no pruning (diagnostics).
+    enum Mode { ReadWrite, ReadOnly };
+    explicit LearningStore(const QString &path, Mode mode = ReadWrite);
     // ~/.local/share/parrotfish-keyboard/learning.db
     static QString defaultPath();
     ~LearningStore();
@@ -86,6 +88,12 @@ public:
     void clearLanguage(const QString &language);
     // Forgets everything learned, the undo memory included.
     void clearAll();
+    // Those three as text, for the settings page to tell the keyboard,
+    // which makes them again over the words it hasn't saved yet (apply());
+    // each one differs from the last (a time in it).
+    static QString forgetChange(const QString &word, const QString &language);
+    static QString clearChange(const QString &language);   // "": clearAll()
+    void apply(const QString &change);   // anything else: nothing
     // The languages something is learned in (words, pairs, undos or words
     // typed), as codes.
     QStringList languagesWithData() const;

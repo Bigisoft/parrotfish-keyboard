@@ -131,7 +131,7 @@ QString KeyboardInfo::diagnostics() const
     }
     g_object_unref(client);
     lines << QString();
-    lines << LearningStore(LearningStore::defaultPath()).summary();
+    lines << LearningStore(LearningStore::defaultPath(), LearningStore::ReadOnly).summary();
     return lines.join(QLatin1Char('\n'));
 }
 

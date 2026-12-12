@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 ccontino84
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "dconfwrite.h"
 #include "learnedwords.h"
+#include "learnedkey.h"
 #include "cjkpaths.h"
 #include "helper/learningfiles.h"
 
@@ -94,9 +96,10 @@ void LearnedWords::reload()
 void LearnedWords::forget(const QString &word, const QString &language)
 {
     m_store->forgetWord(word, language);
+    writeDconfString(LearningChangedKey, LearningStore::forgetChange(word, language));
     for (int row = m_rows.size() - 1; row >= 0; --row) {
         const Row &r = m_rows.at(row);
-        if (r.word.toLower() != word.toLower() || (!language.isEmpty() && r.language != language))
+        if (learnedKey(r.word) != learnedKey(word) || (!language.isEmpty() && r.language != language))
             continue;
         beginRemoveRows(QModelIndex(), row, row);
         m_rows.removeAt(row);
@@ -125,16 +128,18 @@ void LearnedWords::clearLanguage(const QString &language)
 {
     if (language == CjkPaths::code()) {
         clearChinese();
-        return;
+    } else {
+        m_store->clearLanguage(language);
+        reload();
     }
-    m_store->clearLanguage(language);
-    reload();
+    writeDconfString(LearningChangedKey, LearningStore::clearChange(language));
 }
 
 void LearnedWords::clearAll()
 {
     m_store->clearAll();
     clearChinese();
+    writeDconfString(LearningChangedKey, LearningStore::clearChange(QString()));
     beginResetModel();
     m_rows.clear();
     endResetModel();

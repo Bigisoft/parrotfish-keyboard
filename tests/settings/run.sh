@@ -67,7 +67,16 @@ dbus-run-session -- bash -c '
     timeout 120 "$RUNNER" -input tst_settings.qml 2>&1 | tee "$TMP/log"
     left=$(dconf dump /apps/parrotfish-keyboard/)
     if [ -n "$left" ]; then echo "FAIL!  : keys left after Reset:"; echo "$left"; exit 1; fi
-    echo "PASS   : nothing left under /apps/parrotfish-keyboard/ after Reset"'
+    echo "PASS   : nothing left under /apps/parrotfish-keyboard/ after Reset"
+    # LearnedWords tells the keyboard through the real dconf (the stand-in
+    # cannot see it): clearing Chinese again, alone, then reading the key.
+    echo 3 > "$HOME/.local/share/parrotfish-keyboard/learning-zh-Hans/count"
+    timeout 60 "$RUNNER" -input tst_settings.qml Settings::test_learnedChinese 2>&1 | tee -a "$TMP/log"
+    change=$(dconf read /apps/parrotfish-keyboard/learning-changed)
+    case "$change" in
+        *\"clear\":\"zh-Hans\"*) echo "PASS   : the keyboard is told (learning-changed $change)" ;;
+        *) echo "FAIL!  : the keyboard is not told: learning-changed \"$change\""; exit 1 ;;
+    esac'
 # QML warnings (a TypeError in a binding, a missing property) fail it too;
 # not Qt 5.15's about the Connections syntax Qt 5.6 needs.
 if grep -E '\.qml:[0-9]+(:[0-9]+)?: ' "$TMP/log" | grep -v 'Implicitly defined onFoo'; then

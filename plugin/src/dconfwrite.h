@@ -11,6 +11,9 @@
 // The keyboard watches it: dictionaries or the pinyin data were downloaded
 // or deleted.
 const char *const DictionariesChangedKey = "/apps/parrotfish-keyboard/dictionaries-changed";
+// The keyboard watches it too: the learned data changed (a
+// LearningStore change).
+const char *const LearningChangedKey = "/apps/parrotfish-keyboard/learning-changed";
 
 inline void writeDconfString(const char *key, const QString &value)
 {

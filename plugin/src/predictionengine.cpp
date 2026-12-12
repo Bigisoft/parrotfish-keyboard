@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "predictionengine.h"
+#include "learnedkey.h"
 #include "languages.h"
 
 #include "parrotfish/utf8.h"
@@ -24,23 +25,12 @@ const int UndosToStop = LearningStore::UndosToStop;
 // slips.log counts the words typed in batches of this many.
 const int SlipsWordBatch = 50;
 
-std::u32string toU32(const QString &s)
-{
-    const QVector<uint> ucs4 = s.toUcs4();
-    return std::u32string(ucs4.begin(), ucs4.end());
-}
-
 parrotfish::EngineParams mvpParams()
 {
     parrotfish::EngineParams params;
     params.strength = parrotfish::Strength::Normal;
     params.corrector.completions = true;
     return params;
-}
-
-QString fromU32(const std::u32string &s)
-{
-    return QString::fromUcs4(reinterpret_cast<const uint *>(s.data()), static_cast<int>(s.size()));
 }
 
 } // namespace
@@ -123,7 +113,7 @@ void PredictionEngine::committed(const QString &textBefore, const QString &text)
 
 void PredictionEngine::replaceKept(const QString &corrected, const QString &typed)
 {
-    if (m_kept.valid && QString(fromU32(m_kept.word)).toLower() == corrected.toLower())
+    if (m_kept.valid && parrotfish::Learned::key(m_kept.word) == parrotfish::Learned::key(toU32(corrected)))
         m_kept.word = toU32(typed);
 }
 
@@ -167,11 +157,13 @@ void PredictionEngine::maintainLearned()
         qInfo("parrotfish: learned data faded or trimmed in %.1f ms", timer.nsecsElapsed() / 1e6);
 }
 
-void PredictionEngine::reloadLearned()
+void PredictionEngine::reloadLearned(const QString &change)
 {
     flush();
     m_kept.valid = false;
-    m_writer->wait();   // ours first: the file as the settings page left it
+    saveLearned();
+    m_writer->post([change](LearningStore &store) { store.apply(change); });
+    m_writer->wait();
     m_learned = parrotfish::Learned(m_learned.params());
     m_store->loadLearned(m_learned);
     m_undos = m_store->undos();
@@ -526,9 +518,10 @@ QString PredictionEngine::resolveTap(const QString &preedit, const QString &lift
 // still being typed: the leading language now).
 QString PredictionEngine::fixLanguage(const QString &typed) const
 {
-    if (typed.compare(m_preedit, Qt::CaseInsensitive) == 0)
+    const QString key = learnedKey(typed);
+    if (key == learnedKey(m_preedit))
         return leadingLanguage();
-    return m_fixLanguages.value(typed.toLower(), leadingLanguage());
+    return m_fixLanguages.value(key, leadingLanguage());
 }
 
 void PredictionEngine::rejectCorrection(const QString &typed)
@@ -536,7 +529,7 @@ void PredictionEngine::rejectCorrection(const QString &typed)
     flush();
     if (m_learning == QLatin1String("off") || m_learnPaused)
         return;   // nothing learned
-    const QString language = fixLanguage(typed), lower = typed.toLower();
+    const QString language = fixLanguage(typed), lower = learnedKey(typed);
     // A valid word fixed by Strong is left alone after one undo.
     int &count = m_undos[qMakePair(language, lower)];
     count = m_strongFixes.contains(lower) ? UndosToStop : count + 1;
@@ -551,7 +544,7 @@ void PredictionEngine::acceptCorrection(const QString &typed)
     flush();
     if (m_learnPaused)
         return;
-    const QString language = fixLanguage(typed), lower = typed.toLower();
+    const QString language = fixLanguage(typed), lower = learnedKey(typed);
     if (!m_undos.remove(qMakePair(language, lower)))
         return;
     m_writer->post([language, lower](LearningStore &store) { store.setUndos(language, lower, 0); });
@@ -618,9 +611,9 @@ void PredictionEngine::logSlips(const QString &typed, const QString &meant, cons
     }
     // Strong's fixes of valid words: their own lines, with the margin.
     QString prefix = how, suffix;
-    const auto strong = m_strongFixes.constFind(typed.toLower());
+    const auto strong = m_strongFixes.constFind(learnedKey(typed));
     if (how != QLatin1String("picked") && strong != m_strongFixes.constEnd()
-            && strong->first == meant.toLower()) {
+            && strong->first == learnedKey(meant)) {
         prefix = QStringLiteral("strong ") + how;
         suffix = QStringLiteral(" margin=") + QString::number(strong->second, 'f', 1);
     }
@@ -667,9 +660,9 @@ void PredictionEngine::countUse(const QString &how, const QString &word)
         const parrotfish::Learned::Language *l = learning ? m_learned.language(leadingLanguage().toStdString())
                                                           : nullptr;
         if (l) {
-            const std::u32string prev = toU32(fromU32(parrotfish::Engine::previousWord(toU32(m_context))).toLower());
+            const std::u32string prev = parrotfish::Learned::key(parrotfish::Engine::previousWord(toU32(m_context)));
             const auto it = l->next.find(prev);
-            if (it != l->next.end() && it->second.count(toU32(word.toLower())))
+            if (it != l->next.end() && it->second.count(parrotfish::Learned::key(toU32(word))))
                 ++m_uses.nextLearned;
         }
         return;
@@ -810,7 +803,7 @@ void PredictionEngine::update()
                 break;
             items.append(fromU32(s.word));
         }
-        const QString language = leadingLanguage(), lower = m_preedit.toLower();
+        const QString language = leadingLanguage(), lower = learnedKey(m_preedit);
         const int undos = m_learning == QLatin1String("off") ? 0 : m_undos.value(qMakePair(language, lower));
         if (r.autocorrect == 0 && undos < UndosToStop) {
             autocorrection = items.value(0);
@@ -820,7 +813,7 @@ void PredictionEngine::update()
             if (r.realWordFix) {
                 if (m_strongFixes.size() > 32)
                     m_strongFixes.clear();
-                m_strongFixes.insert(lower, qMakePair(autocorrection.toLower(), r.margin));
+                m_strongFixes.insert(lower, qMakePair(learnedKey(autocorrection), r.margin));
             }
         }
         if (m_debug)

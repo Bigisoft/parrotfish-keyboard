@@ -386,7 +386,7 @@ Item {
 
         // Chinese has its own files (run.sh seeds a count): listed, and
         // cleared through Clear one language, whose page is gone by the time
-        // the remorse runs; the keyboard is told.
+        // the remorse runs.
         function test_learnedChinese() {
             var learned = Qt.createQmlObject("import Parrotfish.Keyboard 1.0; LearnedWords {}", root)
             function codes() {
@@ -394,9 +394,6 @@ Item {
             }
             verify(codes().indexOf("zh-Hans:中文") >= 0, codes())
             var p = load("ParrotfishLearned.qml", {"learned": learned})
-            var stamp = Qt.createQmlObject("import Nemo.Configuration 1.0; ConfigurationValue {"
-                + " key: '/apps/parrotfish-keyboard/learning-changed'; defaultValue: '' }", root)
-            var before = String(stamp.value)
             byLabel(p, "Clear one language…").clicked()
             var chooser = pageStack.created[pageStack.created.length - 1]
             verify(chooser !== undefined, "the language page")
@@ -411,10 +408,7 @@ Item {
             verify(Remorse.last !== null, "remorse first")
             compare(Remorse.last.text, "Clearing 中文")
             Remorse.last.fn()
-            verify(codes().indexOf("zh-Hans:中文") < 0, codes())
-            verify(String(stamp.value) !== before, "the keyboard is told")
-            stamp.value = undefined
-            stamp.destroy()
+            verify(codes().indexOf("zh-Hans:中文") < 0, codes())   // the keyboard is told: run.sh checks
             p.destroy()
             learned.destroy()
         }

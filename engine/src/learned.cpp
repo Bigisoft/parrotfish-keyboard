@@ -31,6 +31,11 @@ const Learned::Word *Learned::Language::word(const std::u32string &key) const
     return it == words.end() || it->second.pending ? nullptr : &it->second;
 }
 
+std::u32string Learned::key(const std::u32string &word)
+{
+    return lower(word);
+}
+
 Learned::Learned(LearnParams params)
     : m_params(params)
 {
@@ -61,7 +66,7 @@ std::vector<std::string> Learned::languages() const
 
 bool Learned::isLearnedNew(const std::u32string &word) const
 {
-    const std::u32string key = lower(word);
+    const std::u32string key = Learned::key(word);
     for (const auto &l : m_languages) {
         const Word *w = l.second.word(key);
         if (w && w->isNew)
@@ -85,7 +90,7 @@ void Learned::add(const std::string &language, const std::u32string &word, bool 
     Language &l = lang(language);
     ++m_version;
     l.typed += 1;
-    const std::u32string key = lower(word);
+    const std::u32string key = Learned::key(word);
     m_changes.languages.insert(language);
     m_changes.words.emplace(language, key);
     Word &w = l.words[key];
@@ -143,7 +148,7 @@ void Learned::add(const std::string &language, const std::u32string &word, bool 
 
     // Pairs between real words only, within a sentence.
     const bool real = !w.pending;
-    const std::u32string prevKey = lower(prev);
+    const std::u32string prevKey = Learned::key(prev);
     const bool prevReal = prev.empty() || prevKnown || l.word(prevKey);
     if (real && prevReal) {
         double &c = l.next[prevKey][key];
@@ -279,7 +284,7 @@ void Learned::dropPair(Language &l, const std::u32string &prev, const std::u32st
 
 void Learned::forget(const std::u32string &word)
 {
-    const std::u32string key = lower(word);
+    const std::u32string key = Learned::key(word);
     ++m_version;
     ++m_newWordsVersion;
     for (auto &entry : m_languages) {

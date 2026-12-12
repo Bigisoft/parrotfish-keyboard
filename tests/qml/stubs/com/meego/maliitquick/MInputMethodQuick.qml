@@ -15,7 +15,7 @@ QtObject {
     property int anchorPosition: -1
     property bool surroundingTextValid: true
     property var sentKeys: []
-    property var commits: []   // [replaceStart, replaceLength, cursorPos] of empty commits
+    property var commits: []   // [replaceStart, replaceLength, cursorPos] of every commit
     property string committedText: ""   // every committed text, joined
     property var extensions: ({})
     signal focusTargetChanged(bool activeEditor)

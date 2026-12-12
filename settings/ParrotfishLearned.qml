@@ -2,32 +2,20 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // The learned words. This page edits the learning files itself (learning.db,
-// the Chinese helper's) and bumps a dconf key for the keyboard to reload.
+// the Chinese helper's, through LearnedWords, which tells the keyboard).
 import QtQuick 2.0
 import Sailfish.Silica 1.0
-import Nemo.Configuration 1.0
 
 Page {
     id: page
 
     property QtObject learned   // a LearnedWords
 
-    function tellKeyboard() {
-        changedConfig.value = String(Date.now())
-    }
-
     // Here, not in the language page: that page is gone when the remorse runs.
     function clearLanguage(code, name) {
         clearRemorse.execute(qsTr("Clearing %1").arg(name), function() {
             learned.clearLanguage(code)
-            tellKeyboard()
         })
-    }
-
-    ConfigurationValue {
-        id: changedConfig
-        key: "/apps/parrotfish-keyboard/learning-changed"
-        defaultValue: ""
     }
 
     RemorsePopup {
@@ -100,7 +88,6 @@ Page {
                 text: qsTr("Clear all learned data")
                 onClicked: clearRemorse.execute(qsTr("Clearing learned data"), function() {
                     page.learned.clearAll()
-                    page.tellKeyboard()
                 })
             }
         }
@@ -124,7 +111,6 @@ Page {
                 var language = model.language
                 remorseDelete(function() {
                     page.learned.forget(word, language)
-                    page.tellKeyboard()
                 })
             }
 

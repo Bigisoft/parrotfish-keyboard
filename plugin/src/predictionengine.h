@@ -147,8 +147,10 @@ public:
     Q_INVOKABLE void endText(bool closed = false);
     // The keyboard opened: maintenance still due from an unclean close.
     Q_INVOKABLE void opened();
-    // The settings page changed learning.db: read it again.
-    Q_INVOKABLE void reloadLearned();
+    // The settings page changed learning.db: read it again, after storing
+    // the words kept since the last save and making its `change` again over
+    // them (LearningStore::apply).
+    Q_INVOKABLE void reloadLearned(const QString &change = QString());
     // Dictionaries downloaded or deleted (from the settings): reads them again.
     Q_INVOKABLE void reloadDictionaries();
 
