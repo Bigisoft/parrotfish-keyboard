@@ -1788,9 +1788,9 @@ Item {
             compare(handler.handleKeyClick(), false)
         }
 
-        // Free text with prediction off (autocomplete="off" in the Sailfish
-        // Browser) gets the plain handler: keys straight to the field, an
-        // autofill pick replaces the field, the emoji panel closes with it.
+        // The plain handler (fields without prediction: passwords, e-mail,
+        // URL, autocomplete="off"): keys straight to the field, an autofill
+        // pick replaces the field, the emoji panel closes with it.
         function test_plainHandler() {
             var plain = plainHandler
             compare(plain.handleKeyClick(), false, "Jolla's InputHandler commits the key")
@@ -1805,6 +1805,21 @@ Item {
             keyboard.layout.emojiView = true
             plain.active = false
             compare(keyboard.layout.emojiView, false)
+        }
+
+        // The emoji button follows the layout: none where it allows no emoji
+        // (passwords), and only with a layout that has the panel.
+        function test_emojiButtonAllowed() {
+            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EmojiBarButton {'
+                + ' layout: QtObject { property bool emojiView: false; property bool emojiAllowed: false } }', root)
+            compare(b.available, false, "not allowed")
+            b.layout.emojiAllowed = true
+            compare(b.available, true)
+            b.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool emojiView: false }', root)
+            compare(b.available, true, "a layout without the rule")
+            b.layout = null
+            compare(b.available, false, "no layout")
+            b.destroy()
         }
 
         // An emoticon before the cursor: the emoji button offers its emoji,

@@ -19,7 +19,7 @@ CharacterKey {
     readonly property string offer: handler && handler.emoticonBefore ? handler.emoticonBefore.emoji : ""
     property bool _held: false
 
-    active: layout !== null && layout.splitActive
+    active: layout !== null && layout.splitActive && layout.emojiAllowed
     keyType: KeyType.FunctionKey
     caption: ""
     captionShifted: ""
@@ -39,7 +39,7 @@ CharacterKey {
         }
     }
     onClicked: {
-        if (_held || layout === null)
+        if (_held || !active)
             return
         if (offer !== "")
             handler.replaceEmoticon()
@@ -52,7 +52,7 @@ CharacterKey {
         interval: emojiKey.layout ? emojiKey.layout.longPressDelay : 500
         onTriggered: {
             emojiKey._held = true
-            if (emojiKey.layout)
+            if (emojiKey.active)
                 emojiKey.layout.emojiView = true
         }
     }

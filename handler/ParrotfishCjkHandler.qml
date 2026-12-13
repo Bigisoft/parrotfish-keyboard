@@ -17,9 +17,11 @@ import Parrotfish.Keyboard 1.0
 InputHandler {
     id: inputHandler
 
-    // The field reported a hidden password since it got focus: "show
-    // password" drops the hidden and sensitive hints.
-    property bool _hiddenSeen: false
+    // Chinese is composed in web fields with autocomplete off too; the
+    // layout gives fields where only Latin belongs to its plain handler
+    // (handlerchoice.js).
+    readonly property bool composesWithoutPrediction: true
+
     // The preedit the app shows ("" none).
     property string _shownPreedit: ""
     // A reset is clearing the state: the app drops the preedit itself.
@@ -100,7 +102,6 @@ InputHandler {
         // Every handler hears the field: only the active one logs and checks.
         onFocusTargetChanged: {
             inputHandler.deleteDrag.stop()
-            inputHandler._hiddenSeen = false
             if (!inputHandler.active)
                 return
             engine.log("focus target, active editor " + activeEditor)
@@ -159,8 +160,6 @@ InputHandler {
             return "composing"
         if (engine.problem !== "")
             return "problem"
-        if (_latinField())
-            return "latin field"
         if (Clock.now() - _ownChangeTime < 500)
             return "own change"
         if (deleteDrag.dragging)
@@ -227,25 +226,6 @@ InputHandler {
         }
     }
 
-    // Raw Qt::InputMethodHints, -1 when the keyboard doesn't pass them.
-    function _hints() {
-        var e = MInputMethodQuick.extensions
-        var h = e ? e["maliit-inputmethod-hints"] : undefined
-        return typeof h === "number" ? h : -1
-    }
-
-    // Letters as they are: passwords (also once shown), e-mail and URL
-    // fields, and user names (no predictions and no automatic capitals).
-    function _latinField() {
-        var h = _hints()
-        if (MInputMethodQuick.hiddenText || (h >= 0 && (h & 0x1)))
-            _hiddenSeen = true
-        return _hiddenSeen
-                || MInputMethodQuick.contentType !== Maliit.FreeTextContentType
-                || (h >= 0 && (h & (0x2 | 0x200000 | 0x400000 | 0x800000)) !== 0)
-                || (h >= 0 && (h & 0x40) !== 0 && (h & 0x4) !== 0)
-    }
-
     // Enter shows 输入 while letters wait (Jolla's EnterKey reads this).
     function _updateEnter() {
         if (typeof keyboard === "undefined")
@@ -282,9 +262,8 @@ InputHandler {
                 && (key.keyType === KeyType.CharacterKey || key.keyType === KeyType.PopupKey))
             _emojiUsed(key.text)
         if (engine.debug)
-            engine.log("key: problem '" + engine.problem + "', latin " + _latinField() + ", type "
-                       + MInputMethodQuick.contentType + ", hints " + _hints())
-        if (engine.problem !== "" || _latinField()) {
+            engine.log("key: problem '" + engine.problem + "'")
+        if (engine.problem !== "") {
             if (engine.composing)
                 engine.commitRaw("")
             return false

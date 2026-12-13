@@ -4,8 +4,8 @@
 //
 // The Parrotfish layouts' plain handler (handlerchoice.js picks it): Jolla's
 // PasteInputHandler.qml (jolla-keyboard 0.10.4, Jolla Ltd., BSD-3-Clause),
-// which 5.2 doesn't export, plus the emoji button. No recent emoji: these
-// fields ask not to be stored.
+// which 5.2 doesn't export, plus the emoji button. No recent emoji: most of
+// these fields ask not to be stored (shown passwords, autocomplete off).
 import QtQuick 2.6
 import com.meego.maliitquick 1.0
 import Sailfish.Silica 1.0

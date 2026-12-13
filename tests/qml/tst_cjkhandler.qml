@@ -30,7 +30,6 @@ Item {
         width: 480
         height: 400
         property Item layout: Item {
-            property string type: "parrotfish_pinyin"
             property bool emojiView: false
             property bool useTopItem: true
             property string used: ""
@@ -375,34 +374,8 @@ Item {
             compare(MInputMethodQuick.committedText, first)
         }
 
-        function test_latinFields_data() {
-            return [
-                { tag: "hidden", hidden: true, type: 0, hints: -1 },
-                { tag: "email", hidden: false, type: 3, hints: -1 },
-                { tag: "url", hidden: false, type: 4, hints: -1 },
-                { tag: "sensitive", hidden: false, type: 0, hints: 0x2 },
-                { tag: "user name", hidden: false, type: 0, hints: 0x44 },
-            ]
-        }
-        function test_latinFields(data) {
-            MInputMethodQuick.hiddenText = data.hidden
-            MInputMethodQuick.contentType = data.type
-            if (data.hints >= 0)
-                MInputMethodQuick.extensions = ({ "maliit-inputmethod-hints": data.hints })
-            verify(!tap("a"), "typed as it is")
-            waitIdle()
-            compare(MInputMethodQuick.preedits.length, 0)
-        }
-
-        function test_shownPasswordStaysLatin() {
-            MInputMethodQuick.hiddenText = true
-            verify(!tap("a"))
-            MInputMethodQuick.hiddenText = false
-            verify(!tap("b"), "still Latin after show password")
-            MInputMethodQuick.focusTargetChanged(true)
-            verify(tap("c"), "a new field converts")
-        }
-
+        // Fields with only Latin letters go to the plain handler (the
+        // layout's choice: tst_layout); prediction off alone still converts.
         function test_noPredictionsStillConverts() {
             MInputMethodQuick.extensions = ({ "maliit-inputmethod-hints": 0x40 })
             verify(tap("a"))

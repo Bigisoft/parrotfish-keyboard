@@ -19,7 +19,7 @@ BackgroundItem {
     signal toggleRequested()
 
     readonly property bool available: allowed && layout !== null && layout !== undefined
-                                      && layout.emojiView !== undefined
+                                      && layout.emojiView !== undefined && layout.emojiAllowed !== false
     readonly property bool open: available && layout.emojiView === true
 
     width: available ? height : 0

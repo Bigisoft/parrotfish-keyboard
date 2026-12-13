@@ -142,7 +142,7 @@ TestCase {
 
     // The handlers as their names; a field's hints over free text with prediction.
     function field(changes) {
-        var f = {"own": "own", "plain": "plain", "paste": "paste", "everyField": false,
+        var f = {"own": "own", "plain": "plain", "paste": "paste", "ownWithoutPrediction": false, "latinOnly": false,
                  "freeText": true, "hidden": false, "prediction": true}
         for (var p in changes)
             f[p] = changes[p]
@@ -153,17 +153,39 @@ TestCase {
         return [
             {"tag": "no handler of its own", "f": {"own": undefined}, "want": "paste"},
             {"tag": "free text", "f": {}, "want": "own"},
-            {"tag": "password", "f": {"hidden": true}, "want": "paste"},
-            {"tag": "e-mail or URL", "f": {"freeText": false}, "want": "paste"},
+            {"tag": "password", "f": {"hidden": true}, "want": "plain"},
+            {"tag": "e-mail or URL", "f": {"freeText": false}, "want": "plain"},
             {"tag": "prediction off", "f": {"prediction": false}, "want": "plain"},
             {"tag": "prediction off, no plain", "f": {"prediction": false, "plain": null}, "want": "paste"},
-            {"tag": "every field: password", "f": {"everyField": true, "hidden": true, "plain": null}, "want": "own"},
-            {"tag": "every field: URL", "f": {"everyField": true, "freeText": false, "prediction": false},
-             "want": "own"}
+            {"tag": "password, no plain", "f": {"hidden": true, "plain": null}, "want": "paste"},
+            {"tag": "Chinese: prediction off", "f": {"ownWithoutPrediction": true, "prediction": false}, "want": "own"},
+            {"tag": "Chinese: password", "f": {"ownWithoutPrediction": true, "hidden": true}, "want": "plain"},
+            {"tag": "Chinese: URL", "f": {"ownWithoutPrediction": true, "freeText": false}, "want": "plain"},
+            {"tag": "Chinese: Latin only", "f": {"ownWithoutPrediction": true, "latinOnly": true}, "want": "plain"},
+            {"tag": "Latin: the hints don't matter", "f": {"latinOnly": true}, "want": "own"}
         ]
     }
 
     function test_handlerChoice(data) {
         compare(HandlerChoice.choose(field(data.f)), data.want)
+    }
+
+    // latinOnly(hints, hiddenSeen); hints: Qt::InputMethodHints.
+    function test_latinOnly_data() {
+        return [
+            {"tag": "no hints", "hints": -1, "seen": false, "want": false},
+            {"tag": "a password since focus (shown now)", "hints": -1, "seen": true, "want": true},
+            {"tag": "sensitive data", "hints": 0x2, "seen": false, "want": true},
+            {"tag": "e-mail", "hints": 0x200000, "seen": false, "want": true},
+            {"tag": "URL", "hints": 0x400000, "seen": false, "want": true},
+            {"tag": "Latin only", "hints": 0x800000, "seen": false, "want": true},
+            {"tag": "user name", "hints": 0x44, "seen": false, "want": true},
+            {"tag": "prediction off only", "hints": 0x40, "seen": false, "want": false},
+            {"tag": "no automatic capitals only", "hints": 0x4, "seen": false, "want": false}
+        ]
+    }
+
+    function test_latinOnly(data) {
+        compare(HandlerChoice.latinOnly(data.hints, data.seen), data.want)
     }
 }
