@@ -343,11 +343,13 @@ KeyboardLayout {
         updateSizes()
     }
     onSpaceWidthPercentChanged: updateSizes()
+    // Not a child: the layout sizes every child as a row.
+    readonly property Item plainHandler: ParrotfishPlainHandler {}
     // KeyboardLayout's choice, except free text with prediction off (web
     // fields with autocomplete="off"): our plain handler, with the emoji button.
     handler: {
         var own = model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
-        return HandlerChoice.choose({"own": own, "plain": own ? own.plainHandler : null,
+        return HandlerChoice.choose({"own": own, "plain": plainHandler,
                                      "paste": keyboard.pasteInputHandler, "everyField": type !== "",
                                      "freeText": MInputMethodQuick.contentType === Maliit.FreeTextContentType,
                                      "hidden": MInputMethodQuick.hiddenText,

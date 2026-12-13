@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // Which handler serves the field (the layout's `handler`), from `f`:
-// own (the layout's, or none), plain (its plainHandler, or none), paste
-// (Jolla's paste handler); everyField: the own one serves every field;
+// own (the layout's, or none), plain (the layout's plainHandler, or
+// none), paste (Jolla's paste handler); everyField: the own one serves
+// every field;
 // freeText: the field's content type is free text; hidden: a password;
 // prediction: the field allows it.
 function choose(f) {

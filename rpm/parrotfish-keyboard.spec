@@ -353,6 +353,7 @@ fi
 %{_datadir}/maliit/plugins/com/jolla/handlers/ParrotfishHandler.qml
 %{_datadir}/maliit/plugins/com/jolla/handlers/parrotfish-keyboard.conf
 %{_datadir}/maliit/plugins/com/jolla/ParrotfishHandler.qml
+%{_datadir}/maliit/plugins/com/jolla/ParrotfishPlainHandler.qml
 %{_datadir}/maliit/plugins/com/jolla/layouts/parrotfish*.qml
 %{_datadir}/maliit/plugins/com/jolla/layouts/layouts_parrotfish.conf
 %{_datadir}/maliit/plugins/com/jolla/layouts/parrotfish

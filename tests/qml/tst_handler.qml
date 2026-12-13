@@ -74,6 +74,7 @@ Item {
         property bool autocaps: false
 
         ParrotfishHandler { id: handler }
+        ParrotfishPlainHandler { id: plainHandler }
     }
 
     Repeater {
@@ -1791,8 +1792,7 @@ Item {
         // Browser) gets the plain handler: keys straight to the field, an
         // autofill pick replaces the field, the emoji panel closes with it.
         function test_plainHandler() {
-            var plain = handler.plainHandler
-            verify(plain !== null && plain !== handler)
+            var plain = plainHandler
             compare(plain.handleKeyClick(), false, "Jolla's InputHandler commits the key")
             MInputMethodQuick.surroundingText = "ecos"
             MInputMethodQuick.cursorPosition = 4

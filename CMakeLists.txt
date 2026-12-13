@@ -42,6 +42,8 @@ if(PARROTFISH_PLUGIN)
             DESTINATION ${PARROTFISH_HANDLER_DIR})
     # One package for all versions: each loads the copy in its own directory.
     install(FILES handler/ParrotfishHandler.qml DESTINATION ${PARROTFISH_OLD_HANDLER_DIR})
+    # The layouts import it ("../.."); on 5.1 InputHandler resolves only there.
+    install(FILES handler/ParrotfishPlainHandler.qml DESTINATION ${PARROTFISH_OLD_HANDLER_DIR})
     install(FILES layouts/parrotfish.qml layouts/parrotfish_qwertz.qml layouts/parrotfish_azerty.qml
                   layouts/parrotfish_jcuken.qml layouts/parrotfish_greek.qml
                   layouts/layouts_parrotfish.conf
