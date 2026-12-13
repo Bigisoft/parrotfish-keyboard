@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Puoi cambiarla anche tenendo premuta la barra spaziatrice</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Trascina da Backspace per cancellare le parole</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Scorri a sinistra da Backspace per cancellare le parole, torna a destra per ripristinarle</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Ritardo dei menu a pressione prolungata</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gesti</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Trascina da Backspace per cancellare le parole</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Scorri a sinistra da Backspace per cancellare le parole, torna a destra per ripristinarle</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Scorri sulla barra spaziatrice per spostare il cursore</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Sperimentale. Non nelle app Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Continua oltre gli estremi della barra spaziatrice</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Tieni il dito oltre un estremo della barra: il cursore prosegue alla velocità dello scorrimento</translation>
     </message>
 </context>
 <context>

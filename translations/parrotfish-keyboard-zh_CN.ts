@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>也可以长按空格键切换</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>从退格键拖动以删除文字</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>从退格键向左拖动以删除文字，再向右拖回即可恢复</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -686,6 +678,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>长按菜单延迟</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>手势</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>从退格键拖动以删除文字</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>从退格键向左拖动以删除文字，再向右拖回即可恢复</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>在空格键上滑动以移动光标</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>实验性功能。在 Android 应用中无效</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>越过空格键两端继续移动</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>在空格键末端外按住：光标以滑动的速度继续移动</translation>
     </message>
 </context>
 <context>

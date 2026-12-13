@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Myös välilyöntinäppäimen pitkä painallus vaihtaa</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Poista sanoja vetämällä askelpalauttimesta</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Vedä askelpalauttimesta vasemmalle poistaaksesi sanoja ja takaisin oikealle palauttaaksesi ne</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Pitkän painalluksen valikon viive</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Eleet</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Poista sanoja vetämällä askelpalauttimesta</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Vedä askelpalauttimesta vasemmalle poistaaksesi sanoja ja takaisin oikealle palauttaaksesi ne</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Siirrä kohdistinta vetämällä välilyöntinäppäintä</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Kokeellinen. Ei Android-sovelluksissa</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Jatka välilyöntinäppäimen päiden yli</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Pidä sormea välilyöntinäppäimen pään ohi: kohdistin jatkaa vedon nopeudella</translation>
     </message>
 </context>
 <context>

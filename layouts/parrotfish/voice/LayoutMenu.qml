@@ -17,6 +17,9 @@ Item {
     readonly property bool current: typeof keyboard !== "undefined" && keyboard.layout === layout
     readonly property bool enabledHere: layout && layout.voiceEnabled && current && keyboard.mode === "common"
 
+    // Open: the spacebar's touch is the menu's.
+    readonly property bool open: _open
+
     signal voiceRequested()
 
     readonly property int _voiceCell: -2
@@ -63,13 +66,6 @@ Item {
         }
     }
 
-    function _find(points) {
-        for (var i = 0; i < points.length; ++i)
-            if (points[i].pointId === _pointId)
-                return points[i]
-        return null
-    }
-
     Connections {
         target: menu.enabledHere ? menu._touchArea : null
         onPressed: menu._pressed(touchPoints)
@@ -110,7 +106,7 @@ Item {
     }
 
     function _updated(points) {
-        var p = _pointId !== -1 ? _find(points) : null
+        var p = _pointId !== -1 ? TouchArea.point(points, _pointId) : null
         if (!p)
             return
         var dx = p.x - _startX, dy = p.y - _startY
@@ -148,7 +144,7 @@ Item {
     }
 
     function _released(points, canceled) {
-        if (_pointId === -1 || !_find(points))
+        if (_pointId === -1 || !TouchArea.point(points, _pointId))
             return
         hold.stop()
         _pointId = -1

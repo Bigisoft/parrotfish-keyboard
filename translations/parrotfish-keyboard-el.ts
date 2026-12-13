@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Αλλάζει και με παρατεταμένο πάτημα του διαστήματος</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Σύρσιμο από το Backspace για διαγραφή λέξεων</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Σύρετε αριστερά από το Backspace για διαγραφή λέξεων και πίσω δεξιά για να επανέλθουν</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Καθυστέρηση μενού παρατεταμένου πατήματος</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Χειρονομίες</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Σύρσιμο από το Backspace για διαγραφή λέξεων</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Σύρετε αριστερά από το Backspace για διαγραφή λέξεων και πίσω δεξιά για να επανέλθουν</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Σύρσιμο στο διάστημα για μετακίνηση του δρομέα</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Πειραματικό. Όχι σε εφαρμογές Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Συνέχιση πέρα από τα άκρα του διαστήματος</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Κρατήστε πέρα από ένα άκρο του διαστήματος: ο δρομέας συνεχίζει με την ταχύτητα της κίνησης</translation>
     </message>
 </context>
 <context>

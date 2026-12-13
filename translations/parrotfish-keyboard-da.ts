@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Langt tryk på mellemrumstasten skifter også</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Træk fra Backspace for at slette ord</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Træk mod venstre fra Backspace for at slette ord, tilbage mod højre for at gendanne dem</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Forsinkelse for langt tryk-menuer</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Bevægelser</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Træk fra Backspace for at slette ord</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Træk mod venstre fra Backspace for at slette ord, tilbage mod højre for at gendanne dem</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Træk på mellemrumstasten for at flytte markøren</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Eksperimentel. Ikke i Android-apps</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Fortsæt forbi mellemrumstastens ender</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Hold forbi enden af mellemrumstasten: markøren fortsætter med trækkets hastighed</translation>
     </message>
 </context>
 <context>

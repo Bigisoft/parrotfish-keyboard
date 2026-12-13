@@ -17,7 +17,8 @@ ln -s "$SRC/layouts/parrotfish" "$TMP/parrotfish"
 cp "$HERE/tst_layout.qml" "$TMP/"
 cd "$TMP"
 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 timeout 60 "$RUNNER" -input tst_layout.qml 2>&1 | tee "$TMP/log"
-if grep -E '\.(qml|js):[0-9]+(:[0-9]+)?: ' "$TMP/log"; then
+# not Qt 5.15's about the Connections syntax Qt 5.6 needs
+if grep -E '\.(qml|js):[0-9]+(:[0-9]+)?: ' "$TMP/log" | grep -v 'Implicitly defined onFoo'; then
     echo "FAIL!  : QML warnings above"
     exit 1
 fi

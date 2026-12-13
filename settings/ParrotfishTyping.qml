@@ -125,6 +125,31 @@ Page {
                 onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishTypingAids.qml"))
             }
 
+            SectionHeader {
+                text: qsTr("Gestures")
+            }
+
+            SettingSwitch {
+                key: "backspace-drag"
+                defaultValue: true
+                text: qsTr("Drag Backspace to delete words")
+                description: qsTr("Slide left from Backspace to delete words, back right to bring them back")
+            }
+
+            SettingSwitch {
+                id: spaceCursorSwitch
+                key: "space-cursor"
+                text: qsTr("Slide the spacebar to move the cursor")
+                description: qsTr("Experimental. Not in Android apps")
+            }
+
+            SettingSwitch {
+                key: "space-cursor-repeat"
+                enabled: spaceCursorSwitch.on
+                text: qsTr("Keep moving past the spacebar's ends")
+                description: qsTr("Hold past an end of the spacebar: the cursor goes on at the slide's speed")
+            }
+
             SettingSlider {
                 key: "long-press-delay"
                 label: qsTr("Long-press menu delay")

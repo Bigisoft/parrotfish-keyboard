@@ -176,6 +176,9 @@ KeyboardLayout {
     // Not on the Chinese layout: the speech model has no Chinese.
     readonly property bool voiceEnabled: Voice.available && voiceConfig.value !== false && voiceConfig.value !== "false"
                                          && script !== "Hans"
+    // The spacebar's long-press menu (voice) is open: the slide on the
+    // spacebar leaves the touch to it.
+    readonly property bool spaceMenuOpen: layoutMenu.open
     ConfigurationValue {
         id: voiceConfig
         key: "/apps/parrotfish-keyboard/voice"
@@ -615,6 +618,7 @@ KeyboardLayout {
 
     // No height (the layout is a Column): its menu opens upwards, over the rows.
     LayoutMenu {
+        id: layoutMenu
         z: 10
         layout: parrotfishLayout
         onVoiceRequested: {

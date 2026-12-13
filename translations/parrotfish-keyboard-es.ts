@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>También puedes cambiar manteniendo pulsada la barra espaciadora</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Arrastrar desde Retroceso para borrar palabras</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Desliza a la izquierda desde Retroceso para borrar palabras y vuelve a la derecha para recuperarlas</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Retardo de los menús de pulsación larga</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gestos</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Arrastrar desde Retroceso para borrar palabras</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Desliza a la izquierda desde Retroceso para borrar palabras y vuelve a la derecha para recuperarlas</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Deslizar en la barra espaciadora para mover el cursor</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimental. No en apps de Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Seguir más allá de los extremos de la barra espaciadora</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Mantén el dedo más allá de un extremo: el cursor sigue a la velocidad del deslizamiento</translation>
     </message>
 </context>
 <context>

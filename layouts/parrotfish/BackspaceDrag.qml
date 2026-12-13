@@ -3,8 +3,8 @@
 //
 // Drag from Backspace to delete words (DeleteDrag). Jolla's keyboard takes
 // all touches and tells keys only of press and release: this item listens
-// to the same touch area without taking them, and once the drag starts
-// cancels the touch in Jolla's keyboard, so that Backspace deletes nothing.
+// in (KeyTouches), and once the drag starts cancels the touch in Jolla's
+// keyboard, so that Backspace deletes nothing.
 import QtQuick 2.6
 import QtFeedback 5.0
 import com.meego.maliitquick 1.0
@@ -51,12 +51,13 @@ Item {
         defaultValue: true
     }
 
-    Connections {
-        target: backspaceDrag.active ? backspaceDrag._touchArea : null
-        onPressed: backspaceDrag._pressed(touchPoints)
-        onUpdated: backspaceDrag._updated(touchPoints)
-        onReleased: backspaceDrag._released(touchPoints)
-        onCanceled: backspaceDrag._released(touchPoints)
+    KeyTouches {
+        listening: backspaceDrag.active
+        area: backspaceDrag._touchArea
+        pager: keyboard
+        onPressed: backspaceDrag._pressed(points)
+        onUpdated: backspaceDrag._updated(points)
+        onReleased: backspaceDrag._released(points)
     }
 
     DeleteDrag {
@@ -102,25 +103,9 @@ Item {
         effect: ThemeEffect.PressWeak   // as Jolla's key presses
     }
 
-    function _inCurrentLayout() {
-        for (var item = key; item; item = item.parent) {
-            if (item === keyboard.layout)
-                return true
-        }
-        return false
-    }
-
-    function _find(points) {
-        for (var i = 0; i < points.length; ++i) {
-            if (points[i].pointId === _pointId)
-                return points[i]
-        }
-        return null
-    }
-
     function _pressed(points) {
         ownDrag.abandon()   // another key: the field is no longer the drag's
-        if (_pointId !== -1 || !key.visible || key.width <= 0 || !_inCurrentLayout())
+        if (_pointId !== -1 || !key.visible || key.width <= 0 || !TouchArea.within(key, keyboard.layout))
             return
         for (var i = 0; i < points.length; ++i) {
             var p = mapFromItem(_touchArea, points[i].x, points[i].y)
@@ -141,7 +126,7 @@ Item {
     }
 
     function _updated(points) {
-        var point = _pointId !== -1 ? _find(points) : null
+        var point = _pointId !== -1 ? TouchArea.point(points, _pointId) : null
         if (!point)
             return
         if (keyboard.languageSelectionPopupVisible) {
@@ -189,7 +174,7 @@ Item {
     }
 
     function _released(points) {
-        if (_pointId !== -1 && _find(points))
+        if (_pointId !== -1 && TouchArea.point(points, _pointId))
             _stop()
     }
 

@@ -163,6 +163,8 @@ InputHandler {
             return "own change"
         if (deleteDrag.dragging)
             return "drag"
+        if (_cursorSliding)
+            return "slide"
         if (!MInputMethodQuick.surroundingTextValid)
             return "no text"
         if (MInputMethodQuick.hasSelection)
@@ -206,6 +208,7 @@ InputHandler {
         try {
             engine.log("handler active " + active + ", composing " + engine.composing)
             gridOpen = false
+            _cursorSliding = false
             if (active) {
                 engine.prepare()
                 takeBackCheck.restart()
@@ -310,6 +313,21 @@ InputHandler {
         onEnded: inputHandler._dragEnded(gone)
         onRestored: inputHandler._dragRestored(pending)
         onNote: engine.log(message)
+    }
+
+    // The slide on the spacebar (layouts/parrotfish/SpaceCursor.qml); not
+    // during a composition, where Space picks.
+    property bool _cursorSliding: false
+    function canSlideCursor() {
+        return active && !engine.composing
+    }
+    function cursorSlideBegin() {
+        deleteDrag.stop()
+        _cursorSliding = true
+    }
+    function cursorSlideEnd() {
+        _cursorSliding = false
+        takeBackCheck.restart()
     }
 
     // repeated: Backspace has repeated (DeleteDrag.begin's settle).

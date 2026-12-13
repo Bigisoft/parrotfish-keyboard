@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Auch langes Drücken der Leertaste wechselt</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Von der Rücktaste ziehen, um Wörter zu löschen</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Von der Rücktaste nach links ziehen, um Wörter zu löschen, zurück nach rechts, um sie wiederherzustellen</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Verzögerung der Lang-Drücken-Menüs</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gesten</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Von der Rücktaste ziehen, um Wörter zu löschen</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Von der Rücktaste nach links ziehen, um Wörter zu löschen, zurück nach rechts, um sie wiederherzustellen</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Über die Leertaste ziehen, um den Cursor zu bewegen</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimentell. Nicht in Android-Apps</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Über die Enden der Leertaste hinaus weiterlaufen</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Hinter einem Ende der Leertaste halten: der Cursor läuft mit dem Tempo der Bewegung weiter</translation>
     </message>
 </context>
 <context>

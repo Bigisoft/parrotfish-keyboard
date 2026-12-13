@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // The layout's pure parts (ctest: qml-layout): the arrangements with each
-// setting, the long-press menus, which handler serves a field. run-layout.sh
+// setting, the long-press menus, which handler serves a field, the slide on
+// the spacebar's numbers. run-layout.sh
 // puts layouts/parrotfish next to this file.
 import QtQuick 2.0
 import QtTest 1.0
+import "parrotfish"
 import "parrotfish/arrangements.js" as Arr
 import "parrotfish/handlerchoice.js" as HandlerChoice
+import "parrotfish/spacecursor.js" as Slide
 
 TestCase {
     name: "Layout"
@@ -187,5 +190,315 @@ TestCase {
 
     function test_latinOnly(data) {
         compare(HandlerChoice.latinOnly(data.hints, data.seen), data.want)
+    }
+
+    // Characters as the editor's cursor steps through them, never more.
+    function test_slideCharacters_data() {
+        return [
+            { tag: "letters", text: "abc", count: 3 },
+            { tag: "pair", text: "a\uD83D\uDE00b", count: 3 },
+            { tag: "mark", text: "e\u0301t", count: 2 },
+            { tag: "flag", text: "\uD83C\uDDEE\uD83C\uDDF9", count: 1 },
+            { tag: "two flags", text: "\uD83C\uDDEE\uD83C\uDDF9\uD83C\uDDEB\uD83C\uDDF7", count: 2 },
+            { tag: "skin tone", text: "\uD83D\uDC4D\uD83C\uDFFD", count: 1 },
+            { tag: "joined", text: "\uD83D\uDC69\u200D\uD83D\uDCBB", count: 1 },
+            { tag: "crlf", text: "a\r\nb", count: 3 },
+            { tag: "empty", text: "", count: 0 }
+        ]
+    }
+    function test_slideCharacters(data) {
+        compare(Slide.characters(data.text), data.count)
+    }
+
+    function test_slideNumbers() {
+        compare(Slide.gain(0), 1, "slow: one per half key")
+        compare(Slide.gain(Slide.slowSpeed), 1)
+        compare(Slide.gain(5), 2, "half way")
+        compare(Slide.gain(Slide.quickSpeed), Slide.maxGain)
+        compare(Slide.gain(50), Slide.maxGain, "capped")
+        compare(Slide.whole(2.7), 2)
+        compare(Slide.whole(-2.7), -2, "towards zero: the rest waits")
+        compare(Slide.edgeRate(0), Slide.minRate, "a drifting finger: the slowest")
+        compare(Slide.edgeRate(2), 4, "2 keys a second: 4 characters")
+        compare(Slide.edgeRate(3), 6 * Slide.gain(3), "the slide's rate, with its gain")
+        compare(Slide.edgeRate(20), Slide.maxRate, "capped")
+        compare(Slide.edgeInterval(20), 1000 / Slide.maxRate)
+        compare(Slide.smoothSpeed(4, 1, 0), 4, "no time: unchanged")
+        compare(Slide.smoothSpeed(0, 1, 50), 10, "1 key in 50 ms (20 a second), half taken")
+        compare(Slide.smoothSpeed(0, -1, 50), 10, "either way")
+    }
+
+    // A multi-line editor as maliit shows it: only the cursor's paragraph,
+    // each key's report one `delay` after the last; a key past the text's
+    // ends changes nothing (`strays`).
+    QtObject {
+        id: editor
+        property string surroundingText
+        property int cursorPosition
+        property bool surroundingTextValid: true
+        property bool hasSelection: false
+        property var paragraphs: [""]
+        property int line: 0
+        property int at: 0
+        property int strays: 0
+        property var reports: []
+        function open(texts, l, c) {
+            reports = []
+            paragraphs = texts
+            line = l
+            at = c
+            strays = 0
+            show([texts[l], c])
+        }
+        function show(r) {
+            surroundingText = r[0]
+            cursorPosition = r[1]
+        }
+        function key(way) {
+            if (way < 0 ? at > 0 : at < paragraphs[line].length) {
+                at += way
+            } else if (way < 0 ? line > 0 : line < paragraphs.length - 1) {
+                line += way
+                at = way < 0 ? paragraphs[line].length : 0
+            } else {
+                ++strays
+            }
+            reports = reports.concat([[paragraphs[line], at]])
+        }
+    }
+    Timer {
+        id: reporter
+        interval: 5
+        repeat: true
+        running: editor.reports.length > 0
+        onTriggered: {
+            var next = editor.reports[0]
+            editor.reports = editor.reports.slice(1)
+            editor.show(next)
+        }
+    }
+    CursorRoom {
+        id: room
+        field: editor
+        reportTime: 80
+        onArrow: editor.key(way)
+    }
+    SignalSpy {
+        id: readySpy
+        target: room
+        signalName: "ready"
+    }
+
+    // `count` characters `way`, waiting as the slide does; how many moved.
+    function slide(way, count) {
+        var moved = 0
+        for (var i = 0; i < count; ++i) {
+            var result = room.move(way)
+            for (var waits = 0; result === "wait"; ++waits) {
+                verify(waits < 5, "waits forever")
+                readySpy.clear()
+                readySpy.wait(1000)
+                result = room.move(way)
+            }
+            if (result === "end")
+                break
+            ++moved
+        }
+        return moved
+    }
+
+    function test_cursorRoom_paragraphs() {
+        editor.open(["ab", "", "cdef"], 0, 1)
+        room.begin()
+        slide(1, 4)   // b, the empty line, cdef's start, c
+        compare([editor.line, editor.at], [2, 1], "a burst crosses two ends")
+        slide(1, 20)
+        compare([editor.line, editor.at, editor.strays], [2, 4, 1], "the text's end: one key past it")
+        slide(-1, 2)
+        slide(1, 20)
+        compare([editor.line, editor.at, editor.strays], [2, 4, 1], "back and forth: the end is known")
+        slide(-1, 6)
+        slide(1, 20)
+        compare([editor.line, editor.at, editor.strays], [2, 4, 1], "also after another paragraph")
+        slide(-1, 40)
+        compare([editor.line, editor.at, editor.strays], [0, 0, 2], "the text's start")
+    }
+
+    // The probe's answer is a report after it, not one of an earlier move or
+    // an unchanged one (the commit's).
+    function test_cursorRoom_lateReports() {
+        editor.open(["abcdefghij"], 0, 0)
+        room.begin()
+        for (var i = 0; i < 10; ++i)
+            compare(room.move(1), "moved")
+        compare(room.move(1), "wait", "ten reports to come")
+        slide(1, 5)
+        compare([editor.at, editor.strays], [10, 1])
+        editor.open(["I am", "here"], 0, 4)
+        room.begin()
+        reporter.interval = 60
+        compare(room.move(1), "moved")
+        editor.cursorPositionChanged()
+        wait(30)
+        compare(room.move(1), "wait", "unchanged: no answer yet")
+        reporter.interval = 5
+        slide(1, 2)
+        compare([editor.line, editor.at], [1, 2])
+    }
+
+    // Back and forth before any report: the count matches what the field
+    // shows, but its reports are still to come.
+    function test_cursorRoom_backAndForth() {
+        editor.open(["abcd", "ef"], 0, 0)
+        room.begin()
+        reporter.interval = 40
+        room.move(1)
+        room.move(-1)
+        compare(room.move(-1), "wait")
+        slide(-1, 3)
+        compare([editor.line, editor.at, editor.strays, room._paragraph], [0, 0, 1, 0])
+        reporter.interval = 5
+        slide(1, 5)
+        compare([editor.line, editor.at, editor.strays], [1, 0, 1])
+        tryCompare(room, "_paragraph", 1)
+    }
+
+    // The first key only drops the selection, at its end that way.
+    function test_cursorRoom_selection() {
+        editor.open(["hello"], 0, 5)
+        editor.hasSelection = true
+        room.begin()
+        room.move(-1)
+        editor.reports = []
+        editor.at = 0   // all of it was selected
+        editor.show(["hello", 0])
+        editor.hasSelection = false
+        slide(-1, 6)
+        compare([editor.at, editor.strays], [0, 1])
+    }
+
+    // A report after the time given: the paragraph was not the last.
+    function test_cursorRoom_slowReport() {
+        editor.open(["ab", "cd"], 0, 2)
+        room.begin()
+        reporter.interval = 150
+        compare(room.move(1), "moved")
+        readySpy.clear()
+        readySpy.wait(1000)
+        compare(room.move(1), "end")
+        tryCompare(editor, "surroundingText", "cd")
+        wait(1)
+        reporter.interval = 5
+        compare(slide(1, 1), 1)
+        compare([editor.line, editor.at], [1, 1])
+        slide(-1, 2)
+        compare(slide(1, 2), 2, "nor is it later")
+        compare([editor.line, editor.at], [1, 1])
+    }
+
+    function test_cursorRoom_otherFields() {
+        // The app changed the text (here it took two characters away).
+        editor.open(["abcd"], 0, 4)
+        room.begin()
+        editor.open(["ab"], 0, 2)
+        compare(slide(-1, 10), 5)
+        compare([editor.at, editor.strays], [0, 3], "two too many, and the probe")
+        editor.open(["abcdef"], 0, 2)
+        room.begin()
+        editor.open(["abcdef"], 0, 6)
+        slide(-1, 10)
+        compare([editor.at, editor.strays], [0, 1], "counted again")
+        // No text reported: without limit.
+        editor.open([""], 0, 0)
+        editor.surroundingTextValid = false
+        room.begin()
+        compare(slide(1, 7), 7)
+        editor.surroundingTextValid = true
+        room.stop()
+    }
+
+    QtObject {
+        id: jollaArea
+        signal pressed(var touchPoints)
+        signal updated(var touchPoints)
+        signal released(var touchPoints)
+        signal canceled(var touchPoints)
+    }
+    QtObject {
+        id: jollaPager
+        property bool moving: false
+        property bool interactive: true
+    }
+    KeyTouches {
+        id: keyTouches
+        property string log: ""
+        function add(what, points) {
+            log += what
+            for (var i = 0; i < points.length; ++i)
+                log += points[i].pointId
+        }
+        area: jollaArea
+        pager: jollaPager
+        onPressed: add("p", points)
+        onUpdated: add("u", points)
+        onReleased: add(canceled ? "c" : "r", points)
+    }
+
+    // After a layout swipe Jolla's area reports no press for the finger's
+    // next touch.
+    function test_keyTouches() {
+        var a = [{ "pointId": 0 }], b = [{ "pointId": 1 }]
+        function log() {
+            var l = keyTouches.log
+            keyTouches.log = ""
+            return l
+        }
+        function swipe() {   // takes the touches
+            jollaPager.moving = true
+            jollaPager.moving = false
+        }
+        jollaArea.pressed(a)
+        jollaArea.updated(a)
+        jollaArea.released(a)
+        compare(log(), "p0u0r0", "passed on")
+        jollaArea.pressed(a)
+        swipe()
+        log()
+        jollaArea.updated(a)
+        jollaArea.updated(a)
+        jollaArea.canceled(a)
+        compare(log(), "p0u0u0c0", "the next touch: pressed where first seen")
+        jollaArea.pressed(a)
+        swipe()
+        jollaArea.released(a)   // a tap
+        jollaArea.pressed(a)
+        jollaArea.updated(a)
+        jollaArea.released(a)
+        compare(log(), "p0r0p0u0r0", "a press of its own")
+        swipe()   // no finger: the layout menu
+        jollaArea.pressed(a)
+        jollaArea.updated(a)
+        compare(log(), "p0u0")
+        jollaPager.moving = true
+        jollaArea.pressed(b)   // another finger while it moves
+        jollaArea.released(b)
+        jollaPager.moving = false
+        log()
+        jollaArea.updated(a)
+        compare(log(), "p0u0", "still the first finger's")
+        jollaArea.released(a)
+        jollaArea.pressed(a)
+        jollaPager.moving = true
+        jollaArea.updated(a)   // a second swipe while it moves, taken too
+        jollaPager.moving = false
+        log()
+        jollaArea.updated(a)
+        compare(log(), "p0u0", "the touch after two swipes")
+        jollaPager.interactive = false   // a drag has claimed the touch
+        swipe()
+        jollaArea.updated(a)
+        compare(log(), "u0", "it stays the drag's")
+        jollaPager.interactive = true
+        jollaArea.released(a)
     }
 }

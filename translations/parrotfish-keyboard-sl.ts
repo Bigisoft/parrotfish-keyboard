@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Preklopite lahko tudi z dolgim pritiskom preslednice</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Brisanje besed z vlečenjem tipke Backspace</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Povlecite levo s tipke Backspace za brisanje besed, nazaj desno za njihovo vrnitev</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -691,6 +683,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Zakasnitev menijev dolgega pritiska</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Kretnje</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Brisanje besed z vlečenjem tipke Backspace</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Povlecite levo s tipke Backspace za brisanje besed, nazaj desno za njihovo vrnitev</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Premik kazalke z vlečenjem po preslednici</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Poskusno. Ne v aplikacijah za Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Nadaljevanje za konci preslednice</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Držite za koncem preslednice: kazalka nadaljuje s hitrostjo poteze</translation>
     </message>
 </context>
 <context>

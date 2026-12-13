@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Клавіатуру можна змінити й довгим натисканням пробілу</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Видалення слів рухом від Backspace</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Проведіть ліворуч від Backspace, щоб видалити слова, і назад праворуч, щоб повернути їх</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -690,6 +682,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Затримка меню довгого натиску</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Жести</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Видалення слів рухом від Backspace</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Проведіть ліворуч від Backspace, щоб видалити слова, і назад праворуч, щоб повернути їх</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Переміщення курсора рухом по пробілу</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Експериментально. Не в застосунках Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Рух далі за краями пробілу</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Утримуйте за краєм пробілу: курсор рухається далі зі швидкістю жесту</translation>
     </message>
 </context>
 <context>

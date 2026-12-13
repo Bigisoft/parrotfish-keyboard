@@ -191,6 +191,23 @@ Item {
             verify(!findEngine().composing, "not our own commit")
         }
 
+        // The slide on the spacebar: not during a composition (Space picks);
+        // the take-back waits for lift-off.
+        function test_cursorSlide() {
+            typeLetters("ni")
+            verify(!handler.canSlideCursor(), "composing")
+            handler.reset()
+            waitIdle()
+            verify(handler.canSlideCursor())
+            handler.cursorSlideBegin()
+            Clock.advance(600)
+            setField("nihao", 5)
+            wait(700)
+            verify(!findEngine().composing, "not while the finger is down")
+            handler.cursorSlideEnd()
+            tryVerify(function() { return findEngine().composing }, 3000)
+        }
+
         // A new download (its version file, then the settings' stamp): the
         // helper starts again, the pending letters replayed.
         function test_dataChangedMidWord() {

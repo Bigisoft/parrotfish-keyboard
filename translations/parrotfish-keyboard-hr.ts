@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Promjena i dugim pritiskom razmaknice</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Brisanje riječi povlačenjem tipke Backspace</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Povucite ulijevo od tipke Backspace za brisanje riječi, natrag udesno za njihovo vraćanje</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -690,6 +682,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Odgoda izbornika dugog pritiska</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Geste</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Brisanje riječi povlačenjem tipke Backspace</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Povucite ulijevo od tipke Backspace za brisanje riječi, natrag udesno za njihovo vraćanje</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Pomicanje pokazivača povlačenjem razmaknice</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Eksperimentalno. Ne u Android aplikacijama</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Nastavak iza krajeva razmaknice</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Držite iza kraja razmaknice: pokazivač nastavlja brzinom povlačenja</translation>
     </message>
 </context>
 <context>

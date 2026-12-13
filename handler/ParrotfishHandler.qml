@@ -268,6 +268,7 @@ InputHandler {
             commit(preedit)
         }
         _leaveField()
+        _cursorSliding = false
         if (!active)
             predictionEngine.endText(true)   // the keyboard closed: a text ends, fading is done if due
         else
@@ -425,11 +426,7 @@ InputHandler {
 
     function _dragEnded(gone) {
         _ownChangeTime = Clock.now()
-        _clearOneShots()
-        _autoSpaced = ""
-        _reopened = null
-        _tappedBack = null
-        _interrupted = ""
+        _forgetRecent()
         preedit = gone.pending   // the field shows it already
         var context = gone.before
         if (!gone.sure) {
@@ -525,7 +522,7 @@ InputHandler {
     // a commit): the field's letters are the word now.
     function _checkWordInField() {
         if (!active || preedit === "" || _committing || deleteDrag.dragging || Voice.state !== "off"
-                || !FieldText.readable(MInputMethodQuick) || _androidField())
+                || !FieldText.readable(MInputMethodQuick) || FieldText.android(MInputMethodQuick))
             return
         var before = FieldText.before(MInputMethodQuick)
         var start = _wordStart(before, before.length)
@@ -583,12 +580,8 @@ InputHandler {
                 && (key.keyType === KeyType.CharacterKey || key.keyType === KeyType.PopupKey)
                 && typeof keyboard.layout.emojiUsed === "function")
             keyboard.layout.emojiUsed(key.text)
-        var correction = last.correction
-        if (correction !== null && !(key.key === Qt.Key_Backspace && preedit === "")) {
-            predictionEngine.acceptCorrection(correction.typed)   // kept
-            if (!correction.redone)   // already logged as redone
-                predictionEngine.logSlips(correction.typed, correction.corrected, "kept")
-        }
+        if (!(key.key === Qt.Key_Backspace && preedit === ""))
+            _correctionKept(last.correction)
         if (key.keyType !== KeyType.ShiftKey && key.keyType !== KeyType.SymbolKey)
             _autoSpaced = ""   // only the next key (after Shift or ?123) may replace it
         keyboard.expandedPaste = false
@@ -615,6 +608,24 @@ InputHandler {
         _emoticonReplaced = null
         _spaceTime = 0
         _periodAdded = false
+    }
+
+    // The user went on after an autocorrection: it stays.
+    function _correctionKept(correction) {
+        if (correction === null)
+            return
+        predictionEngine.acceptCorrection(correction.typed)
+        if (!correction.redone)   // already logged as redone
+            predictionEngine.logSlips(correction.typed, correction.corrected, "kept")
+    }
+
+    // Nothing typed before is undone or reopened any more.
+    function _forgetRecent() {
+        _clearOneShots()
+        _autoSpaced = ""
+        _reopened = null
+        _tappedBack = null
+        _interrupted = ""
     }
 
     function _setShift(state) {
@@ -715,7 +726,7 @@ InputHandler {
         var deleted = text.charAt(end)
         _reopened = { "word": word + (isInputCharacter(deleted) ? deleted : "") }
         _takeBack(text, start, word, function() {
-            fieldWriter.reopenAfterBackspace(word, _androidField())
+            fieldWriter.reopenAfterBackspace(word, FieldText.android(MInputMethodQuick))
             _awaitingReport = false
             predictionEngine.dropKept()   // being typed again
         })
@@ -729,7 +740,7 @@ InputHandler {
             resumed = before.length
             if (resumed > 0) {
                 predictionEngine.dropKept()   // the word goes on
-                if (_androidField()) {
+                if (FieldText.android(MInputMethodQuick)) {
                     // No text after the cursor there: the word is the interrupted one.
                     _adoptInterrupted()
                 } else {
@@ -904,7 +915,7 @@ InputHandler {
     function _adoptInterrupted() {
         var word = _interrupted
         // Sailfish Browser on 5.2 resets after every preedit: a replacing one loses letters.
-        var plain = _interruptedCommitted && !_androidField()
+        var plain = _interruptedCommitted && !FieldText.android(MInputMethodQuick)
         _interrupted = ""
         _resetKept = false
         _interruptedCommitted = false
@@ -913,7 +924,7 @@ InputHandler {
             if (plain)
                 fieldWriter.reopen(word, true)
             else
-                fieldWriter.takeBack(word, _androidField())
+                fieldWriter.takeBack(word, FieldText.android(MInputMethodQuick))
         })
     }
 
@@ -921,7 +932,7 @@ InputHandler {
     // the word is taken back as preedit, for the bar's corrections.
     function _takeBackAtCursor() {
         if (!active || preedit !== "" || Voice.state !== "off" || _emojiDeleting !== null || deleteDrag.dragging
-                || Clock.now() - _ownChangeTime < 500 || !FieldText.readable(MInputMethodQuick)
+                || _cursorSliding || Clock.now() - _ownChangeTime < 500 || !FieldText.readable(MInputMethodQuick)
                 || (keyboard.layout && keyboard.layout.emojiView === true))
             return
         if (_resetKept && _interruptedBefore()) {
@@ -938,7 +949,7 @@ InputHandler {
         predictionEngine.dropKept(word)   // only if it is the last word committed
         predictionEngine.log("take back: " + word.length + " letters, field " + text.length + ", cursor " + cursor
                              + (cursor >= text.length ? ", end unknown" : ""))
-        _takeBack(text, cursor - word.length, word, function() { fieldWriter.reopen(word, _androidField()) })
+        _takeBack(text, cursor - word.length, word, function() { fieldWriter.reopen(word, FieldText.android(MInputMethodQuick)) })
         _tappedBack = { "word": word, "next": text.charAt(cursor) }
     }
 
@@ -947,13 +958,6 @@ InputHandler {
     function _autocorrects() {
         return _tappedBack === null
                 || (preedit !== _tappedBack.word && _tappedBack.next !== "" && !isInputCharacter(_tappedBack.next))
-    }
-
-    // An Android app's field: it reports only the text before the cursor,
-    // and no selection anchor (native apps report it).
-    function _androidField() {
-        return MInputMethodQuick.anchorPosition < 0
-                && MInputMethodQuick.cursorPosition >= MInputMethodQuick.surroundingText.length
     }
 
     // Only once the field is quiet: a tap on a word being shown is reported
@@ -1026,6 +1030,29 @@ InputHandler {
             if (inputHandler.active && Voice.state !== "off")
                 inputHandler._setVoiceView(true)
         }
+    }
+
+    // The slide on the spacebar (layouts/parrotfish/SpaceCursor.qml): the
+    // word being typed goes in as typed, not autocorrected.
+    property bool _cursorSliding: false
+    function canSlideCursor() {
+        return active && !voiceActive
+    }
+    function cursorSlideBegin() {
+        deleteDrag.stop()
+        if (preedit !== "") {
+            _ownChange()
+            commit(preedit)
+        }
+        _correctionKept(_correction)
+        _forgetRecent()
+        _resetKept = false
+        _committedDigit = false
+        _cursorSliding = true
+    }
+    function cursorSlideEnd() {
+        _cursorSliding = false
+        takeBackCheck.restart()
     }
 
     // A plain word stays in the field as it is; another field gets none of it.

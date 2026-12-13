@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Também é possível trocar com um toque longo na barra de espaço</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Arrastar a partir do Backspace para apagar palavras</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Deslize para a esquerda a partir do Backspace para apagar palavras e de volta para a direita para recuperá-las</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Atraso dos menus de toque longo</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gestos</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Arrastar a partir do Backspace para apagar palavras</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Deslize para a esquerda a partir do Backspace para apagar palavras e de volta para a direita para recuperá-las</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Deslizar na barra de espaço para mover o cursor</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimental. Não funciona em apps Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Continuar além das pontas da barra de espaço</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Segure além de uma ponta da barra de espaço: o cursor continua na velocidade do deslize</translation>
     </message>
 </context>
 <context>

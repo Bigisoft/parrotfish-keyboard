@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Langt trykk på mellomromstasten bytter også</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Dra fra rettetasten for å slette ord</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Dra mot venstre fra rettetasten for å slette ord, tilbake mot høyre for å hente dem tilbake</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Forsinkelse for langt trykk-menyer</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Bevegelser</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Dra fra rettetasten for å slette ord</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Dra mot venstre fra rettetasten for å slette ord, tilbake mot høyre for å hente dem tilbake</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Dra på mellomromstasten for å flytte markøren</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Eksperimentelt. Ikke i Android-apper</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Fortsett forbi endene av mellomromstasten</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Hold forbi enden av mellomromstasten: markøren fortsetter i samme fart som draget</translation>
     </message>
 </context>
 <context>

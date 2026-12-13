@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Lang drukken op de spatiebalk wisselt ook</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Sleep vanaf Backspace om woorden te wissen</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Sleep vanaf Backspace naar links om woorden te wissen, terug naar rechts om ze terug te zetten</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Vertraging van menu's bij lang drukken</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gebaren</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Sleep vanaf Backspace om woorden te wissen</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Sleep vanaf Backspace naar links om woorden te wissen, terug naar rechts om ze terug te zetten</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Sleep over de spatiebalk om de cursor te verplaatsen</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimenteel. Niet in Android-apps</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Doorgaan voorbij de uiteinden van de spatiebalk</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Houd vast voorbij een uiteinde van de spatiebalk: de cursor gaat door met de snelheid van het slepen</translation>
     </message>
 </context>
 <context>

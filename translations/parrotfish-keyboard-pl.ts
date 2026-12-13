@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Długie naciśnięcie spacji też ją zmienia</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Usuwanie słów przeciągnięciem od Backspace</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Przeciągnij w lewo od Backspace, aby usunąć słowa, i z powrotem w prawo, aby je przywrócić</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -690,6 +682,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Opóźnienie menu długiego naciśnięcia</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gesty</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Usuwanie słów przeciągnięciem od Backspace</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Przeciągnij w lewo od Backspace, aby usunąć słowa, i z powrotem w prawo, aby je przywrócić</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Przesuwanie kursora przeciągnięciem po spacji</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Eksperymentalne. Nie w aplikacjach Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Ruch dalej za końcami spacji</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Przytrzymaj za końcem spacji: kursor przesuwa się dalej z prędkością ruchu</translation>
     </message>
 </context>
 <context>

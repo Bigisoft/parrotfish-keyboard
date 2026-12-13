@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Un appui long sur la barre d'espace change aussi de clavier</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Glisser depuis Retour arrière pour effacer des mots</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Glisser vers la gauche depuis Retour arrière pour effacer des mots, revenir vers la droite pour les rétablir</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Délai des menus d'appui long</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gestes</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Glisser depuis Retour arrière pour effacer des mots</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Glisser vers la gauche depuis Retour arrière pour effacer des mots, revenir vers la droite pour les rétablir</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Glisser sur la barre d'espace pour déplacer le curseur</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Expérimental. Pas dans les applis Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Continuer au-delà des bords de la barre d'espace</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Maintenez au-delà d'un bord de la barre d'espace : le curseur continue à la vitesse du glissement</translation>
     </message>
 </context>
 <context>

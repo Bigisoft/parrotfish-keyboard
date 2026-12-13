@@ -19,3 +19,21 @@ function find(item, depth) {
     }
     return null
 }
+
+// The touch point `pointId` among `points`, or null.
+function point(points, pointId) {
+    for (var i = 0; i < points.length; ++i) {
+        if (points[i].pointId === pointId)
+            return points[i]
+    }
+    return null
+}
+
+// `item` is `ancestor` or inside it.
+function within(item, ancestor) {
+    for (; item; item = item.parent) {
+        if (item === ancestor)
+            return true
+    }
+    return false
+}

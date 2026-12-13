@@ -9,7 +9,7 @@
 // by the layout; the mic glyph; the numpad's 0 and a sign after the
 // spacebar; ЙЦУКЕН's - or ' after the symbol key, as on Jolla's ru.qml and
 // uk.qml, with more signs on long press; full-width ， and 。 on the
-// pinyin layout.
+// pinyin layout; the slide on the spacebar that moves the cursor.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import com.meego.maliitquick 1.0
@@ -142,6 +142,7 @@ KeyboardRow {
             source: "image://theme/icon-m-mic"
             opacity: 0.6
         }
+        SpaceCursor { layout: bottomRow.parent }
     }
     // The numpad's bottom keys.
     LetterKey {
@@ -166,6 +167,7 @@ KeyboardRow {
     SpacebarKey {
         active: splitActive
         languageLabel: ""
+        SpaceCursor { layout: bottomRow.parent }
     }
     PeriodKey {
         id: period

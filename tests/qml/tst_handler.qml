@@ -1175,6 +1175,31 @@ Item {
             handler.reset()
         }
 
+        // The slide on the spacebar (SpaceCursor): the word being typed goes
+        // in as it is; no take-back while the cursor moves, one after lift-off.
+        function test_cursorSlide() {
+            context("I think ")
+            verify(handler.canSlideCursor())
+            type("teh")
+            compare(handler.engine.autocorrection, "the", "Space would correct it")
+            MInputMethodQuick.committedText = ""
+            handler.cursorSlideBegin()
+            compare(MInputMethodQuick.committedText, "teh", "committed as typed")
+            compare(handler.preedit, "")
+            // The arrow keys move the cursor to the end of "think".
+            field("I think teh cat")
+            Clock.advance(1000)
+            MInputMethodQuick.cursorPosition = 7
+            wait(450)
+            compare(handler.preedit, "", "no take-back while the finger is down")
+            handler.cursorSlideEnd()
+            wait(450)
+            compare(handler.preedit, "think", "taken back after lift-off")
+            handler.reset()
+            handler.active = false
+            verify(!handler.canSlideCursor(), "not while inactive")
+        }
+
         function test_uncertainTap() {
             context("I think that ")
             MInputMethodQuick.committedText = ""

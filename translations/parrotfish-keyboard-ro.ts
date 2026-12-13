@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Și apăsarea lungă pe bara de spațiu schimbă tastatura</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Trage de pe Backspace pentru a șterge cuvinte</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Glisează spre stânga de pe Backspace pentru a șterge cuvinte, înapoi spre dreapta pentru a le readuce</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -690,6 +682,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Întârzierea meniurilor la apăsare lungă</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gesturi</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Trage de pe Backspace pentru a șterge cuvinte</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Glisează spre stânga de pe Backspace pentru a șterge cuvinte, înapoi spre dreapta pentru a le readuce</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Trage pe bara de spațiu pentru a muta cursorul</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimental. Nu în aplicațiile Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Continuă dincolo de capetele barei de spațiu</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Ține dincolo de un capăt al barei de spațiu: cursorul continuă cu viteza glisării</translation>
     </message>
 </context>
 <context>

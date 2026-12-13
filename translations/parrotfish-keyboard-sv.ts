@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Långt tryck på blanksteg byter också</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Dra från backsteg för att radera ord</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Dra åt vänster från backsteg för att radera ord, tillbaka åt höger för att återställa dem</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -689,6 +681,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Fördröjning för långtrycksmenyer</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gester</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Dra från backsteg för att radera ord</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Dra åt vänster från backsteg för att radera ord, tillbaka åt höger för att återställa dem</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Dra på mellanslag för att flytta markören</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimentell. Inte i Android-appar</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Fortsätt förbi mellanslagets ändar</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Håll kvar bortom mellanslagets ände: markören fortsätter i dragets fart</translation>
     </message>
 </context>
 <context>

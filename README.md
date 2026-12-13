@@ -48,6 +48,8 @@ What it adds to Jolla's keyboard:
   replaced by their emoji, a long press that selects your language's
   most used accent, and a drag left from Backspace that deletes whole
   words (back right brings them back, and a tap on the bar afterwards).
+  Experimental, off by default: a slide sideways on the spacebar moves
+  the cursor (not in Android apps).
 - **Six arrangements,** with Jolla's keys: QWERTY, QWERTZ and AZERTY for
   any Latin-script language, ЙЦУКЕН for Russian and Ukrainian (with both,
   a globe key switches between their keys), Greek, and pinyin for Chinese.

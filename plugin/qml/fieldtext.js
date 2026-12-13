@@ -33,3 +33,9 @@ function readable(mim) {
 function draggable(mim) {
     return !mim.hiddenText && readable(mim)
 }
+
+// An Android app's field (a guess): it reports only the text before the
+// cursor, and no selection anchor (native apps report it).
+function android(mim) {
+    return mim.anchorPosition < 0 && mim.cursorPosition >= mim.surroundingText.length
+}

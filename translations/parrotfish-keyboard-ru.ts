@@ -423,14 +423,6 @@
         <source>Long-press the spacebar to switch too</source>
         <translation>Клавиатуру можно сменить и долгим нажатием на пробел</translation>
     </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Удаление слов движением от Backspace</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Проведите влево от Backspace, чтобы удалить слова, и обратно вправо, чтобы вернуть их</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishLearned</name>
@@ -690,6 +682,34 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Задержка меню долгого нажатия</translation>
+    </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Жесты</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Удаление слов движением от Backspace</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Проведите влево от Backspace, чтобы удалить слова, и обратно вправо, чтобы вернуть их</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Перемещение курсора движением по пробелу</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Экспериментально. Не в приложениях Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Движение дальше за краями пробела</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Удерживайте за краем пробела: курсор продолжает движение со скоростью жеста</translation>
     </message>
 </context>
 <context>
