@@ -14,6 +14,9 @@ QtObject {
     property string _shown: ""
     // Its longest state since letters were last added: a late report may show it.
     property string _longest: ""
+    // Every state the word being typed had (the handler's preedit): a late
+    // report may show any.
+    property var _states: []
 
     // The word being typed; its first `replaced` letters are in the field
     // already (a word taken back).
@@ -103,6 +106,29 @@ QtObject {
         _longest = word
     }
 
+    // The handler's word being typed changed ("" none).
+    function noteWord(word) {
+        if (word === "")
+            _states = []
+        else if (_states.indexOf(word) < 0)
+            _states = _states.concat([word]).slice(-50)
+    }
+
+    // The field's word before the cursor, from `start` of `before`, if the
+    // field rewrote the word being typed: after the same `context`, a state
+    // the word never had. "" if not.
+    function rewritten(before, start, context) {
+        var word = before.substring(start)
+        if (word === "" || _states.indexOf(word) >= 0)
+            return ""
+        var fieldContext = before.substring(0, start)
+        // The context is kept to FieldText.contextLength: a longer one is compared by its end.
+        if (context.length < FieldText.contextLength ? fieldContext !== context
+                                                     : fieldContext.slice(-200) !== context.slice(-200))
+            return ""
+        return word
+    }
+
     // The word right before the cursor is typed again: underlined, or
     // (`plain`: an Android app, a word an app committed) plain text, with nothing sent.
     function reopen(word, plain) {
@@ -110,6 +136,12 @@ QtObject {
             _plainWord(word)
         else
             MInputMethodQuick.sendPreedit(word, undefined, -word.length, word.length)
+    }
+
+    // The same, a Backspace first (deleting the character after the word).
+    function reopenAfterBackspace(word, plain) {
+        MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+        reopen(word, plain)
     }
 
     // The word a reset dropped, taken back. The app may still compose it or

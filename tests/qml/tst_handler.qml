@@ -215,6 +215,28 @@ Item {
             compare(type("tge "), "the ", "after a space: autocorrected")
         }
 
+        // A locked Shift stays through words, signs and Backspace.
+        function test_shiftLockStays() {
+            context("I think ")
+            keyboard.shiftState = ShiftState.LockedShift
+            type("ab. ")
+            backspace()
+            compare(keyboard.shiftState, ShiftState.LockedShift)
+            keyboard.shiftState = ShiftState.NoShift
+        }
+
+        // Dictated text is the context until the app reports it.
+        function test_voiceDoneContext() {
+            context("I said")
+            handler._voiceBefore = "I said"
+            handler._voicePrefix = " "
+            MInputMethodQuick.committedText = ""
+            handler._voiceDone("hello there")
+            compare(MInputMethodQuick.committedText, " hello there")
+            compare(handler._currentTextBefore(), "I said hello there")
+            compare(handler._loggedContext, "I said hello there")
+        }
+
         // Picks a suggestion, then types `sign`: what reached the field after
         // the pick, and whether the pick's space was replaced (one replacing
         // commit where the field reports its text, else a Backspace event).
@@ -1093,6 +1115,15 @@ Item {
             putCursor("I think tg cat", 10)
             compare(handler.preedit, "tg")
             compare(type("e "), "the ")
+            putCursor("Room 5tg cat", 8)
+            compare(handler.preedit, "tg")
+            compare(type("e "), "tge ", "after a digit: not autocorrected")
+            var forty = new Array(41).join("a")
+            putCursor(forty + " cat", 40)
+            compare(handler.preedit, forty, "40 letters: a word")
+            handler.reset()
+            putCursor("b" + forty + " cat", 41)
+            compare(handler.preedit, "", "41: too long to be a word")
             // At the end of the reported text (an Android app: maybe inside
             // a word): taken back silently, as plain text (such a field
             // applies a replacing preedit late, maybe after a tap moved the
@@ -1277,6 +1308,8 @@ Item {
             MInputMethodQuick.surroundingText = "code a"   // late: an earlier state
             compare(handler.preedit, "ab", "an earlier state of the word is no rewrite")
             MInputMethodQuick.showsPreedit = false   // the composition ended
+            MInputMethodQuick.surroundingText = "node AB"
+            compare(handler.preedit, "ab", "other text before it: not this word")
             MInputMethodQuick.surroundingText = "code AB"
             compare(handler.preedit, "", "the word is the field's")
             var sent = MInputMethodQuick.preedits.length
@@ -1941,8 +1974,10 @@ Item {
             type("good  ")
             MInputMethodQuick.commits = []
             MInputMethodQuick.committedText = ""
+            keyboard.shiftState = ShiftState.NoShift
             backspace()
             compare(MInputMethodQuick.commits, [[-2, 2, undefined]], "the period and the space")
+            compare(keyboard.shiftState, ShiftState.AutoShift, "a sentence's start again")
             compare(MInputMethodQuick.committedText, " ")
             compare(handler._currentTextBefore(), "I think it is good ")
             fresh("I was born in ")

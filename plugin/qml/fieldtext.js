@@ -24,8 +24,12 @@ function tail(text) {
     return text.slice(-contextLength)
 }
 
-// A drag from Backspace can read the field: its text reported, not hidden,
-// nothing selected.
+// The field's text is reported and nothing is selected.
+function readable(mim) {
+    return mim.surroundingTextValid && !mim.hasSelection
+}
+
+// A drag from Backspace can read the field (and it isn't hidden).
 function draggable(mim) {
-    return !mim.hiddenText && mim.surroundingTextValid && !mim.hasSelection
+    return !mim.hiddenText && readable(mim)
 }
