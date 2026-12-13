@@ -66,6 +66,13 @@
     </message>
 </context>
 <context>
+    <name>DeleteDrag</name>
+    <message>
+        <source>Drag to delete words</source>
+        <translation>Sleep om woorden te wissen</translation>
+    </message>
+</context>
+<context>
     <name>KeyboardPreview</name>
     <message>
         <source>Try the keyboard here</source>
@@ -170,10 +177,6 @@
         <source>Chinese input failed: letters as typed</source>
         <translation>Chinese invoer mislukt: letters zoals getypt</translation>
     </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Sleep om woorden te wissen</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishDiagnostics</name>
@@ -211,10 +214,6 @@
     <message>
         <source>Update languages in Settings</source>
         <translation>Werk talen bij in Instellingen</translation>
-    </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Sleep om woorden te wissen</translation>
     </message>
 </context>
 <context>

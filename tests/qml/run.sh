@@ -24,7 +24,7 @@ cp "$SRC/plugin/qmldir" "$BUILD/plugin/libparrotfishkeyboard.so" "$TMP/imports/P
 ln -s "$SRC/handler/ParrotfishHandler.qml" "$TMP/handlers/ParrotfishHandler.qml"
 ln -s "$SRC/handler/ParrotfishPlainHandler.qml" "$TMP/handlers/ParrotfishPlainHandler.qml"
 cp "$SRC/plugin/emoji/emojiutil.js" "$SRC/plugin/emoji/emoticons.js" "$TMP/imports/Parrotfish/Keyboard/"
-cp "$SRC"/plugin/qml/*.qml "$TMP/imports/Parrotfish/Keyboard/"
+cp "$SRC"/plugin/qml/*.qml "$SRC"/plugin/qml/*.js "$TMP/imports/Parrotfish/Keyboard/"
 cp "$HERE/clock.js" "$TMP/imports/Parrotfish/Keyboard/"   # a clock the tests move on
 touch "$TMP/home/.local/share/parrotfish-keyboard/debug"
 # A downloaded en the engine refuses (not a dictionary): every test then

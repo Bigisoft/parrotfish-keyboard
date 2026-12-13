@@ -66,6 +66,13 @@
     </message>
 </context>
 <context>
+    <name>DeleteDrag</name>
+    <message>
+        <source>Drag to delete words</source>
+        <translation>Povucite za brisanje riječi</translation>
+    </message>
+</context>
+<context>
     <name>KeyboardPreview</name>
     <message>
         <source>Try the keyboard here</source>
@@ -170,10 +177,6 @@
         <source>Chinese input failed: letters as typed</source>
         <translation>Kineski unos nije uspio: slova kako su upisana</translation>
     </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Povucite za brisanje riječi</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishDiagnostics</name>
@@ -211,10 +214,6 @@
     <message>
         <source>Update languages in Settings</source>
         <translation>Ažurirajte jezike u Postavkama</translation>
-    </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Povucite za brisanje riječi</translation>
     </message>
 </context>
 <context>

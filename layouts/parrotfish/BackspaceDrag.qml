@@ -65,13 +65,8 @@ Item {
 
     Connections {
         target: backspaceDrag._drag === ownDrag ? MInputMethodQuick : null
-        onSurroundingTextChanged: ownDrag.fieldReported(backspaceDrag._textBefore())
-        onCursorPositionChanged: ownDrag.fieldReported(backspaceDrag._textBefore())
-    }
-
-    function _textBefore() {
-        var pos = MInputMethodQuick.cursorPosition
-        return MInputMethodQuick.surroundingText.substring(Math.max(0, pos - 1000), pos)
+        onSurroundingTextChanged: ownDrag.fieldReported(FieldText.before(MInputMethodQuick))
+        onCursorPositionChanged: ownDrag.fieldReported(FieldText.before(MInputMethodQuick))
     }
 
     function _begin(repeated) {
@@ -81,11 +76,10 @@ Item {
             _drag = _handler.deleteDrag
             return _handler.dragBegin(repeated)
         }
-        if (MInputMethodQuick.hiddenText || !MInputMethodQuick.surroundingTextValid
-                || MInputMethodQuick.hasSelection || (_handler.preedit !== undefined && _handler.preedit !== ""))
+        if (!FieldText.draggable(MInputMethodQuick) || (_handler.preedit !== undefined && _handler.preedit !== ""))
             return false
         _drag = ownDrag
-        return ownDrag.begin(_textBefore(), "", repeated)
+        return ownDrag.begin(FieldText.before(MInputMethodQuick), "", repeated)
     }
 
     // The bar's hint while Backspace is held, once it repeats.

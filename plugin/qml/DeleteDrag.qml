@@ -21,6 +21,10 @@ QtObject {
     property var tokens: []
     // The bar's hint (Backspace held).
     property bool hinting: false
+    readonly property string hintText: qsTr("Drag to delete words")
+    // The host handler's active: false dismisses the offer.
+    property bool active: true
+    onActiveChanged: if (!active) dismiss()
     // After a drag, what it deleted (and its steps, for the column), offered
     // back until a key, a pick, another drag or another text in the field.
     property string offer: ""
@@ -65,6 +69,11 @@ QtObject {
     property bool _rebasing: false
     // The finger has lifted, the field not yet shown the end.
     property bool _finishing: false
+
+    property Connections _focus: Connections {
+        target: MInputMethodQuick
+        onFocusTargetChanged: drag.stop()
+    }
 
     property Timer _quietTimer: Timer {
         interval: 300

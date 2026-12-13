@@ -187,7 +187,11 @@ KeyboardLayout {
                                               && script !== "Hans"
     readonly property bool layoutInUse: typeof keyboard !== "undefined" && keyboard.layout === parrotfishLayout
     onAutomaticCapitalsChanged: _updateAutocaps()
-    onLayoutInUseChanged: _updateAutocaps()
+    onLayoutInUseChanged: {
+        if (!layoutInUse)
+            emojiView = false
+        _updateAutocaps()
+    }
     function _updateAutocaps() {
         if (typeof keyboard === "undefined")
             return
@@ -251,12 +255,19 @@ KeyboardLayout {
             if (keyboard.autocaps && parrotfishLayout.layoutInUse && !parrotfishLayout.automaticCapitals)
                 keyboard.autocaps = false
         }
+        // Jolla's handlers have no emoji button to close the panel with.
+        onInputHandlerChanged: parrotfishLayout.emojiView = false
     }
     readonly property bool _rowsShown: !emojiView && !voiceView
     // Read when the panel opens, so that they don't move while it's open.
     property var emojiRecent: []
     onEmojiViewChanged: if (emojiView) emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+    // An emoji typed (the handlers tell); not from the settings' preview
+    // field (parrotfishNoLearning).
     function emojiUsed(emoji) {
+        var extensions = MInputMethodQuick.extensions
+        if (extensions && extensions.parrotfishNoLearning)
+            return
         emojiRecentConfig.value = EmojiUtil.recentUse(emojiRecentConfig.value, emoji)
     }
     function emojiForget(emoji) {

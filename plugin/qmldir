@@ -3,6 +3,7 @@ plugin parrotfishkeyboard
 EmojiUtil 1.0 emojiutil.js
 Emoticons 1.0 emoticons.js
 Clock 1.0 clock.js
+FieldText 1.0 fieldtext.js
 EmojiBarButton 1.0 EmojiBarButton.qml
 BarHint 1.0 BarHint.qml
 CandidateGrid 1.0 CandidateGrid.qml
@@ -14,3 +15,4 @@ DeleteColumn 1.0 DeleteColumn.qml
 PredictionItem 1.0 PredictionItem.qml
 PredictionDelegate 1.0 PredictionDelegate.qml
 PredictionColumnDelegate 1.0 PredictionColumnDelegate.qml
+MiddleColumn 1.0 MiddleColumn.qml

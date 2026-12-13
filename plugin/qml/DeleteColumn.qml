@@ -11,7 +11,6 @@ Item {
     id: deleteColumn
 
     property QtObject drag
-    property string hintText   // the handler's (its translation context)
     readonly property bool covering: visible && drag !== null && drag.showing
 
     readonly property bool _previewing: drag !== null && drag.count > 0
@@ -86,6 +85,6 @@ Item {
         anchors.fill: parent
         visible: deleteColumn.drag !== null && deleteColumn.drag.hinting && !deleteColumn._previewing
         stacked: true
-        text: deleteColumn.hintText
+        text: deleteColumn.drag !== null ? deleteColumn.drag.hintText : ""
     }
 }

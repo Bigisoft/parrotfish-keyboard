@@ -46,10 +46,6 @@ InputHandler {
         if (keyboard.pasteEnabled)
             MInputMethodQuick.sendCommit(Clipboard.text)
     }
-    onActiveChanged: {
-        if (!active && keyboard.layout && keyboard.layout.emojiView === true)
-            keyboard.layout.emojiView = false
-    }
 
     topItem: Component {
         TopItem {
@@ -83,10 +79,11 @@ InputHandler {
 
     // The landscape split's middle bar: its emoji key is in the third row.
     verticalItem: Component {
-        Item {
+        MiddleColumn {
+            layout: keyboard.layout
+
             VerticalPredictionListView {
                 id: verticalList
-                visible: !(keyboard.layout && keyboard.layout.emojiView === true)
                 handler: plain
                 model: suggestionModel
                 canRemove: !!MInputMethodQuick.extensions.autoFillCanRemove

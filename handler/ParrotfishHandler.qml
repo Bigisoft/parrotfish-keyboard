@@ -76,7 +76,7 @@ InputHandler {
     // committed: if that differs, the user corrected it by hand.
     property var _reopened: null
     // The text before a word taken back as preedit (the app still reports
-    // the word before the cursor); null: _textBefore().
+    // the word before the cursor); null: the field's (FieldText.before).
     property var _contextBefore: null
     // The word being typed when the keyboard last closed, or dropped by a
     // reset (an app switch: Android apps may keep it as their composing text).
@@ -265,11 +265,6 @@ InputHandler {
     onActiveChanged: {
         if (!active && Voice.state !== "off")
             Voice.cancel()
-        if (!active)
-            deleteDrag.dismiss()
-        // Jolla's handler has no emoji button: nothing to go back with.
-        if (!active && keyboard.layout && keyboard.layout.emojiView === true)
-            keyboard.layout.emojiView = false
         if (!active && preedit !== "") {
             _interrupted = preedit
             commit(preedit)
@@ -304,7 +299,7 @@ InputHandler {
             predictionEngine.countWord()
         } else if (preedit.length === 0 && _lastPreedit.length > 0) {
             // Deleted letter by letter: its last letter is not a word typed.
-            _setContext(_textBefore(), "deleted")
+            _setContext(FieldText.before(MInputMethodQuick), "deleted")
         }
         _lastPreedit = preedit
         if (preedit === "") {
@@ -338,7 +333,6 @@ InputHandler {
         onContentTypeChanged: inputHandler._logField("content type")
         onPredictionEnabledChanged: inputHandler._logField("prediction enabled")
         onFocusTargetChanged: {
-            inputHandler.deleteDrag.stop()
             inputHandler._leaveField()
             inputHandler._logField("focus target, active editor " + activeEditor)
         }
@@ -400,15 +394,13 @@ InputHandler {
 
     // A drag from Backspace (layouts/parrotfish/BackspaceDrag.qml).
     property alias deleteDrag: deleteDrag
-    readonly property string _dragHint: qsTr("Drag to delete words")
     // No dictionary, or one to update ("" neither).
     readonly property string _dictionaryHint: predictionEngine.dictionaryProblem === "" ? ""
             : predictionEngine.dictionaryProblem === "none" ? qsTr("Add a language in Settings")
                                                              : qsTr("Update languages in Settings")
-    // The emoji panel is open: under the middle column.
-    readonly property bool _emojiOpen: !!keyboard.layout && keyboard.layout.emojiView === true
     DeleteDrag {
         id: deleteDrag
+        active: inputHandler.active
         onShowPending: fieldWriter.show(shown ? inputHandler.preedit : "", 0)
         onFieldChanged: inputHandler._ownChange()
         onEnded: inputHandler._dragEnded(gone)
@@ -419,7 +411,7 @@ InputHandler {
     // The bar's offer after a drag: the deleted text is back, its word being typed again.
     function _dragRestored(pending, before) {
         _ownChange()
-        _committedContext = before.slice(-1000)
+        _committedContext = FieldText.tail(before)
         _awaitingReport = true
         if (pending === "") {
             _setContext(_committedContext, "restore")
@@ -432,8 +424,7 @@ InputHandler {
 
     // repeated: Backspace has repeated (DeleteDrag.begin's settle).
     function dragBegin(repeated) {
-        if (!active || voiceActive || MInputMethodQuick.hiddenText || !MInputMethodQuick.surroundingTextValid
-                || MInputMethodQuick.hasSelection)
+        if (!active || voiceActive || !FieldText.draggable(MInputMethodQuick))
             return false
         _leaveField()   // a plain word (Android apps) is text in the field
         return deleteDrag.begin(_textBeforeWord(), preedit, repeated === true)
@@ -455,7 +446,7 @@ InputHandler {
         if (!gone.sure) {
             predictionEngine.dropKept()
             _awaitingReport = false   // the field's text, whatever it did
-            context = _textBefore()
+            context = FieldText.before(MInputMethodQuick)
         } else if (gone.remaining !== gone.before) {
             predictionEngine.dropKept()   // not a word typed
             _committedContext = gone.remaining
@@ -475,7 +466,7 @@ InputHandler {
         id: shownCheck
         interval: 0
         onTriggered: {
-            if (inputHandler.preedit !== "" && fieldWriter.dropIfMoved(inputHandler._textBefore(), inputHandler._wordContext)) {
+            if (inputHandler.preedit !== "" && fieldWriter.dropIfMoved(FieldText.before(MInputMethodQuick), inputHandler._wordContext)) {
                 predictionEngine.log("plain word dropped: the field changed")
                 inputHandler.preedit = ""
             }
@@ -492,7 +483,8 @@ InputHandler {
         var before = _textBeforeWord()
         commit(found.emoji + (after || ""),
                before.substring(before.length - (found.text.length - preedit.length)))
-        _emojiUsed(found.emoji)
+        if (keyboard.layout && typeof keyboard.layout.emojiUsed === "function")
+            keyboard.layout.emojiUsed(found.emoji)
     }
 
     function applyPrediction(replacement, index) {
@@ -509,7 +501,7 @@ InputHandler {
         var spaced = _tappedBack === null || _tappedBack.next === "" || _tappedBack.next === " "
         if (spaced)
             replacement = replacement + " "
-        var before = _textBefore()
+        var before = FieldText.before(MInputMethodQuick)
         commit(replacement)
         if (!spaced)
             return
@@ -537,7 +529,7 @@ InputHandler {
         resetKeptCheck.restart()
         shownCheck.restart()
         _contextChanged(why)
-        deleteDrag.fieldReported(_textBefore())
+        deleteDrag.fieldReported(FieldText.before(MInputMethodQuick))
         takeBackCheck.restart()
         if (_emojiDeleting !== null)
             emojiDeletingCheck.restart()
@@ -549,7 +541,7 @@ InputHandler {
         if (!active || preedit === "" || _committing || deleteDrag.dragging || Voice.state !== "off"
                 || !MInputMethodQuick.surroundingTextValid || MInputMethodQuick.hasSelection || _androidField())
             return
-        var before = _textBefore()
+        var before = FieldText.before(MInputMethodQuick)
         var start = before.length
         while (start > 0 && before.length - start < 40 && isInputCharacter(before.charAt(start - 1)))
             --start
@@ -557,8 +549,8 @@ InputHandler {
         if (word === "" || _wordStates.indexOf(word) >= 0)
             return
         var context = before.substring(0, start)
-        // _textBefore() keeps 1000 characters: a longer context is compared by its end.
-        if (_wordContext.length < 1000 ? context !== _wordContext
+        // The context is kept to FieldText.contextLength: a longer one is compared by its end.
+        if (_wordContext.length < FieldText.contextLength ? context !== _wordContext
                                        : context.slice(-200) !== _wordContext.slice(-200))
             return
         predictionEngine.log("the field changed the word being typed: " + preedit.length
@@ -609,8 +601,9 @@ InputHandler {
         var periodAdded = _periodAdded
         _periodAdded = false
         if (keyboard.layout && keyboard.layout.emojiView === true && pressedKey.text !== ""
-                && (pressedKey.keyType === KeyType.CharacterKey || pressedKey.keyType === KeyType.PopupKey))
-            _emojiUsed(pressedKey.text)
+                && (pressedKey.keyType === KeyType.CharacterKey || pressedKey.keyType === KeyType.PopupKey)
+                && typeof keyboard.layout.emojiUsed === "function")
+            keyboard.layout.emojiUsed(pressedKey.text)
         if (correction !== null && !(pressedKey.key === Qt.Key_Backspace && preedit === "")) {
             predictionEngine.acceptCorrection(correction.typed)   // kept
             if (!correction.redone)   // already logged as redone
@@ -715,11 +708,11 @@ InputHandler {
                             var text = MInputMethodQuick.surroundingText
                             var start = MInputMethodQuick.cursorPosition - resumed
                             _afterDigit = _isDigit(text.charAt(start - 1))
-                            _contextBefore = text.substring(Math.max(0, start - 1000), start)
+                            _contextBefore = FieldText.beforeAt(text, start)
                             preedit = before
                         }
                     } else {
-                        _afterDigit = _committedDigit || _isDigit(_textBefore().slice(-1))
+                        _afterDigit = _committedDigit || _isDigit(FieldText.before(MInputMethodQuick).slice(-1))
                     }
                 }
                 var tapped = _tappedText()
@@ -747,8 +740,8 @@ InputHandler {
                 } else {
                     var afterSign = _autoSpacedSign
                     if (autoSpaced !== "" && (afterSign ? ".?!" : ",.;:?!").indexOf(pressedKey.text) >= 0
-                            && (_endsTextBefore(autoSpaced) || _textBefore() === _autoSpacedBefore)) {
-                        var reported = _textBefore()   // as at a pick: unchanged if the app is late
+                            && (_endsTextBefore(autoSpaced) || FieldText.before(MInputMethodQuick) === _autoSpacedBefore)) {
+                        var reported = FieldText.before(MInputMethodQuick)   // as at a pick: unchanged if the app is late
                         commit(pressedKey.text + " ", afterSign || !_spaceBefore(pressedKey.text) ? " " : "")
                         if (".?!".indexOf(pressedKey.text) >= 0) {
                             _autoSpaced = pressedKey.text + " "
@@ -778,7 +771,7 @@ InputHandler {
             var deleted = MInputMethodQuick.surroundingText.charAt(MInputMethodQuick.cursorPosition - 1)
             _reopened = { "word": word + (isInputCharacter(deleted) ? deleted : "") }
             _afterDigit = _isDigit(MInputMethodQuick.surroundingText.charAt(pos - 1))
-            _contextBefore = MInputMethodQuick.surroundingText.substring(Math.max(0, pos - 1000), pos)
+            _contextBefore = FieldText.beforeAt(MInputMethodQuick.surroundingText, pos)
             MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
             fieldWriter.reopen(word, _androidField())
             _awaitingReport = false
@@ -793,18 +786,11 @@ InputHandler {
         return handled
     }
 
-    // Not in the settings' preview field (parrotfishNoLearning).
-    function _emojiUsed(emoji) {
-        if (keyboard.layout && typeof keyboard.layout.emojiUsed === "function"
-                && !MInputMethodQuick.extensions.parrotfishNoLearning)
-            keyboard.layout.emojiUsed(emoji)
-    }
-
     // An emoji of several code points: all of them (see _emojiDeleting).
     function _deleteEmoji() {
         if (!MInputMethodQuick.surroundingTextValid || MInputMethodQuick.hasSelection)
             return false
-        var before = _textBefore()
+        var before = FieldText.before(MInputMethodQuick)
         var emoji = EmojiUtil.emojiAtEnd(before)
         if (emoji === "")
             return false
@@ -819,11 +805,12 @@ InputHandler {
         var deleting = _emojiDeleting
         if (deleting === null)
             return
-        var now = _textBefore()
+        var now = FieldText.before(MInputMethodQuick)
         var expected = deleting.before
-        // _textBefore() is the last 1000 characters: in a longer text only
-        // its end can be compared.
-        if (now.length >= 900 && expected.length >= 900) {
+        // The context is kept to FieldText.contextLength: in a longer text
+        // only its end can be compared.
+        var near = FieldText.contextLength - 100
+        if (now.length >= near && expected.length >= near) {
             now = now.substring(now.length - 100)
             expected = expected.substring(expected.length - 100)
         }
@@ -908,7 +895,7 @@ InputHandler {
         _interrupted = ""
         _resetKept = false
         _afterDigit = _isDigit(text.charAt(start - 1))
-        _contextBefore = text.substring(Math.max(0, start - 1000), start)
+        _contextBefore = FieldText.beforeAt(text, start)
         predictionEngine.log("word after a reset taken back: " + word.length + " letters")
         // Sailfish Browser on 5.2 resets after every preedit: a replacing one loses letters.
         if (_interruptedCommitted && !_androidField())
@@ -947,7 +934,7 @@ InputHandler {
         _reopened = { "word": word }
         _interrupted = ""
         _afterDigit = _isDigit(text.charAt(pos - 1))
-        _contextBefore = text.substring(Math.max(0, pos - 1000), pos)
+        _contextBefore = FieldText.beforeAt(text, pos)
         predictionEngine.dropKept(word)   // only if it is the last word committed
         predictionEngine.log("take back: " + word.length + " letters, field " + text.length + ", cursor " + cursor
                              + (cursor >= text.length ? ", end unknown" : ""))
@@ -1006,7 +993,7 @@ InputHandler {
         var sent = _voicePrefix + text
         _ownChange()
         MInputMethodQuick.sendCommit(sent)
-        _committedContext = (_voiceBefore + sent).slice(-1000)
+        _committedContext = FieldText.tail(_voiceBefore + sent)
         _awaitingReport = true
         _setContext(_committedContext, "voice")
     }
@@ -1067,7 +1054,7 @@ InputHandler {
         // Some apps report the word being typed in their text, others don't.
         var base = preedit !== "" ? _wordContext : _currentTextBefore()
         base = base.substring(0, base.length - replaced.length)
-        _committedContext = (base + text).slice(-1000)   // as _textBefore()
+        _committedContext = FieldText.tail(base + text)
         var back = _tappedBack
         if (back === null || preedit !== back.word || text.substr(0, preedit.length) !== preedit)
             predictionEngine.committed(base, text)   // learned once kept (not again if taken back unchanged)
@@ -1192,7 +1179,7 @@ InputHandler {
     function _endsTextBefore(text) {
         if (!MInputMethodQuick.surroundingTextValid)
             return true
-        var before = _textBefore()
+        var before = FieldText.before(MInputMethodQuick)
         return before.length >= text.length
                 && before.substr(before.length - text.length) === text
     }
@@ -1232,7 +1219,7 @@ InputHandler {
 
     function _contextChanged(why) {
         if (active && preedit.length === 0)
-            _setContext(_textBefore(), why)
+            _setContext(FieldText.before(MInputMethodQuick), why)
     }
 
     // `why`: what changed (debug log only).
@@ -1256,14 +1243,7 @@ InputHandler {
     // The text before the cursor, or what it will be once the app reports
     // the last commit.
     function _currentTextBefore() {
-        return _awaitingReport ? _committedContext : _textBefore()
-    }
-
-    function _textBefore() {
-        if (!MInputMethodQuick.surroundingTextValid)
-            return ""
-        var pos = MInputMethodQuick.cursorPosition
-        return MInputMethodQuick.surroundingText.substring(Math.max(0, pos - 1000), pos)
+        return _awaitingReport ? _committedContext : FieldText.before(MInputMethodQuick)
     }
 
     // The keys words are typed with: letters, the number row's digits and
@@ -1433,7 +1413,6 @@ InputHandler {
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
-                hintText: inputHandler._dragHint
             }
 
             // No dictionary, or one to update: in an empty field, else only in an
@@ -1484,8 +1463,9 @@ InputHandler {
     }
 
     verticalItem: Component {
-        Item {
+        MiddleColumn {
             id: verticalContainer
+            layout: keyboard.layout
 
             property int inactivePadding: Theme.paddingMedium
 
@@ -1493,14 +1473,13 @@ InputHandler {
                 id: deleteColumn
                 anchors.fill: parent
                 z: 3
-                visible: !inputHandler._emojiOpen && !inputHandler.voiceActive
+                visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
-                hintText: inputHandler._dragHint
             }
 
             BarHint {
                 anchors.fill: parent
-                visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive && !inputHandler._emojiOpen
+                visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || verticalList.count === 0)
                          && !deleteColumn.covering
                 stacked: true
@@ -1511,7 +1490,7 @@ InputHandler {
             VerticalPredictionListView {
                 id: verticalList
 
-                visible: !inputHandler._emojiOpen && !deleteColumn.covering
+                visible: !deleteColumn.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 handler: inputHandler
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine

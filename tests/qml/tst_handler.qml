@@ -1680,6 +1680,27 @@ Item {
             compare(MInputMethodQuick.commits.length, 0, "nothing sent")
         }
 
+        // The offer belongs to the handler and the field: it goes when the
+        // handler is made inactive, and another field ends a drag as it is.
+        function test_dragOfferLeavesWithField() {
+            MInputMethodQuick.insertsCommits = true
+            context("one two")
+            verify(handler.dragBegin())
+            handler.deleteDrag.mark(1)
+            handler.deleteDrag.end()
+            verify(handler.deleteDrag.offering)
+            handler.active = false
+            verify(!handler.deleteDrag.offering, "handler inactive")
+            handler.active = true
+            context("one two")
+            verify(handler.dragBegin())
+            handler.deleteDrag.mark(1)
+            MInputMethodQuick.focusTargetChanged(true)
+            verify(!handler.deleteDrag.dragging, "another field")
+            verify(!handler.deleteDrag.offering)
+            compare(handler.deleteDrag.mark(0), -1)
+        }
+
         // The word being typed comes back as the word being typed.
         function test_dragRestoreWordTyped() {
             MInputMethodQuick.insertsCommits = true
@@ -1750,20 +1771,22 @@ Item {
             use("z0"); use("z0"); use("z1"); use("z2")
             compare(EmojiUtil.recentList(EmojiUtil.recentForget(stored, "z1")), ["z0", "z2"])
         }
-        // An emoji typed goes to the layout's recent emoji, except in the
-        // settings' preview field (parrotfishNoLearning).
-        function test_emojiRecentNotInPreview() {
-            var layout = Qt.createQmlObject('import QtQuick 2.15; Item { property var used: []; '
+        // A key typed while the emoji panel is open goes to the layout's
+        // recent emoji (the layout leaves out the settings' preview field).
+        function test_emojiFromThePanel() {
+            var layout = Qt.createQmlObject('import QtQuick 2.15; Item { property bool emojiView: true; property var used: []; '
                                             + 'function emojiUsed(e) { used = used.concat([e]) } }', root)
+            var key = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item { property int keyType: KeyType.PopupKey; '
+                                         + 'property string text: "\u{1F600}"; property int key: 0 }', root)
             var saved = keyboard.layout
             keyboard.layout = layout
-            handler._emojiUsed("\u{1F600}")
+            tap(key)
             compare(layout.used, ["\u{1F600}"])
-            MInputMethodQuick.extensions = { "parrotfishNoLearning": true }
-            handler._emojiUsed("\u{1F601}")
-            compare(layout.used, ["\u{1F600}"], "not from the preview")
-            MInputMethodQuick.extensions = {}
+            layout.emojiView = false
+            tap(key)
+            compare(layout.used, ["\u{1F600}"], "panel closed")
             keyboard.layout = saved
+            key.destroy()
             layout.destroy()
         }
 
@@ -1790,7 +1813,7 @@ Item {
 
         // The plain handler (fields without prediction: passwords, e-mail,
         // URL, autocomplete="off"): keys straight to the field, an autofill
-        // pick replaces the field, the emoji panel closes with it.
+        // pick replaces the field.
         function test_plainHandler() {
             var plain = plainHandler
             compare(plain.handleKeyClick(), false, "Jolla's InputHandler commits the key")
@@ -1801,10 +1824,6 @@ Item {
             plain.select("ecosia.org", 0)
             compare(MInputMethodQuick.commits, [[-4, 4, undefined]])
             compare(MInputMethodQuick.committedText, "ecosia.org")
-            plain.active = true
-            keyboard.layout.emojiView = true
-            plain.active = false
-            compare(keyboard.layout.emojiView, false)
         }
 
         // The emoji button follows the layout: none where it allows no emoji

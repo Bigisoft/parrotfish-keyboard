@@ -66,6 +66,13 @@
     </message>
 </context>
 <context>
+    <name>DeleteDrag</name>
+    <message>
+        <source>Drag to delete words</source>
+        <translation>Σύρετε για διαγραφή λέξεων</translation>
+    </message>
+</context>
+<context>
     <name>KeyboardPreview</name>
     <message>
         <source>Try the keyboard here</source>
@@ -170,10 +177,6 @@
         <source>Chinese input failed: letters as typed</source>
         <translation>Η εισαγωγή κινεζικών απέτυχε: τα γράμματα όπως πληκτρολογήθηκαν</translation>
     </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Σύρετε για διαγραφή λέξεων</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishDiagnostics</name>
@@ -211,10 +214,6 @@
     <message>
         <source>Update languages in Settings</source>
         <translation>Ενημερώστε τις γλώσσες στις Ρυθμίσεις</translation>
-    </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Σύρετε για διαγραφή λέξεων</translation>
     </message>
 </context>
 <context>

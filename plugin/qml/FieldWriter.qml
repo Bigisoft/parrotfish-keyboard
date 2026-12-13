@@ -6,6 +6,7 @@
 // and redraws the word). Every change is one message: per letter is slow there.
 import QtQuick 2.6
 import com.meego.maliitquick 1.0
+import "fieldtext.js" as FieldText
 
 QtObject {
     // The word being typed is plain text in the field (_shown).
@@ -127,7 +128,7 @@ QtObject {
     function dropIfMoved(before, context) {
         if (!_plain || _shown === "")
             return false
-        var expected = (context + _longest).slice(-1000)   // as long as the handler's context
+        var expected = FieldText.tail(context + _longest)
         var tail = before.slice(-20)
         // + 2: a late report may also miss the space or sign before the word.
         for (var lag = 0; lag <= _longest.length + 2 && lag <= expected.length; ++lag) {

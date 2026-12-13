@@ -66,6 +66,13 @@
     </message>
 </context>
 <context>
+    <name>DeleteDrag</name>
+    <message>
+        <source>Drag to delete words</source>
+        <translation>Dra for å slette ord</translation>
+    </message>
+</context>
+<context>
     <name>KeyboardPreview</name>
     <message>
         <source>Try the keyboard here</source>
@@ -170,10 +177,6 @@
         <source>Chinese input failed: letters as typed</source>
         <translation>Kinesisk inndata mislyktes: bokstavene som skrevet</translation>
     </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Dra for å slette ord</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishDiagnostics</name>
@@ -211,10 +214,6 @@
     <message>
         <source>Update languages in Settings</source>
         <translation>Oppdater språk i Innstillinger</translation>
-    </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Dra for å slette ord</translation>
     </message>
 </context>
 <context>

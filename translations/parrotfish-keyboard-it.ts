@@ -66,6 +66,13 @@
     </message>
 </context>
 <context>
+    <name>DeleteDrag</name>
+    <message>
+        <source>Drag to delete words</source>
+        <translation>Trascina per cancellare le parole</translation>
+    </message>
+</context>
+<context>
     <name>KeyboardPreview</name>
     <message>
         <source>Try the keyboard here</source>
@@ -170,10 +177,6 @@
         <source>Chinese input failed: letters as typed</source>
         <translation>Inserimento cinese non riuscito: lettere come digitate</translation>
     </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Trascina per cancellare le parole</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishDiagnostics</name>
@@ -211,10 +214,6 @@
     <message>
         <source>Update languages in Settings</source>
         <translation>Aggiorna le lingue nelle Impostazioni</translation>
-    </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Trascina per cancellare le parole</translation>
     </message>
 </context>
 <context>

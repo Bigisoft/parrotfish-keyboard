@@ -101,7 +101,6 @@ InputHandler {
         target: MInputMethodQuick
         // Every handler hears the field: only the active one logs and checks.
         onFocusTargetChanged: {
-            inputHandler.deleteDrag.stop()
             if (!inputHandler.active)
                 return
             engine.log("focus target, active editor " + activeEditor)
@@ -125,14 +124,14 @@ InputHandler {
                 return
             engine.log("app text, length " + MInputMethodQuick.surroundingText.length
                        + ", cursor " + MInputMethodQuick.cursorPosition)
-            inputHandler.deleteDrag.fieldReported(inputHandler._textBefore())
+            inputHandler.deleteDrag.fieldReported(FieldText.before(MInputMethodQuick))
             takeBackCheck.restart()
         }
         onCursorPositionChanged: {
             if (!inputHandler.active)
                 return
             engine.log("app cursor " + MInputMethodQuick.cursorPosition)
-            inputHandler.deleteDrag.fieldReported(inputHandler._textBefore())
+            inputHandler.deleteDrag.fieldReported(FieldText.before(MInputMethodQuick))
             takeBackCheck.restart()
         }
     }
@@ -206,11 +205,6 @@ InputHandler {
     onActiveChanged: {
         try {
             engine.log("handler active " + active + ", composing " + engine.composing)
-            if (!active)
-                deleteDrag.dismiss()
-            // Jolla's handler has no emoji button: nothing to go back with.
-            if (!active && keyboard.layout && keyboard.layout.emojiView === true)
-                keyboard.layout.emojiView = false
             gridOpen = false
             if (active) {
                 engine.prepare()
@@ -259,8 +253,9 @@ InputHandler {
     function _handleKey() {
         var key = pressedKey
         if (keyboard.layout && keyboard.layout.emojiView === true && key.text !== ""
-                && (key.keyType === KeyType.CharacterKey || key.keyType === KeyType.PopupKey))
-            _emojiUsed(key.text)
+                && (key.keyType === KeyType.CharacterKey || key.keyType === KeyType.PopupKey)
+                && typeof keyboard.layout.emojiUsed === "function")
+            keyboard.layout.emojiUsed(key.text)
         if (engine.debug)
             engine.log("key: problem '" + engine.problem + "'")
         if (engine.problem !== "") {
@@ -304,32 +299,24 @@ InputHandler {
     // A drag from Backspace (layouts/parrotfish/BackspaceDrag.qml): the
     // composition first, then one character at a time (words in Latin text).
     property alias deleteDrag: deleteDrag
-    readonly property string _dragHint: qsTr("Drag to delete words")
     // No pinyin data, or the helper failed ("" neither).
     readonly property string _problemHint: engine.problem === "" ? ""
             : engine.problem === "nodata" ? qsTr("Add Chinese in Settings")
                                           : qsTr("Chinese input failed: letters as typed")
-    // The emoji panel is open: under the middle column.
-    readonly property bool _emojiOpen: !!keyboard.layout && keyboard.layout.emojiView === true
     DeleteDrag {
         id: deleteDrag
+        active: inputHandler.active
         onShowPending: shown ? inputHandler._showPreedit() : inputHandler._hidePreedit()
         onEnded: inputHandler._dragEnded(gone)
         onRestored: inputHandler._dragRestored(pending)
         onNote: engine.log(message)
     }
 
-    function _textBefore() {
-        var pos = MInputMethodQuick.cursorPosition
-        return MInputMethodQuick.surroundingText.substring(Math.max(0, pos - 1000), pos)
-    }
-
     // repeated: Backspace has repeated (DeleteDrag.begin's settle).
     function dragBegin(repeated) {
-        if (!active || MInputMethodQuick.hiddenText || !MInputMethodQuick.surroundingTextValid
-                || MInputMethodQuick.hasSelection)
+        if (!active || !FieldText.draggable(MInputMethodQuick))
             return false
-        return deleteDrag.begin(_textBefore(), engine.composing ? _shownPreedit : "", repeated === true)
+        return deleteDrag.begin(FieldText.before(MInputMethodQuick), engine.composing ? _shownPreedit : "", repeated === true)
     }
 
     function _dragEnded(gone) {
@@ -349,12 +336,6 @@ InputHandler {
             MInputMethodQuick.sendCommit(parts[1])
         if (parts[2] !== "")
             engine.typeText(parts[2])
-    }
-
-    // Not in the settings' preview field (parrotfishNoLearning).
-    function _emojiUsed(emoji) {
-        if (typeof keyboard.layout.emojiUsed === "function" && !MInputMethodQuick.extensions.parrotfishNoLearning)
-            keyboard.layout.emojiUsed(emoji)
     }
 
     // A script error here would leave Jolla's keyboard with a stuck touch
@@ -428,7 +409,6 @@ InputHandler {
                 anchors { left: parent.left; right: gridButton.left; top: parent.top; bottom: parent.bottom }
                 z: 3
                 drag: inputHandler.deleteDrag
-                hintText: inputHandler._dragHint
             }
 
             // Letters are typed as they are.
@@ -461,23 +441,21 @@ InputHandler {
         }
     }
 
-    // The landscape split's middle bar. Empty while the emoji panel is open:
-    // the panel is under it.
     verticalItem: Component {
-        Item {
+        MiddleColumn {
+            layout: keyboard.layout
+
             DeleteColumn {
                 id: deleteColumn
                 anchors.fill: parent
                 z: 3
-                visible: !inputHandler._emojiOpen
                 drag: inputHandler.deleteDrag
-                hintText: inputHandler._dragHint
             }
 
             BarHint {
                 anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top }
                 visible: inputHandler._problemHint !== "" && verticalList.count === 0
-                         && !inputHandler._emojiOpen && !deleteColumn.covering
+                         && !deleteColumn.covering
                 stacked: true
                 warning: engine.problem !== "nodata"
                 text: inputHandler._problemHint
@@ -488,8 +466,7 @@ InputHandler {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 height: visible ? geometry.keyHeightLandscape : 0
-                visible: !inputHandler._emojiOpen && !deleteColumn.covering
-                         && engine.composing && engine.candidateCount > 1
+                visible: !deleteColumn.covering && engine.composing && engine.candidateCount > 1
                 onClicked: inputHandler.gridOpen = true
             }
 
@@ -498,7 +475,7 @@ InputHandler {
 
                 anchors.fill: undefined
                 anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top }
-                visible: !inputHandler._emojiOpen && !deleteColumn.covering
+                visible: !deleteColumn.covering
                 handler: inputHandler
                 model: engine
                 delegate: PredictionColumnDelegate {

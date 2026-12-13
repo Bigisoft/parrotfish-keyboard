@@ -11,7 +11,6 @@ Item {
     id: bar
 
     property QtObject drag
-    property string hintText   // the handler's (its translation context)
     readonly property bool covering: visible && drag !== null && drag.showing
 
     readonly property bool _previewing: drag !== null && drag.count > 0
@@ -77,6 +76,6 @@ Item {
     BarHint {
         anchors.fill: parent
         visible: bar.drag !== null && bar.drag.hinting && !bar._previewing
-        text: bar.hintText
+        text: bar.drag !== null ? bar.drag.hintText : ""
     }
 }

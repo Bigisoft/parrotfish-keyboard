@@ -66,6 +66,13 @@
     </message>
 </context>
 <context>
+    <name>DeleteDrag</name>
+    <message>
+        <source>Drag to delete words</source>
+        <translation>Trage pentru a șterge cuvinte</translation>
+    </message>
+</context>
+<context>
     <name>KeyboardPreview</name>
     <message>
         <source>Try the keyboard here</source>
@@ -170,10 +177,6 @@
         <source>Chinese input failed: letters as typed</source>
         <translation>Introducerea în chineză a eșuat: literele așa cum au fost tastate</translation>
     </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Trage pentru a șterge cuvinte</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishDiagnostics</name>
@@ -211,10 +214,6 @@
     <message>
         <source>Update languages in Settings</source>
         <translation>Actualizează limbile în Setări</translation>
-    </message>
-    <message>
-        <source>Drag to delete words</source>
-        <translation>Trage pentru a șterge cuvinte</translation>
     </message>
 </context>
 <context>
