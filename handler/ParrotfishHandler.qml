@@ -49,6 +49,10 @@ InputHandler {
     // The last autocorrection, while Backspace can still undo it:
     // { typed, corrected, suffix }.
     property var _correction: null
+    // The undo just done ({ before, corrected, typed, suffix, shown }; before:
+    // the text before the word; shown: the field reported it), or null: the
+    // next Backspace goes back into `typed`, reported or not.
+    property var _undone: null
     property string _lastPreedit: ""
     // True while commit() runs: an emptied preedit is then a committed word,
     // not a word deleted with Backspace.
@@ -506,6 +510,9 @@ InputHandler {
     function _fieldReported(why) {
         var late = _awaitingReport
         _reported = true
+        if (_undone !== null
+                && FieldText.sameEnd(FieldText.before(MInputMethodQuick), _undone.before + _undone.typed + _undone.suffix))
+            _undone.shown = true
         _awaitingReport = false
         if (!late)
             _checkWordInField()
@@ -574,7 +581,8 @@ InputHandler {
             _ownChangeTime = Clock.now()
         deleteDrag.stop()
         var last = {"correction": _correction, "emoticonReplaced": _emoticonReplaced,
-                    "spaceTime": _spaceTime, "periodAdded": _periodAdded, "autoSpaced": _autoSpaced}
+                    "spaceTime": _spaceTime, "periodAdded": _periodAdded, "autoSpaced": _autoSpaced,
+                    "undone": _undone}
         _clearOneShots()
         if (keyboard.layout && keyboard.layout.emojiView === true && key.text !== ""
                 && (key.keyType === KeyType.CharacterKey || key.keyType === KeyType.PopupKey)
@@ -604,6 +612,7 @@ InputHandler {
     // and ?123 keep it).
     function _clearOneShots() {
         _correction = null
+        _undone = null
         _emojiDeleting = null
         _emoticonReplaced = null
         _spaceTime = 0
@@ -670,7 +679,8 @@ InputHandler {
         if (preedit !== "")
             return _deleteLetter()
         return _undoCorrection(last.correction) || _undoEmoticon(last.emoticonReplaced)
-                || _undoPeriod(last.periodAdded) || _reopenWordBehind(fieldReported) || _deleteEmoji()
+                || _undoPeriod(last.periodAdded) || _reopenUndone(last.undone) || _reopenWordBehind(fieldReported)
+                || _deleteEmoji()
     }
 
     // Undo, keeping the space or punctuation.
@@ -678,6 +688,9 @@ InputHandler {
         if (correction === null || !_canUndo(correction))
             return false
         var length = correction.corrected.length + correction.suffix.length
+        var before = _currentTextBefore()
+        _undone = { "before": before.substring(0, before.length - length), "corrected": correction.corrected,
+                    "typed": correction.typed, "suffix": correction.suffix, "shown": false }
         fieldWriter.replace(correction.corrected + correction.suffix, correction.typed + correction.suffix)
         _awaitingReport = false
         predictionEngine.replaceKept(correction.corrected, correction.typed)
@@ -713,12 +726,33 @@ InputHandler {
         return true
     }
 
+    // Backspace right after an undo: back into the word as it was typed.
+    function _reopenUndone(undone) {
+        if (undone === null || !FieldText.readable(MInputMethodQuick))
+            return false
+        var now = FieldText.before(MInputMethodQuick)
+        var corrected = undone.corrected + undone.suffix
+        var typed = undone.typed + undone.suffix
+        // An Android app may not show the undo yet, or only its deletion.
+        // Once it did, the same text means that the cursor moved.
+        var late = FieldText.android(MInputMethodQuick) && !undone.shown
+        if (!FieldText.sameEnd(now, undone.before + typed)
+                && !(late && (FieldText.sameEnd(now, undone.before + corrected) || FieldText.sameEnd(now, undone.before))))
+            return false
+        var text = undone.before + typed
+        return _reopenBefore(text, text.length - 1, [corrected])
+    }
+
     // Backspace right after a word: the character goes, the word is typed again.
     function _reopenWordBehind(fieldReported) {
         if (!fieldReported || !FieldText.readable(MInputMethodQuick))
             return false
-        var text = MInputMethodQuick.surroundingText
-        var end = MInputMethodQuick.cursorPosition - 1
+        return _reopenBefore(MInputMethodQuick.surroundingText, MInputMethodQuick.cursorPosition - 1, [])
+    }
+
+    // The character at `end` of the field's `text` goes, the word before it
+    // is typed again; `late`: what a late report may show in their place.
+    function _reopenBefore(text, end, late) {
         var start = end > 0 ? _wordStart(text, end) : -1
         if (start < 0 || start === end)
             return false
@@ -726,7 +760,7 @@ InputHandler {
         var deleted = text.charAt(end)
         _reopened = { "word": word + (isInputCharacter(deleted) ? deleted : "") }
         _takeBack(text, start, word, function() {
-            fieldWriter.reopenAfterBackspace(word, FieldText.android(MInputMethodQuick))
+            fieldWriter.reopenAfterBackspace(word, FieldText.android(MInputMethodQuick), late.concat([word + deleted]))
             _awaitingReport = false
             predictionEngine.dropKept()   // being typed again
         })
@@ -811,14 +845,7 @@ InputHandler {
             return
         var now = FieldText.before(MInputMethodQuick)
         var expected = deleting.before
-        // The context is kept to FieldText.contextLength: in a longer text
-        // only its end can be compared.
-        var near = FieldText.contextLength - 100
-        if (now.length >= near && expected.length >= near) {
-            now = now.substring(now.length - 100)
-            expected = expected.substring(expected.length - 100)
-        }
-        if (now !== expected)
+        if (!FieldText.sameEnd(now, expected))
             return   // not yet, or the app did something else: stop at the timeout
         if (deleting.rest === "") {
             _emojiDeleting = null
@@ -1057,6 +1084,7 @@ InputHandler {
 
     // A plain word stays in the field as it is; another field gets none of it.
     function _leaveField() {
+        _undone = null
         if (fieldWriter.leave())
             preedit = ""
     }
@@ -1077,6 +1105,7 @@ InputHandler {
     // right before it (optional).
     function commit(text, replaced) {
         var hadWord = preedit !== ""
+        _undone = null
         if (!hadWord)
             _reopened = null   // the word went back into was deleted and not retyped
         replaced = replaced || ""

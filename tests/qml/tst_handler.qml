@@ -505,8 +505,9 @@ Item {
             Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
                              "/apps/parrotfish-keyboard/autocorrect": "normal",
                              "/apps/parrotfish-keyboard/learning": "on",
-                             "/apps/parrotfish-keyboard/learning-changed":
-                                 JSON.stringify({"forget": "blorvith", "language": "en", "at": Date.now()}) }
+                             // SHA-256 of "1 blorvith" (LearningStore::forgetChange)
+                             "/apps/parrotfish-keyboard/learning-changed": JSON.stringify({"forget":
+                                 "2ea5e4c16d2ca03f8f291121327a96d68cb11239b4df935f85f1d3bb279fc08c", "language": "en", "at": 1}) }
             context("Today I met ")
             type("zentr")
             verify(bar().split(" ").indexOf("zentrolf") >= 0, "kept: " + bar())
@@ -837,6 +838,115 @@ Item {
             compare(MInputMethodQuick.sentKeys, [], "no Backspace events")
             compare(MInputMethodQuick.commits, [[-5, 5, undefined]], "one replacing commit")
             e.acceptCorrection("tgat")
+        }
+
+        // An Android app: after an undo the next Backspace goes back into the
+        // typed word, whenever the app reports (`reports`, after the undo and
+        // after that Backspace; texts after "I think ").
+        function test_androidUndoThenBack_data() {
+            return [
+                { tag: "in time", undo: ["tgat "], back: ["tgat"] },
+                { tag: "late", undo: [], back: ["tgat ", "tgat"] },
+                { tag: "in two steps", undo: ["", "tgat "], back: ["tgat"] },
+                { tag: "in two steps, late", undo: [""], back: ["tgat ", "tgat"] },
+                { tag: "twice", undo: ["tgat "], back: ["tgat ", "tgat"] },
+                { tag: "very late", undo: [], back: ["that ", "tgat ", "tgat"] }
+            ]
+        }
+        function test_androidUndoThenBack(data) {
+            var e = handler.engine
+            e.setContext("I think ")   // tgat: no undos (as in test_redo)
+            e.preedit = "tgat"
+            e.rejectCorrection("tgat")
+            e.acceptCorrection("tgat")
+            e.preedit = ""
+            function reports(texts) {
+                for (var i = 0; i < texts.length; ++i) {
+                    field("I think " + texts[i])
+                    MInputMethodQuick.report()
+                    wait(1)
+                }
+            }
+            context("I think ")
+            compare(type("tgat "), "that ")
+            reports(["that "])
+            backspace()
+            reports(data.undo)
+            MInputMethodQuick.sentKeys = []
+            backspace()
+            compare(handler.preedit, "tgat", "typed again")
+            compare(MInputMethodQuick.sentKeys, [Qt.Key_Backspace], "the space goes")
+            reports(data.back)
+            compare(handler.preedit, "tgat", "still")
+            verify(bar().split(" ").indexOf("that") >= 0, bar())
+            e.acceptCorrection("tgat")
+            handler.reset()
+        }
+        // After an undo the cursor moved or the field changed: Backspace goes
+        // by the field, not by the undone word.
+        function test_undoThenElsewhere_data() {
+            return [   // a typo of its own where the text ends: learned
+                { tag: "native, before the word", native: true, typo: "tgat", before: "I think ", now: "I think ", want: "think" },
+                { tag: "Android, before the word", native: false, typo: "tgat", before: "I think ", now: "I think ", want: "think" },
+                { tag: "native, sent", native: true, typo: "abiut", before: "", now: "", want: "" },
+                { tag: "Android, sent", native: false, typo: "wuth", before: "", now: "", want: "" },
+                { tag: "another text", native: false, typo: "tgat", before: "I think ", now: "I ", want: "I" }
+            ]
+        }
+        function test_undoThenElsewhere(data) {
+            function report(text) {
+                field(text)
+                MInputMethodQuick.anchorPosition = data.native ? text.length : -1
+                wait(1)
+            }
+            var e = handler.engine
+            e.setContext(data.before)   // no undos of it (as in test_redo)
+            e.preedit = data.typo
+            e.rejectCorrection(data.typo)
+            e.acceptCorrection(data.typo)
+            e.preedit = ""
+            context(data.before)
+            report(data.before + type(data.typo + " "))
+            verify(handler._correction !== null, "corrected")
+            backspace()
+            report(data.before + data.typo + " ")
+            report(data.now)
+            MInputMethodQuick.preedits = []
+            backspace()
+            compare(handler.preedit, data.want)
+            e.acceptCorrection(data.typo)
+            handler.reset()
+        }
+
+        // A pick after an undo, not reported yet: Backspace isn't the undo's.
+        function test_undoThenPick() {
+            context("I think ")
+            type("tgid ")
+            field("I think this ")
+            backspace()
+            field("I think tgid ")
+            handler.select("is", 0)
+            backspace()
+            compare(handler.preedit, "")
+            handler.reset()
+        }
+
+        // Android: the word is dropped when the cursor goes on past a space
+        // left after it.
+        function test_androidBackThenOn() {
+            context("I think hello  ")
+            backspace()
+            field("I think hello ")
+            MInputMethodQuick.report()
+            backspace()
+            compare(handler.preedit, "hello")
+            field("I think hello")
+            wait(1)
+            compare(handler.preedit, "hello")
+            field("I think hello ")
+            wait(1)
+            compare(handler.preedit, "")
+            handler.reset()
         }
 
         // Backspace into a word whose autocorrection was undone, ended as

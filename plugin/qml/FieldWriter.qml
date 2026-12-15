@@ -14,6 +14,9 @@ QtObject {
     property string _shown: ""
     // Its longest state since letters were last added: a late report may show it.
     property string _longest: ""
+    // What the field held in its place before it was taken back: a late
+    // report may show it.
+    property var _earlier: []
     // Every state the word being typed had (the handler's preedit): a late
     // report may show any.
     property var _states: []
@@ -92,6 +95,7 @@ QtObject {
         _plain = false
         _shown = ""
         _longest = ""
+        _earlier = []
     }
 
     // Ends the app's composition (an empty commit) and forgets the word.
@@ -104,6 +108,7 @@ QtObject {
         _plain = true
         _shown = word
         _longest = word
+        _earlier = []
     }
 
     // The handler's word being typed changed ("" none).
@@ -121,12 +126,7 @@ QtObject {
         var word = before.substring(start)
         if (word === "" || _states.indexOf(word) >= 0)
             return ""
-        var fieldContext = before.substring(0, start)
-        // The context is kept to FieldText.contextLength: a longer one is compared by its end.
-        if (context.length < FieldText.contextLength ? fieldContext !== context
-                                                     : fieldContext.slice(-200) !== context.slice(-200))
-            return ""
-        return word
+        return FieldText.sameEnd(before.substring(0, start), context) ? word : ""
     }
 
     // The word right before the cursor is typed again: underlined, or
@@ -138,10 +138,13 @@ QtObject {
             MInputMethodQuick.sendPreedit(word, undefined, -word.length, word.length)
     }
 
-    // The same, a Backspace first (deleting the character after the word).
-    function reopenAfterBackspace(word, plain) {
+    // The same, a Backspace first (deleting the character after the word);
+    // `earlier`: what the field may still report in its place.
+    function reopenAfterBackspace(word, plain, earlier) {
         MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
         reopen(word, plain)
+        if (plain)
+            _earlier = earlier
     }
 
     // The word a reset dropped, taken back. The app may still compose it or
@@ -160,6 +163,12 @@ QtObject {
     function dropIfMoved(before, context) {
         if (!_plain || _shown === "")
             return false
+        if (FieldText.sameEnd(before, FieldText.tail(context + _shown)))
+            _earlier = []   // up to date: no late report follows
+        for (var i = 0; i < _earlier.length; ++i) {
+            if (FieldText.sameEnd(before, FieldText.tail(context + _earlier[i])))
+                return false
+        }
         var expected = FieldText.tail(context + _longest)
         var tail = before.slice(-20)
         // + 2: a late report may also miss the space or sign before the word.

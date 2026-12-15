@@ -24,6 +24,13 @@ function tail(text) {
     return text.slice(-contextLength)
 }
 
+// Whether two texts before the cursor are the same. One near contextLength
+// may be cut at its start: compared by the ends.
+function sameEnd(a, b) {
+    var near = contextLength - 100
+    return a.length < near || b.length < near ? a === b : a.slice(-200) === b.slice(-200)
+}
+
 // The field's text is reported and nothing is selected.
 function readable(mim) {
     return mim.surroundingTextValid && !mim.hasSelection
