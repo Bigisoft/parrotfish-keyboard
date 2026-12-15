@@ -160,10 +160,11 @@ KeyboardLayout {
 
     // The emoji panel (emoji/EmojiPanel.qml) instead of the rows.
     property bool emojiView: false
-    // No emoji in passwords: the bar's button and the split's key go, an
-    // open panel closes (the split row is laid out again: Jolla reads a
-    // key's `active` only then).
-    readonly property bool emojiAllowed: !MInputMethodQuick.hiddenText
+    // No emoji in passwords, e-mail and web addresses: the bar's button and
+    // the split's key go, an open panel closes (the split row is laid out
+    // again: Jolla reads a key's `active` only then).
+    readonly property bool emojiAllowed: !_fieldKind.password
+                                         && MInputMethodQuick.contentType === Maliit.FreeTextContentType
     onEmojiAllowedChanged: {
         if (!emojiAllowed)
             emojiView = false
@@ -369,29 +370,17 @@ KeyboardLayout {
     onSpaceWidthPercentChanged: updateSizes()
     // Not a child: the layout sizes every child as a row.
     readonly property Item plainHandler: ParrotfishPlainHandler {}
-    // The field's input method hints (-1: none sent) and whether it was a
-    // password since it got focus: for handlerchoice.js.
-    readonly property int _hints: {
-        var e = MInputMethodQuick.extensions
-        var h = e ? e["maliit-inputmethod-hints"] : undefined
-        return typeof h === "number" ? h : -1
-    }
-    readonly property bool _hiddenNow: MInputMethodQuick.hiddenText || (_hints >= 0 && (_hints & 0x1) !== 0)
-    property bool _hiddenSeen: false
-    on_HiddenNowChanged: if (_hiddenNow) _hiddenSeen = true
-    Connections {
-        target: MInputMethodQuick
-        onFocusTargetChanged: parrotfishLayout._hiddenSeen = parrotfishLayout._hiddenNow
-    }
+    // Not a child either.
+    readonly property Item _fieldKind: FieldKind { field: MInputMethodQuick }
     // The rule: handlerchoice.js.
     handler: {
         var own = model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
         return HandlerChoice.choose({"own": own, "plain": plainHandler,
                                      "paste": keyboard.pasteInputHandler,
                                      "ownWithoutPrediction": !!(own && own.composesWithoutPrediction),
-                                     "latinOnly": HandlerChoice.latinOnly(_hints, _hiddenSeen),
+                                     "latinOnly": _fieldKind.latinOnly,
                                      "freeText": MInputMethodQuick.contentType === Maliit.FreeTextContentType,
-                                     "hidden": MInputMethodQuick.hiddenText,
+                                     "password": _fieldKind.password,
                                      "prediction": MInputMethodQuick.predictionEnabled})
     }
     // jolla-keyboard.qml's updateInputHandler() can read `handler` before it

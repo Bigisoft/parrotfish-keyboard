@@ -3,7 +3,7 @@
 //
 // The layout's pure parts (ctest: qml-layout): the arrangements with each
 // setting, the long-press menus, which handler serves a field, the slide on
-// the spacebar's numbers. run-layout.sh
+// the spacebar's numbers and how far it goes. run-layout.sh
 // puts layouts/parrotfish next to this file.
 import QtQuick 2.0
 import QtTest 1.0
@@ -146,7 +146,7 @@ TestCase {
     // The handlers as their names; a field's hints over free text with prediction.
     function field(changes) {
         var f = {"own": "own", "plain": "plain", "paste": "paste", "ownWithoutPrediction": false, "latinOnly": false,
-                 "freeText": true, "hidden": false, "prediction": true}
+                 "freeText": true, "password": false, "prediction": true}
         for (var p in changes)
             f[p] = changes[p]
         return f
@@ -156,13 +156,13 @@ TestCase {
         return [
             {"tag": "no handler of its own", "f": {"own": undefined}, "want": "paste"},
             {"tag": "free text", "f": {}, "want": "own"},
-            {"tag": "password", "f": {"hidden": true}, "want": "plain"},
+            {"tag": "password", "f": {"password": true}, "want": "plain"},
             {"tag": "e-mail or URL", "f": {"freeText": false}, "want": "plain"},
             {"tag": "prediction off", "f": {"prediction": false}, "want": "plain"},
             {"tag": "prediction off, no plain", "f": {"prediction": false, "plain": null}, "want": "paste"},
-            {"tag": "password, no plain", "f": {"hidden": true, "plain": null}, "want": "paste"},
+            {"tag": "password, no plain", "f": {"password": true, "plain": null}, "want": "paste"},
             {"tag": "Chinese: prediction off", "f": {"ownWithoutPrediction": true, "prediction": false}, "want": "own"},
-            {"tag": "Chinese: password", "f": {"ownWithoutPrediction": true, "hidden": true}, "want": "plain"},
+            {"tag": "Chinese: password", "f": {"ownWithoutPrediction": true, "password": true}, "want": "plain"},
             {"tag": "Chinese: URL", "f": {"ownWithoutPrediction": true, "freeText": false}, "want": "plain"},
             {"tag": "Chinese: Latin only", "f": {"ownWithoutPrediction": true, "latinOnly": true}, "want": "plain"},
             {"tag": "Latin: the hints don't matter", "f": {"latinOnly": true}, "want": "own"}
@@ -173,23 +173,22 @@ TestCase {
         compare(HandlerChoice.choose(field(data.f)), data.want)
     }
 
-    // latinOnly(hints, hiddenSeen); hints: Qt::InputMethodHints.
+    // latinOnly(hints): Qt::InputMethodHints.
     function test_latinOnly_data() {
         return [
-            {"tag": "no hints", "hints": -1, "seen": false, "want": false},
-            {"tag": "a password since focus (shown now)", "hints": -1, "seen": true, "want": true},
-            {"tag": "sensitive data", "hints": 0x2, "seen": false, "want": true},
-            {"tag": "e-mail", "hints": 0x200000, "seen": false, "want": true},
-            {"tag": "URL", "hints": 0x400000, "seen": false, "want": true},
-            {"tag": "Latin only", "hints": 0x800000, "seen": false, "want": true},
-            {"tag": "user name", "hints": 0x44, "seen": false, "want": true},
-            {"tag": "prediction off only", "hints": 0x40, "seen": false, "want": false},
-            {"tag": "no automatic capitals only", "hints": 0x4, "seen": false, "want": false}
+            {"tag": "no hints", "hints": -1, "want": false},
+            {"tag": "sensitive data", "hints": 0x2, "want": true},
+            {"tag": "e-mail", "hints": 0x200000, "want": true},
+            {"tag": "URL", "hints": 0x400000, "want": true},
+            {"tag": "Latin only", "hints": 0x800000, "want": true},
+            {"tag": "user name", "hints": 0x44, "want": true},
+            {"tag": "prediction off only", "hints": 0x40, "want": false},
+            {"tag": "no automatic capitals only", "hints": 0x4, "want": false}
         ]
     }
 
     function test_latinOnly(data) {
-        compare(HandlerChoice.latinOnly(data.hints, data.seen), data.want)
+        compare(HandlerChoice.latinOnly(data.hints), data.want)
     }
 
     // Characters as the editor's cursor steps through them, never more.
@@ -415,6 +414,54 @@ TestCase {
         compare(slide(1, 7), 7)
         editor.surroundingTextValid = true
         room.stop()
+    }
+
+    QtObject {
+        id: focused
+        property bool hiddenText: false
+        property var extensions: ({})
+        signal focusTargetChanged(bool activeEditor)
+        function hints(h) { extensions = {"maliit-inputmethod-hints": h} }
+    }
+    FieldKind {
+        id: fieldKind
+        field: focused
+        settleTime: 30
+    }
+
+    // The focus comes first, then the new field's own state.
+    function test_fieldKind() {
+        function go(hidden) {
+            focused.focusTargetChanged(true)
+            wait(5)
+            focused.hiddenText = hidden
+            focused.hints(hidden ? 0x1 : 0)
+        }
+        go(false)
+        wait(50)
+        verify(!fieldKind.password && !fieldKind.latinOnly, "free text")
+        go(true)
+        verify(fieldKind.password, "a password, at once")
+        wait(50)
+        focused.hiddenText = false
+        focused.hints(0)
+        verify(fieldKind.password, "shown: still one")
+        focused.hiddenText = true
+        go(false)
+        verify(!fieldKind.password, "free text after it")
+        wait(50)
+        verify(!fieldKind.password, "and later")
+        focused.hints(0x200000)
+        verify(fieldKind.latinOnly && !fieldKind.password, "e-mail")
+        focused.hints(0)
+        focused.hiddenText = true
+        focused.hiddenText = false
+        verify(fieldKind.password, "a password set later, then shown")
+        go(true)
+        focused.hiddenText = false
+        focused.hints(0)
+        wait(50)
+        verify(fieldKind.password, "shown right after the focus")
     }
 
     QtObject {
