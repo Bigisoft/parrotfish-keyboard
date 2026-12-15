@@ -5,6 +5,34 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.5.3 (2026-12-16)
+
+### New
+
+- **Slide on the spacebar to move the cursor** (*Gestures*):
+  experimental, off by default, not in Android apps.
+- **Key highlight** (*Appearance*): *Off*, *Subtle* (the new default) or
+  *Strong* (as before), for the language keys and the numpad.
+
+### Improved
+
+- The settings have a *Gestures* page, also for the Backspace drag and the
+  swipe between keyboards.
+- *Auto (拼音)* stays on in password, e-mail and web address fields, and
+  types plain letters there.
+
+### Fixed
+
+- Some apps: a password shown with the eye button was treated as normal
+  text, and could be learned.
+- A drag from Backspace right after a swipe to another keyboard switched
+  keyboards again.
+- Android apps: Backspace after an undone correction brings back the
+  word's suggestions.
+- No more emoji in password fields in split landscape.
+- *Learned words*: forgetting a word could lose the ones learned just
+  before.
+
 ## 1.5.2 (2026-12-10)
 
 ### Improved
