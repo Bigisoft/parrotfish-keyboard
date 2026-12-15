@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>在有更多字符的按键上显示一个点</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>按键高亮</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>柔和</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>强</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>语言按键和数字键盘的数字</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>仅在启用语言按键或数字键盘时</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>手势</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>从退格键拖动以删除文字</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>从退格键向左拖动以删除文字，再向右拖回即可恢复</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>在空格键上滑动以移动光标</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>实验性功能。在 Android 应用中无效</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>越过空格键两端继续移动</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>在空格键末端外按住：光标以滑动的速度继续移动</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>滑动以切换键盘</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>也可以长按空格键切换</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
     <message>
         <source>Numpad</source>
         <translation>数字键盘</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>滑动以切换键盘</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>也可以长按空格键切换</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,22 @@
         <source>Appearance</source>
         <translation>外观</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>手势</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>关闭</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>已开启 %n 项</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -678,34 +750,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>长按菜单延迟</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>手势</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>从退格键拖动以删除文字</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>从退格键向左拖动以删除文字，再向右拖回即可恢复</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>在空格键上滑动以移动光标</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>实验性功能。在 Android 应用中无效</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>越过空格键两端继续移动</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>在空格键末端外按住：光标以滑动的速度继续移动</translation>
     </message>
 </context>
 <context>

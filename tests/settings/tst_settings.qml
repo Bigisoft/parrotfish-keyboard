@@ -206,6 +206,10 @@ Item {
             Dconf.values = {"/apps/parrotfish-keyboard/long-press-accent": true}
             p = load("ParrotfishTyping.qml")
             compare(byLabel(p, "Typing aids").value, "3 on")
+            Dconf.values = {"/apps/parrotfish-keyboard/space-before-punctuation": true,
+                            "/apps/parrotfish-keyboard/languages": "en"}
+            compare(byLabel(p, "Typing aids").value, "2 on", "disabled without French: not counted")
+            verify(byLabel(p, "Drag Backspace to delete words") === null, "on the Gestures page")
             var delay = byLabel(p, "Long-press menu delay")
             compare(delay.value, 500, "Jolla's")
             Dconf.values = {"/apps/parrotfish-keyboard/long-press-delay": "300"}
@@ -215,13 +219,45 @@ Item {
             p.destroy()
         }
 
+        function test_gestures() {
+            var p = load("ParrotfishSettings.qml")
+            var count = byLabel(p, "Gestures")
+            compare(count.value, "2 on", "the default")
+            count.clicked(null)
+            verify(pageStack.pushed[pageStack.pushed.length - 1].indexOf("ParrotfishGestures.qml") >= 0)
+            var g = load("ParrotfishGestures.qml")
+            verify(find(g, function(i) { return i.__inputMethodExtensions !== undefined }) !== null, "preview")
+            var drag = byLabel(g, "Drag Backspace to delete words")
+            var slide = byLabel(g, "Slide the spacebar to move the cursor")
+            var past = byLabel(g, "Keep moving past the spacebar's ends")
+            var swipe = byLabel(g, "Swipe to switch keyboards")
+            compare([drag.checked, slide.checked, past.checked, swipe.checked], [true, false, false, true])
+            verify(!past.enabled, "needs the slide")
+            slide.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/space-cursor"], true)
+            verify(past.enabled)
+            past.clicked(null)
+            compare(count.value, "4 on")
+            slide.clicked(null)
+            verify(past.checked && !past.enabled, "kept for when the slide is back")
+            compare(count.value, "2 on", "disabled: not counted")
+            swipe.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/swipe"], "off")
+            verify(!swipe.checked)
+            drag.clicked(null)
+            compare(count.value, "Off")
+            swipe.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/swipe"], "normal")
+            g.destroy()
+            p.destroy()
+        }
+
         function test_layout() {
             var p = load("ParrotfishLayout.qml")
             var digits = byLabel(p, "Digits")
             compare(digits.currentIndex, 2)   // Smaller row
             compare(byLabel(p, "Sticky key").currentIndex, 1)   // on the right
             compare(byLabel(p, "Language keys").currentIndex, 0)   // off by default
-            verify(byLabel(p, "Swipe to switch keyboards").checked)
             verify(find(p, function(i) { return i.__inputMethodExtensions !== undefined }) !== null, "preview")
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
                             "/apps/parrotfish-keyboard/sticky": false}
@@ -244,8 +280,6 @@ Item {
             Dconf.values = {"/sailfish/text_input/active_layout": "parrotfish_greek.qml"}
             compare(byLabel(p, "Sticky key").description, "Only for the Latin layouts")
             verify(!byLabel(p, "Sticky key").enabled)
-            Dconf.values = {"/apps/parrotfish-keyboard/swipe": "off"}
-            verify(!byLabel(p, "Swipe to switch keyboards").checked)
             p.destroy()
         }
 
@@ -264,7 +298,16 @@ Item {
             compare(byLabel(p, "Key fill").currentIndex, 0)
             compare(byLabel(p, "Key border").currentIndex, 0)
             verify(byLabel(p, "Long-press hint").checked)
-            verify(byLabel(p, "Swipe to switch keyboards") === null, "moved to Layout")
+            var tint = byLabel(p, "Key highlight")
+            compare(tint.currentIndex, 1)   // Subtle
+            verify(!tint.enabled, "neither language keys nor the numpad")
+            compare(tint.description, "Only with language keys or the numpad")
+            Dconf.values = {"/apps/parrotfish-keyboard/numpad": true, "/apps/parrotfish-keyboard/accent-tint": "25"}
+            verify(tint.enabled)
+            compare(tint.currentIndex, 2)
+            Dconf.values = {"/apps/parrotfish-keyboard/language-keys": true, "/apps/parrotfish-keyboard/accent-tint": "0"}
+            verify(tint.enabled)
+            compare(tint.currentIndex, 0)
             var field = find(p, function(i) { return i.__inputMethodExtensions !== undefined })
             verify(field !== null && field.__inputMethodExtensions.parrotfishNoLearning === true)
             p.destroy()

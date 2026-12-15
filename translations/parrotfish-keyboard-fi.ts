@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>Piste näppäimissä, joissa on lisää merkkejä</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>Näppäinten korostus</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>Pois</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Hillitty</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Vahva</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>Kielinäppäimet ja numeronäppäimistön numerot</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>Vain kielinäppäinten tai numeronäppäimistön kanssa</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>Eleet</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Poista sanoja vetämällä askelpalauttimesta</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Vedä askelpalauttimesta vasemmalle poistaaksesi sanoja ja takaisin oikealle palauttaaksesi ne</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Siirrä kohdistinta vetämällä välilyöntinäppäintä</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Kokeellinen. Ei Android-sovelluksissa</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Jatka välilyöntinäppäimen päiden yli</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Pidä sormea välilyöntinäppäimen pään ohi: kohdistin jatkaa vedon nopeudella</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>Pyyhkäise vaihtaaksesi näppäimistöä</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>Myös välilyöntinäppäimen pitkä painallus vaihtaa</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
     <message>
         <source>Numpad</source>
         <translation>Numeronäppäimistö</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>Pyyhkäise vaihtaaksesi näppäimistöä</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>Myös välilyöntinäppäimen pitkä painallus vaihtaa</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,23 @@
         <source>Appearance</source>
         <translation>Ulkoasu</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Eleet</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>Pois</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>%n päällä</numerusform>
+            <numerusform>%n päällä</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -681,34 +754,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Pitkän painalluksen valikon viive</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>Eleet</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Poista sanoja vetämällä askelpalauttimesta</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Vedä askelpalauttimesta vasemmalle poistaaksesi sanoja ja takaisin oikealle palauttaaksesi ne</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>Siirrä kohdistinta vetämällä välilyöntinäppäintä</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>Kokeellinen. Ei Android-sovelluksissa</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>Jatka välilyöntinäppäimen päiden yli</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>Pidä sormea välilyöntinäppäimen pään ohi: kohdistin jatkaa vedon nopeudella</translation>
     </message>
 </context>
 <context>

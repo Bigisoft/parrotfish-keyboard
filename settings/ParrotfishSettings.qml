@@ -28,6 +28,16 @@ Column {
         defaultValue: []
     }
 
+    SettingFlag { id: backspaceDrag; name: "backspace-drag"; byDefault: true }
+    SettingFlag { id: spaceCursor; name: "space-cursor" }
+    SettingFlag { id: spaceCursorRepeat; name: "space-cursor-repeat" }
+
+    ConfigurationValue {
+        id: swipeConfig
+        key: "/apps/parrotfish-keyboard/swipe"
+        defaultValue: "normal"
+    }
+
     ConfigurationValue {
         id: numberRowConfig
         key: "/apps/parrotfish-keyboard/number-row"
@@ -105,6 +115,16 @@ Column {
             return names !== "" ? names : qsTr("No languages")
         }
         onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishTyping.qml"))
+    }
+
+    // How many switches of the page are on: not one that does nothing now
+    // (disabled there).
+    ValueButton {
+        readonly property int on: [backspaceDrag.on, spaceCursor.on, spaceCursorRepeat.on && spaceCursor.on,
+                                   swipeConfig.value !== "off"].filter(function(on) { return on }).length
+        label: qsTr("Gestures")
+        value: on > 0 ? qsTr("%n on", "gestures", on) : qsTr("Off", "gestures")
+        onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishGestures.qml"))
     }
 
     // The keys that are on, as a list: "Number row, sticky key".

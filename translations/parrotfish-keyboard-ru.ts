@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>Точка на клавишах с дополнительными символами</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>Подсветка клавиш</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>Выкл.</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Слабая</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Сильная</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>Языковые клавиши и цифры цифрового блока</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>Только с языковыми клавишами или цифровым блоком</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>Жесты</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Удаление слов движением от Backspace</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Проведите влево от Backspace, чтобы удалить слова, и обратно вправо, чтобы вернуть их</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Перемещение курсора движением по пробелу</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Экспериментально. Не в приложениях Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Движение дальше за краями пробела</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Удерживайте за краем пробела: курсор продолжает движение со скоростью жеста</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>Смахивание для смены клавиатуры</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>Клавиатуру можно сменить и долгим нажатием на пробел</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
         <source>Off</source>
         <comment>sticky key</comment>
         <translation>Выкл.</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>Смахивание для смены клавиатуры</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>Клавиатуру можно сменить и долгим нажатием на пробел</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,24 @@
         <source>Settings back to defaults</source>
         <translation>Настройки по умолчанию</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Жесты</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>Выкл.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>Включено: %n</numerusform>
+            <numerusform>Включено: %n</numerusform>
+            <numerusform>Включено: %n</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -682,34 +756,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Задержка меню долгого нажатия</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>Жесты</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Удаление слов движением от Backspace</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Проведите влево от Backspace, чтобы удалить слова, и обратно вправо, чтобы вернуть их</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>Перемещение курсора движением по пробелу</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>Экспериментально. Не в приложениях Android</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>Движение дальше за краями пробела</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>Удерживайте за краем пробела: курсор продолжает движение со скоростью жеста</translation>
     </message>
 </context>
 <context>

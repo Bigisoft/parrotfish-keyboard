@@ -51,6 +51,7 @@ if(PARROTFISH_PLUGIN)
     install(DIRECTORY layouts/parrotfish DESTINATION ${PARROTFISH_LAYOUT_DIR})
     # the .conf files name this path for Settings > Text input
     install(FILES settings/ParrotfishSettings.qml settings/ParrotfishTyping.qml settings/ParrotfishTypingAids.qml
+                  settings/ParrotfishGestures.qml settings/SettingFlag.qml
                   settings/ParrotfishLayout.qml settings/ParrotfishAppearance.qml
                   settings/ParrotfishDiagnostics.qml settings/ParrotfishLanguages.qml
                   settings/ParrotfishLearned.qml settings/SettingCombo.qml settings/SettingSwitch.qml

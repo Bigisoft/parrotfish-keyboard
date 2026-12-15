@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>Un punct pe tastele cu mai multe caractere</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>Evidențierea tastelor</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>Dezactivată</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Discretă</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Puternică</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>Tastele de limbă și cifrele tastaturii numerice</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>Doar cu tastele de limbă sau tastatura numerică</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>Gesturi</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Trage de pe Backspace pentru a șterge cuvinte</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Glisează spre stânga de pe Backspace pentru a șterge cuvinte, înapoi spre dreapta pentru a le readuce</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Trage pe bara de spațiu pentru a muta cursorul</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimental. Nu în aplicațiile Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Continuă dincolo de capetele barei de spațiu</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Ține dincolo de un capăt al barei de spațiu: cursorul continuă cu viteza glisării</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>Glisează pentru a schimba tastatura</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>Și apăsarea lungă pe bara de spațiu schimbă tastatura</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
     <message>
         <source>Numpad</source>
         <translation>Tastatură numerică</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>Glisează pentru a schimba tastatura</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>Și apăsarea lungă pe bara de spațiu schimbă tastatura</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,24 @@
         <source>Appearance</source>
         <translation>Aspect</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gesturi</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>Dezactivate</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>%n activat</numerusform>
+            <numerusform>%n activate</numerusform>
+            <numerusform>%n de activate</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -682,34 +756,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Întârzierea meniurilor la apăsare lungă</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>Gesturi</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Trage de pe Backspace pentru a șterge cuvinte</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Glisează spre stânga de pe Backspace pentru a șterge cuvinte, înapoi spre dreapta pentru a le readuce</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>Trage pe bara de spațiu pentru a muta cursorul</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>Experimental. Nu în aplicațiile Android</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>Continuă dincolo de capetele barei de spațiu</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>Ține dincolo de un capăt al barei de spațiu: cursorul continuă cu viteza glisării</translation>
     </message>
 </context>
 <context>

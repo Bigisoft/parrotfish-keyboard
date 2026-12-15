@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>En prick på tangenter med fler tecken</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>Tangentmarkering</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>Av</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Diskret</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Stark</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>Språktangenter och sifferknappsatsens siffror</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>Bara med språktangenter eller sifferknappsats</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>Gester</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Dra från backsteg för att radera ord</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Dra åt vänster från backsteg för att radera ord, tillbaka åt höger för att återställa dem</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Dra på mellanslag för att flytta markören</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimentell. Inte i Android-appar</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Fortsätt förbi mellanslagets ändar</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Håll kvar bortom mellanslagets ände: markören fortsätter i dragets fart</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>Svep för att byta tangentbord</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>Långt tryck på mellanslag byter också</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
     <message>
         <source>Numpad</source>
         <translation>Sifferknappsats</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>Svep för att byta tangentbord</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>Långt tryck på blanksteg byter också</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,23 @@
         <source>Appearance</source>
         <translation>Utseende</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gester</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>Av</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>%n på</numerusform>
+            <numerusform>%n på</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -681,34 +754,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Fördröjning för långtrycksmenyer</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>Gester</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Dra från backsteg för att radera ord</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Dra åt vänster från backsteg för att radera ord, tillbaka åt höger för att återställa dem</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>Dra på mellanslag för att flytta markören</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>Experimentell. Inte i Android-appar</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>Fortsätt förbi mellanslagets ändar</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>Håll kvar bortom mellanslagets ände: markören fortsätter i dragets fart</translation>
     </message>
 </context>
 <context>

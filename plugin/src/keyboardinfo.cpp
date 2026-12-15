@@ -87,6 +87,7 @@ QStringList KeyboardInfo::settingKeys()
             QStringLiteral("space-cursor-repeat"),
             QStringLiteral("language-keys"), QStringLiteral("language-keys-side"),
             QStringLiteral("key-height"), QStringLiteral("key-height-landscape"), QStringLiteral("key-gap"),
+            QStringLiteral("space-width"), QStringLiteral("long-press-delay"), QStringLiteral("long-press-accent"),
             QStringLiteral("key-fill"), QStringLiteral("key-border"), QStringLiteral("accent-tint"),
             QStringLiteral("long-press-hint"),
             QStringLiteral("automatic-capitals"), QStringLiteral("double-space-period"),

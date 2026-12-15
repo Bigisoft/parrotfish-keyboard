@@ -132,10 +132,10 @@ KeyboardLayout {
         return p >= 0 && p <= 20 ? p / 100 : 0.05
     }
     readonly property int keyGap: Math.max(1, Math.round(keyHeight * _gapShare))
-    // The highlight tint of language keys and numpad digits (no setting page).
+    // The highlight tint of language keys and numpad digits; 0: as the other keys.
     readonly property real accentTint: {
         var p = parseFloat(accentTintConfig.value)
-        return p >= 0 && p <= 100 ? p / 100 : 0.25
+        return p >= 0 && p <= 100 ? p / 100 : 0.15
     }
 
     // A sticky or language key in the bottom letter row: Shift and Backspace
@@ -470,7 +470,7 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: accentTintConfig
-        key: "/apps/parrotfish-keyboard/accent-tint"   // percent opacity, 0-100 (default 25)
+        key: "/apps/parrotfish-keyboard/accent-tint"   // percent opacity, 0-100 (default 15; settings: 0, 15, 25)
         defaultValue: ""
     }
 

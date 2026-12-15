@@ -26,32 +26,17 @@ Page {
         id: learnedWords
     }
 
-    // The typing aids (ParrotfishTypingAids.qml), for how many are on.
-    ConfigurationValue {
-        id: autocapsConfig
-        key: "/apps/parrotfish-keyboard/automatic-capitals"
-    }
-    ConfigurationValue {
-        id: doubleSpacePeriodConfig
-        key: "/apps/parrotfish-keyboard/double-space-period"
-    }
-    ConfigurationValue {
-        id: spaceBeforeConfig
-        key: "/apps/parrotfish-keyboard/space-before-punctuation"
-    }
-    ConfigurationValue {
-        id: replaceEmoticonsConfig
-        key: "/apps/parrotfish-keyboard/replace-emoticons"
-    }
-    ConfigurationValue {
-        id: accentFirstConfig
-        key: "/apps/parrotfish-keyboard/long-press-accent"
-    }
-    // As SettingSwitch reads them: unset is `defaultValue`.
-    function _on(value, defaultValue) {
-        return value === undefined || value === null || value === "" ? defaultValue
-                                                                     : value === true || value === "true"
-    }
+    // How many switches of ParrotfishTypingAids.qml are on: not those that do
+    // nothing now (disabled there).
+    readonly property bool french: Languages.selectedAll(languagesConfig.value).indexOf("fr") >= 0
+    readonly property int aidsOn: [autocaps.on, doubleSpacePeriod.on, spaceBefore.on && french, replaceEmoticons.on,
+                                   accentFirst.on].filter(function(on) { return on }).length
+
+    SettingFlag { id: autocaps; name: "automatic-capitals"; byDefault: true }
+    SettingFlag { id: doubleSpacePeriod; name: "double-space-period"; byDefault: true }
+    SettingFlag { id: spaceBefore; name: "space-before-punctuation" }
+    SettingFlag { id: replaceEmoticons; name: "replace-emoticons" }
+    SettingFlag { id: accentFirst; name: "long-press-accent" }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -113,41 +98,9 @@ Page {
 
             ValueButton {
                 label: qsTr("Typing aids")
-                value: {
-                    var on = (page._on(autocapsConfig.value, true) ? 1 : 0)
-                            + (page._on(doubleSpacePeriodConfig.value, true) ? 1 : 0)
-                            + (page._on(spaceBeforeConfig.value, false) ? 1 : 0)
-                            + (page._on(replaceEmoticonsConfig.value, false) ? 1 : 0)
-                            + (page._on(accentFirstConfig.value, false) ? 1 : 0)
-                    // The number of typing aids on.
-                    return on > 0 ? qsTr("%n on", "typing aids", on) : qsTr("Off", "typing aids")
-                }
+                // The number of typing aids on.
+                value: page.aidsOn > 0 ? qsTr("%n on", "typing aids", page.aidsOn) : qsTr("Off", "typing aids")
                 onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishTypingAids.qml"))
-            }
-
-            SectionHeader {
-                text: qsTr("Gestures")
-            }
-
-            SettingSwitch {
-                key: "backspace-drag"
-                defaultValue: true
-                text: qsTr("Drag Backspace to delete words")
-                description: qsTr("Slide left from Backspace to delete words, back right to bring them back")
-            }
-
-            SettingSwitch {
-                id: spaceCursorSwitch
-                key: "space-cursor"
-                text: qsTr("Slide the spacebar to move the cursor")
-                description: qsTr("Experimental. Not in Android apps")
-            }
-
-            SettingSwitch {
-                key: "space-cursor-repeat"
-                enabled: spaceCursorSwitch.on
-                text: qsTr("Keep moving past the spacebar's ends")
-                description: qsTr("Hold past an end of the spacebar: the cursor goes on at the slide's speed")
             }
 
             SettingSlider {

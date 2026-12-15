@@ -45,11 +45,13 @@ What it adds to Jolla's keyboard:
   with `parrotfish-keyboard-languages-chinese`.
 - **Typing aids,** each one on or off: automatic capitals, a period on
   double space, a space before ! ? : ; (in French text), emoticons
-  replaced by their emoji, a long press that selects your language's
-  most used accent, and a drag left from Backspace that deletes whole
-  words (back right brings them back, and a tap on the bar afterwards).
-  Experimental, off by default: a slide sideways on the spacebar moves
-  the cursor (not in Android apps).
+  replaced by their emoji, and a long press that selects your language's
+  most used accent.
+- **Gestures,** each one on or off: a drag left from Backspace deletes
+  whole words (back right brings them back, and a tap on the bar
+  afterwards), and the swipe between keyboards can be turned off.
+  Experimental, off by default: a slide sideways on the spacebar moves the
+  cursor (not in Android apps).
 - **Six arrangements,** with Jolla's keys: QWERTY, QWERTZ and AZERTY for
   any Latin-script language, ЙЦУКЕН for Russian and Ukrainian (with both,
   a globe key switches between their keys), Greek, and pinyin for Chinese.
@@ -61,8 +63,8 @@ What it adds to Jolla's keyboard:
   come in a number row or as a numpad on the ?123 page, with their
   superscripts and fractions on a long press.
 - **Customizable, and at home on Sailfish:** it looks like Jolla's keyboard,
-  and key fill, border, height, spacing, the width of the space key, the
-  digits and hints can be changed, with a live preview.
+  and key fill, border, highlight, height, spacing, the width of the space
+  key, the digits and hints can be changed, with a live preview.
 
 Languages: Czech, Dutch, English, Finnish, French, German, Italian, Polish,
 Portuguese (Brazil and Portugal), Slovenian, Spanish. Experimental:

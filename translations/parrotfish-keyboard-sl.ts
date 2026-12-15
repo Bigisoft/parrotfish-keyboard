@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>Pika na tipkah z več znaki</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>Poudarek tipk</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>Izklopljen</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Blag</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Močan</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>Jezikovne tipke in števke številčnice</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>Samo z jezikovnimi tipkami ali številčnico</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>Kretnje</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Brisanje besed z vlečenjem tipke Backspace</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Povlecite levo s tipke Backspace za brisanje besed, nazaj desno za njihovo vrnitev</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Premik kazalke z vlečenjem po preslednici</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Poskusno. Ne v aplikacijah za Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Nadaljevanje za konci preslednice</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Držite za koncem preslednice: kazalka nadaljuje s hitrostjo poteze</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>Podrsajte za preklop tipkovnice</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>Preklopite lahko tudi z dolgim pritiskom preslednice</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
     <message>
         <source>Numpad</source>
         <translation>Številčnica</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>Podrsajte za preklop tipkovnice</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>Preklopite lahko tudi z dolgim pritiskom preslednice</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,25 @@
         <source>Appearance</source>
         <translation>Videz</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Kretnje</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>Izklopljeno</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>%n vklopljena</numerusform>
+            <numerusform>%n vklopljeni</numerusform>
+            <numerusform>%n vklopljene</numerusform>
+            <numerusform>%n vklopljenih</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -683,34 +758,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Zakasnitev menijev dolgega pritiska</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>Kretnje</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Brisanje besed z vlečenjem tipke Backspace</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Povlecite levo s tipke Backspace za brisanje besed, nazaj desno za njihovo vrnitev</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>Premik kazalke z vlečenjem po preslednici</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>Poskusno. Ne v aplikacijah za Android</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>Nadaljevanje za konci preslednice</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>Držite za koncem preslednice: kazalka nadaljuje s hitrostjo poteze</translation>
     </message>
 </context>
 <context>

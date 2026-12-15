@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>Um ponto nas teclas com mais caracteres</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>Destaque das teclas</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>Desativado</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Sutil</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Forte</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>Teclas de idioma e números do teclado numérico</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>Somente com as teclas de idioma ou o teclado numérico</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>Gestos</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Arrastar a partir do Backspace para apagar palavras</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Deslize para a esquerda a partir do Backspace para apagar palavras e de volta para a direita para recuperá-las</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Deslizar na barra de espaço para mover o cursor</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimental. Não funciona em apps Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Continuar além das pontas da barra de espaço</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Segure além de uma ponta da barra de espaço: o cursor continua na velocidade do deslize</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>Deslize para trocar de teclado</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>Também é possível trocar com um toque longo na barra de espaço</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
     <message>
         <source>Numpad</source>
         <translation>Teclado numérico</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>Deslize para trocar de teclado</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>Também é possível trocar com um toque longo na barra de espaço</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,23 @@
         <source>Appearance</source>
         <translation>Aparência</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gestos</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>Desativados</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>%n ativado</numerusform>
+            <numerusform>%n ativados</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -681,34 +754,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Atraso dos menus de toque longo</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>Gestos</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Arrastar a partir do Backspace para apagar palavras</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Deslize para a esquerda a partir do Backspace para apagar palavras e de volta para a direita para recuperá-las</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>Deslizar na barra de espaço para mover o cursor</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>Experimental. Não funciona em apps Android</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>Continuar além das pontas da barra de espaço</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>Segure além de uma ponta da barra de espaço: o cursor continua na velocidade do deslize</translation>
     </message>
 </context>
 <context>

@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>Een stip op toetsen met meer tekens</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>Toetsmarkering</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>Uit</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Subtiel</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Sterk</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>Taaltoetsen en cijfers van het cijferblok</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>Alleen met taaltoetsen of het cijferblok</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>Gebaren</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Sleep vanaf Backspace om woorden te wissen</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Sleep vanaf Backspace naar links om woorden te wissen, terug naar rechts om ze terug te zetten</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Sleep over de spatiebalk om de cursor te verplaatsen</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimenteel. Niet in Android-apps</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Doorgaan voorbij de uiteinden van de spatiebalk</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Houd vast voorbij een uiteinde van de spatiebalk: de cursor gaat door met de snelheid van het slepen</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>Veeg om van toetsenbord te wisselen</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>Lang drukken op de spatiebalk wisselt ook</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
     <message>
         <source>Numpad</source>
         <translation>Cijferblok</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>Veeg om van toetsenbord te wisselen</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>Lang drukken op de spatiebalk wisselt ook</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,23 @@
         <source>Appearance</source>
         <translation>Uiterlijk</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gebaren</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>Uit</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>%n aan</numerusform>
+            <numerusform>%n aan</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -681,34 +754,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Vertraging van menu's bij lang drukken</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>Gebaren</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Sleep vanaf Backspace om woorden te wissen</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Sleep vanaf Backspace naar links om woorden te wissen, terug naar rechts om ze terug te zetten</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>Sleep over de spatiebalk om de cursor te verplaatsen</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>Experimenteel. Niet in Android-apps</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>Doorgaan voorbij de uiteinden van de spatiebalk</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>Houd vast voorbij een uiteinde van de spatiebalk: de cursor gaat door met de snelheid van het slepen</translation>
     </message>
 </context>
 <context>

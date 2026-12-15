@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>Μια τελεία στα πλήκτρα με περισσότερους χαρακτήρες</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>Τονισμός πλήκτρων</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>Ανενεργός</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Διακριτικός</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Έντονος</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>Πλήκτρα γλώσσας και ψηφία αριθμητικού πληκτρολογίου</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>Μόνο με πλήκτρα γλώσσας ή αριθμητικό πληκτρολόγιο</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>Χειρονομίες</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Σύρσιμο από το Backspace για διαγραφή λέξεων</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Σύρετε αριστερά από το Backspace για διαγραφή λέξεων και πίσω δεξιά για να επανέλθουν</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Σύρσιμο στο διάστημα για μετακίνηση του δρομέα</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Πειραματικό. Όχι σε εφαρμογές Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Συνέχιση πέρα από τα άκρα του διαστήματος</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Κρατήστε πέρα από ένα άκρο του διαστήματος: ο δρομέας συνεχίζει με την ταχύτητα της κίνησης</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>Σύρετε για αλλαγή πληκτρολογίου</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>Αλλάζει και με παρατεταμένο πάτημα του διαστήματος</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
         <source>Off</source>
         <comment>sticky key</comment>
         <translation>Ανενεργό</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>Σύρετε για αλλαγή πληκτρολογίου</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>Αλλάζει και με παρατεταμένο πάτημα του διαστήματος</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,23 @@
         <source>Settings back to defaults</source>
         <translation>Οι ρυθμίσεις επανήλθαν στις προεπιλογές</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Χειρονομίες</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>Ανενεργές</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>%n ενεργή</numerusform>
+            <numerusform>%n ενεργές</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -681,34 +754,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Καθυστέρηση μενού παρατεταμένου πατήματος</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>Χειρονομίες</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Σύρσιμο από το Backspace για διαγραφή λέξεων</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Σύρετε αριστερά από το Backspace για διαγραφή λέξεων και πίσω δεξιά για να επανέλθουν</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>Σύρσιμο στο διάστημα για μετακίνηση του δρομέα</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>Πειραματικό. Όχι σε εφαρμογές Android</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>Συνέχιση πέρα από τα άκρα του διαστήματος</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>Κρατήστε πέρα από ένα άκρο του διαστήματος: ο δρομέας συνεχίζει με την ταχύτητα της κίνησης</translation>
     </message>
 </context>
 <context>

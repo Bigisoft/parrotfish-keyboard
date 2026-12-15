@@ -166,6 +166,31 @@
         <source>A dot on keys with more characters</source>
         <translation>Tečka na klávesách s dalšími znaky</translation>
     </message>
+    <message>
+        <source>Key highlight</source>
+        <translation>Zvýraznění kláves</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>key highlight</comment>
+        <translation>Vypnuto</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Jemné</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Silné</translation>
+    </message>
+    <message>
+        <source>Language keys and numpad digits</source>
+        <translation>Jazykové klávesy a číslice numerické klávesnice</translation>
+    </message>
+    <message>
+        <source>Only with language keys or the numpad</source>
+        <translation>Jen s jazykovými klávesami nebo numerickou klávesnicí</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>
@@ -340,6 +365,45 @@
     </message>
 </context>
 <context>
+    <name>ParrotfishGestures</name>
+    <message>
+        <source>Gestures</source>
+        <translation>Gesta</translation>
+    </message>
+    <message>
+        <source>Drag Backspace to delete words</source>
+        <translation>Mazání slov tažením Backspace</translation>
+    </message>
+    <message>
+        <source>Slide left from Backspace to delete words, back right to bring them back</source>
+        <translation>Tažením z klávesy Backspace doleva smažete slova, zpět doprava je vrátíte</translation>
+    </message>
+    <message>
+        <source>Slide the spacebar to move the cursor</source>
+        <translation>Posun kurzoru tažením po mezerníku</translation>
+    </message>
+    <message>
+        <source>Experimental. Not in Android apps</source>
+        <translation>Experimentální. Ne v aplikacích pro Android</translation>
+    </message>
+    <message>
+        <source>Keep moving past the spacebar's ends</source>
+        <translation>Pokračovat za konci mezerníku</translation>
+    </message>
+    <message>
+        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
+        <translation>Podržte prst za koncem mezerníku: kurzor pokračuje rychlostí posunu</translation>
+    </message>
+    <message>
+        <source>Swipe to switch keyboards</source>
+        <translation>Přejetím přepnete klávesnici</translation>
+    </message>
+    <message>
+        <source>Long-press the spacebar to switch too</source>
+        <translation>Přepnout lze i dlouhým stiskem mezerníku</translation>
+    </message>
+</context>
+<context>
     <name>ParrotfishLayout</name>
     <message>
         <source>Layout</source>
@@ -414,14 +478,6 @@
     <message>
         <source>Numpad</source>
         <translation>Numerická klávesnice</translation>
-    </message>
-    <message>
-        <source>Swipe to switch keyboards</source>
-        <translation>Přejetím přepnete klávesnici</translation>
-    </message>
-    <message>
-        <source>Long-press the spacebar to switch too</source>
-        <translation>Přepnout lze i dlouhým stiskem mezerníku</translation>
     </message>
 </context>
 <context>
@@ -573,6 +629,24 @@
         <source>Appearance</source>
         <translation>Vzhled</translation>
     </message>
+    <message>
+        <source>Gestures</source>
+        <translation>Gesta</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>gestures</comment>
+        <translation>Vypnuto</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on</source>
+        <comment>gestures</comment>
+        <translation>
+            <numerusform>%n zapnuté</numerusform>
+            <numerusform>%n zapnutá</numerusform>
+            <numerusform>%n zapnutých</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -682,34 +756,6 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Prodleva nabídky dlouhého stisku</translation>
-    </message>
-    <message>
-        <source>Gestures</source>
-        <translation>Gesta</translation>
-    </message>
-    <message>
-        <source>Drag Backspace to delete words</source>
-        <translation>Mazání slov tažením Backspace</translation>
-    </message>
-    <message>
-        <source>Slide left from Backspace to delete words, back right to bring them back</source>
-        <translation>Tažením z klávesy Backspace doleva smažete slova, zpět doprava je vrátíte</translation>
-    </message>
-    <message>
-        <source>Slide the spacebar to move the cursor</source>
-        <translation>Posun kurzoru tažením po mezerníku</translation>
-    </message>
-    <message>
-        <source>Experimental. Not in Android apps</source>
-        <translation>Experimentální. Ne v aplikacích pro Android</translation>
-    </message>
-    <message>
-        <source>Keep moving past the spacebar's ends</source>
-        <translation>Pokračovat za konci mezerníku</translation>
-    </message>
-    <message>
-        <source>Hold past an end of the spacebar: the cursor goes on at the slide's speed</source>
-        <translation>Podržte prst za koncem mezerníku: kurzor pokračuje rychlostí posunu</translation>
     </message>
 </context>
 <context>

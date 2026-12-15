@@ -14,12 +14,12 @@ Rectangle {
     readonly property Item layout: key && key.parent ? key.parent.parent : null
     property bool functionLook: false
     // A language key or a numpad digit: the ambience's highlight at the
-    // layout's accentTint, whatever the key fill.
+    // layout's accentTint, whatever the key fill; a tint of 0: as other keys.
     property bool groupLook: false
-    readonly property color _base: groupLook ? key.palette.highlightBackgroundColor : key.palette.primaryColor
-    readonly property real _fill: !groupLook ? strengths.fill
-                                : layout && layout.accentTint !== undefined ? layout.accentTint : 0.25
-    readonly property bool shown: styled || groupLook
+    readonly property real _tint: groupLook && layout ? layout.accentTint || 0 : 0
+    readonly property color _base: _tint > 0 ? key.palette.highlightBackgroundColor : key.palette.primaryColor
+    readonly property real _fill: _tint > 0 ? _tint : strengths.fill
+    readonly property bool shown: styled || _tint > 0
     readonly property string fillStyle: functionLook ? "flat" : _setting("keyFill", ["none", "flat", "shaded"], "none")
     readonly property string borderStyle: functionLook ? "none" : _setting("keyBorder", ["none", "line", "raised"], "none")
     readonly property bool styled: fillStyle !== "none" || borderStyle !== "none"
