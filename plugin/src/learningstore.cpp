@@ -4,6 +4,7 @@
 #include "learningstore.h"
 #include "learnedkey.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <algorithm>
 #include <QDir>
@@ -455,11 +456,21 @@ void LearningStore::clearAll()
     exec("PRAGMA incremental_vacuum");
 }
 
+// A forgotten word as the change names it: dconf keeps the last change, and
+// the word may be one that shouldn't be readable there (a password).
+static QString wordDigest(const QString &key, qint64 at)
+{
+    return QString::fromLatin1(QCryptographicHash::hash((QString::number(at) + QLatin1Char(' ') + key).toUtf8(),
+                                                        QCryptographicHash::Sha256)
+                                   .toHex());
+}
+
 QString LearningStore::forgetChange(const QString &word, const QString &language)
 {
-    return QString::fromUtf8(QJsonDocument(QJsonObject{{QStringLiteral("forget"), word},
+    const qint64 at = QDateTime::currentMSecsSinceEpoch();
+    return QString::fromUtf8(QJsonDocument(QJsonObject{{QStringLiteral("forget"), wordDigest(learnedKey(word), at)},
                                                        {QStringLiteral("language"), language},
-                                                       {QStringLiteral("at"), QDateTime::currentMSecsSinceEpoch()}})
+                                                       {QStringLiteral("at"), at}})
                                  .toJson(QJsonDocument::Compact));
 }
 
@@ -474,7 +485,11 @@ void LearningStore::apply(const QString &change)
 {
     const QJsonObject c = QJsonDocument::fromJson(change.toUtf8()).object();
     if (c.contains(QLatin1String("forget"))) {
-        forgetWord(c.value(QLatin1String("forget")).toString(), c.value(QLatin1String("language")).toString());
+        const QString digest = c.value(QLatin1String("forget")).toString();
+        const qint64 at = qint64(c.value(QLatin1String("at")).toDouble());
+        for (const QString &key : keys())
+            if (wordDigest(key, at) == digest)
+                forgetWord(key, c.value(QLatin1String("language")).toString());
     } else if (c.contains(QLatin1String("clear"))) {
         const QString language = c.value(QLatin1String("clear")).toString();
         if (language.isEmpty())
@@ -484,16 +499,25 @@ void LearningStore::apply(const QString &change)
     }
 }
 
+QStringList LearningStore::keys() const
+{
+    return firstColumn("SELECT key FROM words UNION SELECT prev FROM pairs UNION SELECT word FROM pairs"
+                  " UNION SELECT typed FROM undos");
+}
+
 QStringList LearningStore::languagesWithData() const
+{
+    return firstColumn("SELECT lang FROM words UNION SELECT lang FROM pairs UNION SELECT lang FROM undos"
+                  " UNION SELECT lang FROM langs WHERE typed > 0");
+}
+
+QStringList LearningStore::firstColumn(const char *sql) const
 {
     QStringList out;
     if (!m_db)
         return out;
     sqlite3_stmt *st = nullptr;
-    if (sqlite3_prepare_v2(m_db,
-                           "SELECT lang FROM words UNION SELECT lang FROM pairs UNION SELECT lang FROM undos"
-                           " UNION SELECT lang FROM langs WHERE typed > 0",
-                           -1, &st, nullptr) == SQLITE_OK)
+    if (sqlite3_prepare_v2(m_db, sql, -1, &st, nullptr) == SQLITE_OK)
         while (sqlite3_step(st) == SQLITE_ROW)
             out << QString::fromUtf8(reinterpret_cast<const char *>(sqlite3_column_text(st, 0)));
     sqlite3_finalize(st);

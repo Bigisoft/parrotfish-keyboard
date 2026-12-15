@@ -102,7 +102,9 @@ void applyChanges(const QString &dir)
     check(store.undos().size() == 3, "anything else: nothing");
     check(LearningStore::forgetChange(QStringLiteral("teh"), QStringLiteral("it"))
               != LearningStore::clearChange(QStringLiteral("it")), "changes differ");
-    store.apply(LearningStore::forgetChange(QStringLiteral("Teh"), QStringLiteral("it")));
+    const QString change = LearningStore::forgetChange(QStringLiteral("Teh"), QStringLiteral("it"));
+    check(!change.contains(QStringLiteral("teh"), Qt::CaseInsensitive), "the word is not readable in it", change);
+    store.apply(change);
     check(store.undos().size() == 2 && store.undos().contains(qMakePair(QStringLiteral("en"), QStringLiteral("teh"))),
           "forget in one language");
     store.apply(LearningStore::clearChange(QStringLiteral("it")));

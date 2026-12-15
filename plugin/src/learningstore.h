@@ -90,7 +90,8 @@ public:
     void clearAll();
     // Those three as text, for the settings page to tell the keyboard,
     // which makes them again over the words it hasn't saved yet (apply());
-    // each one differs from the last (a time in it).
+    // each one differs from the last (a time in it). It holds a forgotten word
+    // only as a digest, as dconf keeps the last change.
     static QString forgetChange(const QString &word, const QString &language);
     static QString clearChange(const QString &language);   // "": clearAll()
     void apply(const QString &change);   // anything else: nothing
@@ -103,6 +104,10 @@ public:
 
 private:
     bool exec(const char *sql);
+    // The first column of every row.
+    QStringList firstColumn(const char *sql) const;
+    // Every word it holds, as a key.
+    QStringList keys() const;
     int userVersion() const;
     void prune();
 
