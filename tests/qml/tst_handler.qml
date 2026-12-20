@@ -1017,11 +1017,27 @@ Item {
             compare(Languages.selectedAll("en ru el").join(" "), "en el ru")   // by name: English, Ελληνικά, Русский
             // Other scripts, none chosen: every installed one, the system language's first.
             Languages.setSystemLocale("uk_UA")
-            compare(Languages.selected("", "Cyrl").join(" "), "uk ru", "the system language first")
+            compare(Languages.selected("", "Cyrl").join(" "), "uk bg ru", "the system language first")
             compare(Languages.selected("", "Latn").join(" "), "en", "else the fallback")
             compare(Languages.selected("", "Grek").join(" "), "el", "the only Greek one")
             Languages.setSystemLocale("en_GB")
-            compare(Languages.selected("", "Cyrl").join(" "), "ru uk")
+            compare(Languages.selected("", "Cyrl").join(" "), "bg ru uk", "no layouts known: all")
+            // ... whose usual layout is on (bg: ЯВЕРТЪ), else all.
+            try {
+                Languages.enabledLayouts = ["parrotfish.qml", "parrotfish_jcuken.qml"]
+                compare(Languages.selected("", "Cyrl").join(" "), "ru uk")
+                Languages.setSystemLocale("uk_UA")
+                compare(Languages.selected("", "Cyrl").join(" "), "uk ru", "the system language first")
+                Languages.setSystemLocale("en_GB")
+                Languages.enabledLayouts = ["parrotfish_yavert.qml"]
+                compare(Languages.selected("", "Cyrl").join(" "), "bg")
+                Languages.enabledLayouts = ["parrotfish.qml"]
+                compare(Languages.selected("", "Cyrl").join(" "), "bg ru uk", "none on: all")
+                compare(Languages.selected("bg ru", "Cyrl").join(" "), "bg ru", "a choice stays")
+            } finally {
+                Languages.enabledLayouts = []
+                Languages.setSystemLocale("en_GB")
+            }
 
             var e = Qt.createQmlObject('import Parrotfish.Keyboard 1.0; PredictionEngine { languages: "en ru el" }', root)
             e.setContext("Я думаю, что ")

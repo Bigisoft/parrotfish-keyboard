@@ -11,14 +11,15 @@ Sources (THIRD-PARTY.md has their licences):
 |---|---|---|
 | AOSP LatinIME wordlists (en_US, it, de; es, fr, pt_BR, pt_PT, nl, sv, da, nb, ro; fi; pl, cs, hr; ru, el) | `android.googlesource.com/platform/packages/inputmethods/LatinIME`, `dictionaries/` | commit `127336e9f29d69607eab55982324b210279ae8c5` (fetched 2026-10-08, the second group 2026-10-26, fi 2026-10-28, pl, cs and hr 2026-11-10, ru and el 2026-11-22; list versions 44–54, from 2014) |
 | Leipzig Corpora Collection (the uk wordlist, `data/leipzig/`, CC BY; `tools/data/leipzig-wordlist.py`; AOSP has no uk list) | `downloads.wortschatz-leipzig.de/corpora/`: `ukr_news_{2020,2022,2023,2024}_1M`, `ukr_newscrawl_2011_1M` (`tar.gz`), with the Russian AOSP list as `--foreign` and frequency scale | fetched 2026-11-22 (ukr_news_2024 built 2025-02-13) |
+| Leipzig Corpora Collection and ParlaMint-BG (the bg wordlist, `data/leipzig/`, the forms `data/rules/bg.forms` and word pairs, CC BY; `tools/data/leipzig-wordlist.py bg` with the Russian AOSP list as `--foreign` and frequency scale, `corpus-ngrams.py`, `corpus-forms.py`; AOSP has no bg list) | `downloads.wortschatz-leipzig.de/corpora/`: `bul_news_{2019,2020,2022}_1M`, `bul_newscrawl_{2011,2017}_1M` (`tar.gz`; forms and pairs from `bul_news_2020` and `2022` only); `hdl.handle.net/11356/2004` (CLARIN.SI), `ParlaMint-BG.tgz` | Leipzig fetched 2026-11-22, ParlaMint 5.0 fetched 2026-12-12 |
 | Sloleks Morphological Lexicon of Slovene (the sl wordlist, `data/sloleks/`, CC BY-SA 4.0; `tools/data/sloleks-wordlist.py`; the AOSP sl list has 60k words and missed 7–10% of Slovenian text) | `hdl.handle.net/11356/2080` (CLARIN.SI), `Sloleks.3.1.zip` | 3.1 (2026-02), fetched 2026-11-10 |
 | SGJP inflection data of Morfeusz 2 (the Polish forms `data/rules/pl.forms`, BSD-2-Clause; `tools/data/sgjp-forms.py`; the AOSP pl list lacks many inflected forms) | `download.sgjp.pl/morfeusz/20261115/sgjp-20261115.tab.gz` | 2026-11-15, fetched 2026-12-02 |
 | NKJP n-grams (Polish word counts and pairs, CC BY; `tools/data/nkjp-ngrams.py`) | `zil.ipipan.waw.pl/NKJPNGrams`: `1grams.gz`, `2grams.gz` | 2014-12-29, fetched 2026-12-02 |
 | Leipzig Corpora Collection and ParlaMint-FI (the Finnish forms `data/rules/fi.forms` and word pairs, CC BY; `tools/data/corpus-ngrams.py`, `corpus-forms.py`) | `downloads.wortschatz-leipzig.de/corpora/`: `fin_news_2020_1M`, `fin_news_2022_1M`, `fin_newscrawl_2017_1M` (`tar.gz`); `hdl.handle.net/11356/2004` (CLARIN.SI), `ParlaMint-FI.tgz` | ParlaMint 5.0; fetched 2026-12-10 |
-| Common Voice sentences | `github.com/common-voice/common-voice`, `server/data/<lang>/` | en, it, de: commit `a28a4cbf9188dafac0cb266f90bc9938f8418564` (2026-10-08); es, fr, pt, nl, sv-SE, da, nb-NO, ro, fi: commit `4c9c6a9c9b0561e029f1d65448edaf62947e12ec` (2026-10-26, fi 2026-10-28); pl, cs, sl, hr: commit `b24381ce7136f2524a1128cb605b49111f79dbea` (2026-11-09); ru, uk, el: the same commit (2026-11-22) |
-| Tatoeba sentences | `downloads.tatoeba.org/exports/per_language/<lang>/` | eng, ita, deu: 2026-10-08; spa, fra, por, nld, swe, dan, nob, ron: 2026-10-26; fin: 2026-10-28; pol, ces, slv, hrv: 2026-11-09; rus, ukr, ell: 2026-11-22 |
+| Common Voice sentences | `github.com/common-voice/common-voice`, `server/data/<lang>/` | en, it, de: commit `a28a4cbf9188dafac0cb266f90bc9938f8418564` (2026-10-08); es, fr, pt, nl, sv-SE, da, nb-NO, ro, fi: commit `4c9c6a9c9b0561e029f1d65448edaf62947e12ec` (2026-10-26, fi 2026-10-28); pl, cs, sl, hr: commit `b24381ce7136f2524a1128cb605b49111f79dbea` (2026-11-09); ru, uk, el: the same commit (2026-11-22); bg: the same commit (2026-12-12) |
+| Tatoeba sentences | `downloads.tatoeba.org/exports/per_language/<lang>/` | eng, ita, deu: 2026-10-08; spa, fra, por, nld, swe, dan, nob, ron: 2026-10-26; fin: 2026-10-28; pol, ces, slv, hrv: 2026-11-09; rus, ukr, ell, bul: 2026-11-22 |
 | fcitx pinyin data (Chinese input; `tools/data/build-chinese.sh`) | `download.fcitx-im.org/data/`: `dict-20260907.tar.zst`, `lm_sc.arpa-20260629.tar.zst` (pinned by SHA-256 in the script) | dict 2026-09-07, lm_sc 2026-06-29 |
-| Jolla keyboard | Sailfish OS 5.2.0.17 RPMs `jolla-keyboard` (`PreeditHandler.qml`) and `jolla-keyboard-layout-western` (uk.qml, el.qml too); ru.qml from Sailfish OS 5.1.0.11 | 0.10.4 |
+| Jolla keyboard | Sailfish OS 5.2.0.17 RPMs `jolla-keyboard` (`PreeditHandler.qml`) and `jolla-keyboard-layout-western` (uk.qml, bg.qml, el.qml too); ru.qml from Sailfish OS 5.1.0.11 | 0.10.4 |
 
 The counts come from `tools/data/count-words.py` and `count-pairs.py`; the
 derived lists from `find-boosts.py`, `find-supplement.py` and
@@ -55,12 +56,14 @@ goverment), not a new word. It reads, from
 | `<lang>.paradigms`, `<lang>.paradigm-skip` | regular verb endings, irregular verbs to leave alone | hand |
 | `<lang>.forms` | missing forms of regular verbs (`riuscivi`); pl: the SGJP forms seen in NKJP; fi: the forms seen in the news and parliament corpora | `tools/data/complete-paradigms.py`, pl `tools/data/sgjp-forms.py`, fi `tools/data/corpus-forms.py`; review a sample |
 | `supplement.stop` | Tatoeba example names and over-used words, kept out of all generated data | hand |
+| `<lang>.stop` | the language's own Tatoeba example names (ru `Том`, `Мэри`): their capitalised uses are left out of the boosts and word pairs, the lowercase word (`том`) stays | hand |
 | `../pairs/<lang>.tsv.gz` | starting next-word data (word pairs) | `tools/data/count-pairs.py` |
 
 The generated lists need the sentence corpora (Common Voice, CC0; Tatoeba,
 CC BY 2.0 FR; about 900 MB), for Polish the NKJP n-grams and the SGJP
-forms (about 700 MB with the derived counts), and for Finnish the Leipzig
-and ParlaMint archives (about 700 MB with the counts), which are not in the repo:
+forms (about 700 MB with the derived counts), and for Finnish and Bulgarian
+the Leipzig and ParlaMint archives (about 700 MB and 1.5 GB with the
+counts), which are not in the repo:
 keep them in a `corpora` folder next to the repo (`../corpora`). To
 regenerate the lists and the test lists of unknown real words
 (`tests/data/unknown-*.txt`):
@@ -73,7 +76,7 @@ git diff data/rules                            # review before committing
 
 Languages: `en` (AOSP en_US), `it`, `de`, `es`, `fr`, `pt_BR`, `pt_PT`,
 `nl`, `sv`, `da`, `nb`, `ro`, `fi`, `pl`, `cs`, `sl` (Sloleks), `hr`, `ru`,
-`uk` (Leipzig), `el` (`data/CMakeLists.txt`). Both Portuguese
+`uk`, `bg` (Leipzig), `el` (`data/CMakeLists.txt`). Both Portuguese
 lists use the same corpora (`pt`). What the keyboard and the settings know
 of each language (its name, Experimental, the accented letters of the
 long-press menus, its punctuation signs, the usual layout and the system

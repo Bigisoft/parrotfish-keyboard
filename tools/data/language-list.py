@@ -20,6 +20,9 @@ LANG.language, one setting a line (# comments):
   system-languages CODES     system language codes that mean this one
                              (nb: no nn; pt_PT: pt)
   fallback                   the language when the system's has none (en)
+  layout FILE                its usual Parrotfish layout (parrotfish_jcuken.qml):
+                             a non-Latin language is a default language only
+                             while it is on (or while none of the script's is)
   extra-keys ABC [N [S]]     its language keys: ABC the 3 letters at the
                              end of the top row (A) and of the middle row
                              (B C), as Jolla's de.qml ü / ö ä; N the last
@@ -42,7 +45,7 @@ import sys
 
 def read(path):
     out = {"name": "", "script": "Latn", "experimental": False, "menuLetters": "", "commaExtra": "", "periodBefore": "",
-           "periodAfter": "", "systemLanguages": [], "fallback": False, "extraKeys": ""}
+           "periodAfter": "", "systemLanguages": [], "fallback": False, "extraKeys": "", "layout": ""}
     with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
             line = line.strip()
@@ -66,6 +69,8 @@ def read(path):
                 if len(parts[0]) != 3 or len(parts) > 3 or any(len(p) != 1 for p in parts[1:]):
                     sys.exit(f"{path}:{n}: extra-keys needs 3 letters, then up to 2 single ones")
                 out["extraKeys"] = parts[0] + "".join(parts[1:]).ljust(2, "-")
+            elif key == "layout":
+                out["layout"] = value
             elif key == "system-languages":
                 out["systemLanguages"] = value.split()
             else:

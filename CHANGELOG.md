@@ -5,6 +5,15 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.0 (unreleased)
+
+### New
+
+- **Bulgarian** (experimental): the *Auto (ЯВЕРТЪ)* layout with the keys
+  of Jolla's phonetic Bulgarian layout (Shift on ь types ѝ), and on *Auto
+  (ЙЦУКЕН)*; ѝ is also on и's long press. Download it in the settings, or
+  install `parrotfish-keyboard-languages-cyrillic`.
+
 ## 1.5.3 (2026-12-16)
 
 ### New

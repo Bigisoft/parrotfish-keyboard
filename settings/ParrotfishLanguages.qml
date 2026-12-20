@@ -34,7 +34,22 @@ Page {
                 return true
         return false
     }
-    readonly property var layoutNames: ({ "Latn": "Auto (QWERTY)", "Cyrl": "Auto (ЙЦУКЕН)", "Grek": "Auto (Ελληνικά)" })
+    readonly property var layoutNames: ({ "Latn": "Auto (QWERTY)", "Cyrl": "Auto (ЙЦУКЕН)", "Grek": "Auto (Ελληνικά)",
+                                          "parrotfish_yavert.qml": "Auto (ЯВЕРТЪ)" })
+    // The installed languages' usual layout if they share one (Bulgarian
+    // alone: ЯВЕРТЪ), else the script's.
+    function layoutName(script) {
+        var file = null
+        for (var i = 0; i < Languages.all.length; ++i) {
+            var l = Languages.all[i]
+            if (l.script !== script || !l.installed)
+                continue
+            if (file !== null && l.layout !== file)
+                return layoutNames[script]
+            file = l.layout
+        }
+        return layoutNames[file] || layoutNames[script]
+    }
     function count(script) {
         var n = 0
         for (var i = 0; i < typed.length; ++i)
@@ -285,7 +300,7 @@ Page {
                         color: Theme.secondaryHighlightColor
                         font.pixelSize: Theme.fontSizeSmall
                         text: scriptSection.installed === 0 ? qsTr("No languages yet: download one below.")
-                              : !scriptSection.layoutOn ? qsTr("Turn on %1 in Keyboards to type these.").arg(page.layoutNames[scriptSection.script])
+                              : !scriptSection.layoutOn ? qsTr("Turn on %1 in Keyboards to type these.").arg(page.layoutName(scriptSection.script))
                               : ""
                     }
 

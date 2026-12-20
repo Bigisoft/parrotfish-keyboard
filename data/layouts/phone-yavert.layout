@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Parrotfish's ЯВЕРТЪ keys (Jolla's bg.qml rows) by the QWERTY phone
+# geometry: eleven keys across, so keys are 10/11 as wide and rows 1.84 key
+# widths apart; the bottom letter row after Jolla's narrow Shift.
+pitch 1.84
+0    1 явертъуиопч
+0    1 асдфгхйклшщ
+1.5  1 зьцжбнмю

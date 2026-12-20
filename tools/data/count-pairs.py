@@ -5,7 +5,7 @@
 
 Usage: count-pairs.py OUT.tsv.gz WORDLIST.combined.gz SUPPLEMENT RULES_DIR FILE...
                       [--prev N] [--next K] [--min-count C] [--exclude TEST_FILE]...
-                      [--respellings RESPELLINGS] [--forms FORMS]
+                      [--respellings RESPELLINGS] [--forms FORMS] [--names LANG.stop]
 
 FILE is plain text (one sentence per line) or a Tatoeba export, as for
 count-words.py. Words are compared in lowercase. For the N most frequent
@@ -17,7 +17,9 @@ the start of a sentence, `<any>` the overall most frequent words (a fallback), a
 `prev<TAB>*<TAB>total` gives the number of all continuations of `prev` and
 `prev<TAB>+<TAB>types` the number of different words that follow it (how
 much the kept next words say: Witten-Bell).
-Names in RULES_DIR/supplement.stop (corpus example names) are left out.
+Names in RULES_DIR/supplement.stop (corpus example names) are left out,
+and so are the capitalised uses of those in --names (LANG.stop: Tatoeba's
+Том, while том stays a word); a pair doesn't cross one.
 --forms adds the words of a LANG.forms file to the known words (pl, whose
 forms come from a lexicon and are common in the bigrams).
 
@@ -79,6 +81,7 @@ def main():
     ap.add_argument("--bigrams", help="pairs counted elsewhere: `w1 w2<TAB>texts<TAB>count`")
     ap.add_argument("--corpus-weight", type=float, default=1.0)
     ap.add_argument("--forms", help="LANG.forms whose words count as known")
+    ap.add_argument("--names", help="LANG.stop: names whose capitalised uses are left out")
     args = ap.parse_args()
 
     known = set()
@@ -100,6 +103,7 @@ def main():
             known.discard(old.lower())
     stop = {w.lower() for w in read_list(f"{args.rules_dir}/supplement.stop")}
     known -= stop
+    names = {w.lower() for w in read_list(args.names)} if args.names else set()
 
     excluded = set()   # test sentences (tests/data), left out of the counts
     for path in args.exclude:
@@ -121,11 +125,15 @@ def main():
                 prev = "<s>"
                 for t in TOKEN.findall(sentence):
                     w = t.lower()
+                    if w in names and t != w:
+                        prev = None
+                        continue
                     unigram[w] += weight
                     if prev != "<s>":
                         cased[t] += 1
-                    pairs[prev][w] += weight
-                    totals[prev] += weight
+                    if prev is not None:
+                        pairs[prev][w] += weight
+                        totals[prev] += weight
                     prev = w
     if args.bigrams:
         with open(args.bigrams, encoding="utf-8") as fh:

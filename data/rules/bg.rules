@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# й and ѝ are letters of their own, not и with a mark: мои and мой, и and ѝ
+# are different words.
+own-letters йѝ
+
+# The letters of Bulgarian words (no ы, э, ё: Russian).
+letters абвгдежзийклмнопрстуфхцчшщъьюяѝ

@@ -48,10 +48,12 @@ void checkEq(const std::string &a, const std::string &b, const char *what, const
 std::u32string u(const std::string &s) { return utf8::decode(s); }
 std::string s8(const std::u32string &s) { return utf8::encode(s); }
 
-// The phone's geometry of the language's arrangement (QWERTZ for German).
+// The phone's geometry of the language's arrangement (QWERTZ for German,
+// ЯВЕРТЪ for Bulgarian).
 KeyModel layout(const std::string &lang)
 {
-    std::ifstream in(layoutDir + (lang == "de" ? "/phone-qwertz.layout" : "/phone-qwerty.layout"));
+    std::ifstream in(layoutDir + (lang == "de" ? "/phone-qwertz.layout"
+                                  : lang == "bg" ? "/phone-yavert.layout" : "/phone-qwerty.layout"));
     std::stringstream ss;
     ss << in.rdbuf();
     return KeyModel::parse(ss.str());
@@ -263,6 +265,20 @@ void testOwnLetters()
     CHECK_EQ(r.space("мои"), "мои");
     CHECK_EQ(r.space("свои"), "свои");
     CHECK_EQ(r.space("елка"), "ёлка");
+}
+
+void testBulgarian()
+{
+    // bg.rules: `own-letters йѝ`: ѝ (her) is not и (and) with a mark.
+    Dictionary bg;
+    const bool opened = bg.open(dictDir + "/bg.pfd");
+    CHECK(opened);
+    if (!opened)
+        return;
+    CHECK(baseOf(bg, U'ѝ') == U'ѝ' && baseOf(bg, U'й') == U'й');
+    Setup s({"bg"});
+    CHECK_EQ(s.space("мои"), "мои");
+    CHECK_EQ(s.space("ѝ"), "ѝ");
 }
 
 void testWords()
@@ -1304,6 +1320,7 @@ int main(int argc, char **argv)
     }
     testWords();
     testDictionary();
+    testBulgarian();
     testKeyModel();
     testCorrections();
     testAccentVariants();

@@ -30,7 +30,9 @@ Words are matched in lowercase (the count covers every case spelling); the
 spelling the corpus uses inside sentences moves, if the list has it.
 Left alone: words the counter cannot see as one token (digits, dots),
 the generated verb forms (complete-paradigms.py counts them already) and
-the names in RULES_DIR/supplement.stop. As in build-dict.py, `min-freq N`
+the names in RULES_DIR/supplement.stop. The names of RULES_DIR/LANG.stop
+count only as often as the word is written in lowercase (Tatoeba's Том:
+том stays a word, its count without the name). As in build-dict.py, `min-freq N`
 in LANG.rules drops the rare entries first. OUT lists
 `word<TAB>f<TAB>evidence` for moves of at least --margin steps;
 build-dict.py sets those frequencies.
@@ -128,11 +130,16 @@ def main():
     words = apply_respellings(words, args.rules_dir, args.lang)
     stop = {w.lower() for w in read_list(f"{args.rules_dir}/supplement.stop")}
 
+    names = {w.lower() for w in read_list(f"{args.rules_dir}/{args.lang}.stop")}
     counts = {}
     with open(args.tatoeba, encoding="utf-8") as fh:
         for line in fh:
-            w, c, cased = line.rstrip("\n").split("\t")[:3]
-            counts[w] = (int(c), cased)
+            w, c, cased, cased_count, inner = line.rstrip("\n").split("\t")[:5]
+            c, cased_count, inner = int(c), int(cased_count), int(inner)
+            if w in names:
+                lower = cased_count if cased == w else inner - cased_count
+                c, cased = (round(c * lower / inner) if inner else 0), w
+            counts[w] = (c, cased)
     total = sum(c for c, _ in counts.values())
 
     keys = {w.lower() for w in words} - stop

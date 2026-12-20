@@ -75,7 +75,7 @@ final `ς` for `σ`: the rule `σ ς final` reads a word-final `σ` as `ς`.
 `tools/pf` and the benchmarks need a layout file for the script in
 `data/layouts/`. Set `script` in `xx.language` (`Cyrl`, `Grek`): a layout
 types its script's languages only. The keys come from Jolla's layout for
-the language, as they are (`jcuken` and `greek` in `arrangements.js`); a
+the language, as they are (`jcuken`, `yavert` and `greek` in `arrangements.js`); a
 language that shares a script's keys but for a few letters gets its own
 rows under the arrangement's `languages` (uk on ЙЦУКЕН), shown while it is
 typed. A mark that is written or left out at will (Russian `ё`):

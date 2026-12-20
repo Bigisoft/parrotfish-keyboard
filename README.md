@@ -52,9 +52,10 @@ What it adds to Jolla's keyboard:
   afterwards), and the swipe between keyboards can be turned off.
   Experimental, off by default: a slide sideways on the spacebar moves the
   cursor (not in Android apps).
-- **Six arrangements,** with Jolla's keys: QWERTY, QWERTZ and AZERTY for
-  any Latin-script language, ЙЦУКЕН for Russian and Ukrainian (with both,
-  a globe key switches between their keys), Greek, and pinyin for Chinese.
+- **Seven arrangements,** with Jolla's keys: QWERTY, QWERTZ and AZERTY for
+  any Latin-script language, ЙЦУКЕН for Russian, Ukrainian and Bulgarian
+  (with Russian and Ukrainian, a globe key switches between their keys),
+  ЯВЕРТЪ (phonetic) for Bulgarian, Greek, and pinyin for Chinese.
   Optional language keys put the most used accented letters of the
   language you are typing on keys of their own (å ö ä for Swedish, ł ę ż
   for Polish), and change with it. A dot marks the keys with more
@@ -69,11 +70,11 @@ What it adds to Jolla's keyboard:
 Languages: Czech, Dutch, English, Finnish, French, German, Italian, Polish,
 Portuguese (Brazil and Portugal), Slovenian, Spanish. Experimental:
 Croatian, Danish, Norwegian Bokmål, Romanian, Swedish. In other
-scripts: Russian, Chinese (simplified, pinyin); experimental: Ukrainian,
-Greek. There is too little
+scripts: Russian, Chinese (simplified, pinyin); experimental: Bulgarian,
+Ukrainian, Greek. There is too little
 public text to build and test the experimental ones as well as the others;
 feedback from native speakers is welcome. The settings are translated into
-all of them.
+all of them but Bulgarian.
 
 **Status:** 1.5. Tested on Sailfish OS 5.2 (aarch64);
 the 32-bit build (armv7hl) is untested, reports are welcome.
@@ -89,8 +90,8 @@ the 32-bit build (armv7hl) is untested, reports are welcome.
 3. Open the downloaded file (from the browser's downloads or the Files app)
    and install it. The keyboard restarts by itself.
 4. In **Settings > Text input > Keyboards**, turn on the Parrotfish layout
-   for your arrangement, for example *Auto (QWERTY)*, and *Auto (ЙЦУКЕН)* or
-   *Auto (Ελληνικά)* for Cyrillic or Greek, *Auto (拼音)* for Chinese
+   for your arrangement, for example *Auto (QWERTY)*, and *Auto (ЙЦУКЕН)*,
+   *Auto (ЯВЕРТЪ)* or *Auto (Ελληνικά)* for Cyrillic or Greek, *Auto (拼音)* for Chinese
    (aarch64). The *Auto* layouts are at the
    top of the list. Each one types the languages of its alphabet. Switch
    to it as to any other keyboard: long-press the spacebar, or swipe.
@@ -108,7 +109,7 @@ ones. There are five:
 Dutch, English, Finnish, French, German, Italian, Polish, Portuguese,
 Slovenian, Spanish), `parrotfish-keyboard-languages-latin-experimental`
 (Croatian, Danish, Norwegian, Romanian, Swedish),
-`parrotfish-keyboard-languages-cyrillic` (Russian, Ukrainian),
+`parrotfish-keyboard-languages-cyrillic` (Bulgarian, Russian, Ukrainian),
 `parrotfish-keyboard-languages-greek` and, with the aarch64 builds,
 `parrotfish-keyboard-languages-chinese`. A language downloaded in
 the settings is used instead of the package's.
@@ -188,10 +189,11 @@ This project is developed with AI assistance.
 
 GNU Lesser General Public License, version 2.1 or (at your option) any later
 version (LGPL-2.1-or-later), see [LICENSE](LICENSE). Parts adapted from
-Jolla's keyboard are also under BSD-3-Clause. The dictionaries are built
+Jolla's keyboard are also under BSD-3-Clause (its Bulgarian layout's rows
+under BSD-2-Clause). The dictionaries are built
 from the Android Open Source Project's wordlists (Apache-2.0) and from
 sentences of Mozilla Common Voice (CC0) and Tatoeba (tatoeba.org, CC BY 2.0
-FR), with lexicons and corpus counts for Finnish, Polish, Slovenian and Ukrainian.
+FR), with lexicons and corpus counts for Bulgarian, Finnish, Polish, Slovenian and Ukrainian.
 Chinese input uses libime and fcitx5's utility library (LGPL-2.1-or-later)
 and fcitx's pinyin data: see [THIRD-PARTY.md](THIRD-PARTY.md).
 Copyright (c) 2026 [ccontino84](https://github.com/ccontino84).

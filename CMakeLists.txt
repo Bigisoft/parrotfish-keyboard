@@ -45,7 +45,7 @@ if(PARROTFISH_PLUGIN)
     # The layouts import it ("../.."); on 5.1 InputHandler resolves only there.
     install(FILES handler/ParrotfishPlainHandler.qml DESTINATION ${PARROTFISH_OLD_HANDLER_DIR})
     install(FILES layouts/parrotfish.qml layouts/parrotfish_qwertz.qml layouts/parrotfish_azerty.qml
-                  layouts/parrotfish_jcuken.qml layouts/parrotfish_greek.qml
+                  layouts/parrotfish_jcuken.qml layouts/parrotfish_yavert.qml layouts/parrotfish_greek.qml
                   layouts/layouts_parrotfish.conf
             DESTINATION ${PARROTFISH_LAYOUT_DIR})
     install(DIRECTORY layouts/parrotfish DESTINATION ${PARROTFISH_LAYOUT_DIR})

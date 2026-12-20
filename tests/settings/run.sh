@@ -33,11 +33,11 @@ cp -r "$HERE/stubs/." "$TMP/imports/"
 cp "$SRC/plugin/qmldir" "$BUILD/plugin/libparrotfishkeyboard.so" "$TMP/imports/Parrotfish/Keyboard/"
 cp "$SRC"/plugin/qml/*.qml "$SRC"/plugin/qml/*.js "$TMP/imports/Parrotfish/Keyboard/"
 cp "$SRC"/plugin/emoji/*.js "$TMP/imports/Parrotfish/Keyboard/"
-# The build's dictionaries but fr, uk and el (to download), and a
+# The build's dictionaries but fr, uk, bg and el (to download), and a
 # downloaded de that is not this release's (an update).
 mkdir "$TMP/data" "$TMP/home/.local/share/parrotfish-keyboard/dictionaries"
 for f in "$BUILD"/data/*; do
-    case $(basename "$f") in fr.pfd|uk.pfd|el.pfd) ;; *) ln -s "$f" "$TMP/data/" ;; esac
+    case $(basename "$f") in fr.pfd|uk.pfd|bg.pfd|el.pfd) ;; *) ln -s "$f" "$TMP/data/" ;; esac
 done
 echo "not this release's" > "$TMP/home/.local/share/parrotfish-keyboard/dictionaries/de.pfd"
 sha256sum "$TMP/home/.local/share/parrotfish-keyboard/dictionaries/de.pfd" | cut -c1-64 \

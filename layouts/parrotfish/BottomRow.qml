@@ -7,9 +7,10 @@
 // period with a KeyBackground, a LongPressHint and the typing languages'
 // signs on long press (the comma's too); the layout's gap; the widths set
 // by the layout; the mic glyph; the numpad's 0 and a sign after the
-// spacebar; ЙЦУКЕН's - or ' after the symbol key, as on Jolla's ru.qml and
-// uk.qml, with more signs on long press; full-width ， and 。 on the
-// pinyin layout; the slide on the spacebar that moves the cursor.
+// spacebar; the Cyrillic layouts' - or ' after the symbol key, as on
+// Jolla's ru.qml, bg.qml and uk.qml, with more signs on long press;
+// full-width ， and 。 on the pinyin layout; the slide on the spacebar that
+// moves the cursor.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import com.meego.maliitquick 1.0

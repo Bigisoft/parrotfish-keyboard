@@ -9,8 +9,8 @@
 #   tools/data/regenerate-lists.sh CORPUS_DIR [--fetch | --reuse-counts] [LANG...]
 #
 # --fetch downloads Common Voice (sparse clone), the Tatoeba exports, for
-# Polish the NKJP n-grams and the SGJP inflection data, and for Finnish the
-# Leipzig news corpora and ParlaMint-FI into CORPUS_DIR first. --reuse-counts keeps the word counts made by an earlier run
+# Polish the NKJP n-grams and the SGJP inflection data, and for Finnish and
+# Bulgarian the Leipzig news corpora and ParlaMint into CORPUS_DIR first. --reuse-counts keeps the word counts made by an earlier run
 # (CORPUS_DIR/<src>-{cv,tatoeba,all}.tsv). Without LANG, all languages.
 # Review the diff of data/rules afterwards.
 set -eu
@@ -19,7 +19,7 @@ shift
 cd "$(dirname "$0")/../.."
 mkdir -p "$C" build/data
 
-ALL="en it de es fr pt_BR pt_PT nl sv da nb ro fi pl cs sl hr ru uk el"
+ALL="en it de es fr pt_BR pt_PT nl sv da nb ro fi pl cs sl hr ru uk bg el"
 # Polish word forms (sgjp-forms.py): Morfeusz 2's SGJP data of this date.
 SGJP=sgjp-20261115
 # Finnish word forms and pairs (corpus-ngrams.py): Leipzig news corpora and
@@ -28,16 +28,20 @@ FI_LEIPZIG="fin_news_2020_1M fin_news_2022_1M fin_newscrawl_2017_1M"
 FI_PARLAMINT=https://www.clarin.si/repository/xmlui/bitstream/handle/11356/2004/ParlaMint-FI.tgz
 # Swedish words: the Swedish speeches of ParlaMint-FI are left out.
 FI_OTHER=och,att,är,som,det,för,inte,på,med,av,den,ett,jag,vi,har,till,om
+# Bulgarian forms and pairs: two Leipzig news corpora and ParlaMint-BG 5.0,
+# in CORPUS_DIR/bulgarian/ (the wordlist's corpora: data/README.md).
+BG_LEIPZIG="bul_news_2020_1M bul_news_2022_1M"
+BG_PARLAMINT=https://www.clarin.si/repository/xmlui/bitstream/handle/11356/2004/ParlaMint-BG.tgz
 
 # The corpus language of a dictionary: both Portuguese lists share one.
 src() { case $1 in pt_*) echo pt ;; *) echo $1 ;; esac; }
 cvdir() { case $1 in sv) echo sv-SE ;; nb) echo nb-NO ;; *) src $1 ;; esac; }
 # The wordlist of a language (data/CMakeLists.txt): AOSP's, sl's from
-# Sloleks, uk's from Leipzig counts.
+# Sloleks, uk's and bg's from Leipzig counts.
 aosp() {
     case $1 in
         en) echo data/aosp/en_US_wordlist.combined.gz ;; sl) echo data/sloleks/sl_wordlist.combined.gz ;;
-        uk) echo data/leipzig/uk_wordlist.combined.gz ;;
+        uk|bg) echo data/leipzig/$1_wordlist.combined.gz ;;
         *) echo data/aosp/$1_wordlist.combined.gz ;;
     esac
 }
@@ -46,7 +50,7 @@ tatoeba() {
         en) echo eng ;; it) echo ita ;; de) echo deu ;; es) echo spa ;; fr) echo fra ;; pt) echo por ;;
         nl) echo nld ;; sv) echo swe ;; da) echo dan ;; nb) echo nob ;; ro) echo ron ;; fi) echo fin ;;
         pl) echo pol ;; cs) echo ces ;; sl) echo slv ;; hr) echo hrv ;;
-        ru) echo rus ;; uk) echo ukr ;; el) echo ell ;;
+        ru) echo rus ;; uk) echo ukr ;; bg) echo bul ;; el) echo ell ;;
     esac
 }
 # Common Voice files that are not running text: lists of foreign phrases,
@@ -79,6 +83,12 @@ if [ "${1:-}" = "--fetch" ]; then
     done
     curl -sSfL -o "$C/finnish/ParlaMint-FI.tgz" "$FI_PARLAMINT"
     rm -f "$C/finnish/words.tsv"
+    mkdir -p "$C/bulgarian"
+    for n in $BG_LEIPZIG; do
+        curl -sSfL -o "$C/bulgarian/$n.tar.gz" "https://downloads.wortschatz-leipzig.de/corpora/$n.tar.gz"
+    done
+    curl -sSfL -o "$C/bulgarian/ParlaMint-BG.tgz" "$BG_PARLAMINT"
+    rm -f "$C/bulgarian/words.tsv"
 fi
 COUNT=1
 if [ "${1:-}" = "--reuse-counts" ]; then
@@ -100,6 +110,19 @@ for s in $(for l in $LANGS; do src $l; done | sort -u); do
 done
 wait
 
+# Word forms from news and parliament text (fi, bg): LANG FOLDER "LEIPZIG..."
+# PARLAMINT "COUNT_OPTIONS" FORMS_OPTIONS...; counted again unless
+# --reuse-counts, as they leave out the test sentences.
+corpusforms() {
+    cf_lang=$1 cf_dir=$C/$2 cf_leipzig=$3 cf_parlamint=$4 cf_options=$5
+    shift 5
+    { [ -z "$COUNT" ] && [ -f "$cf_dir/words.tsv" ] && [ -f "$cf_dir/pairs.tsv" ]; } ||
+        python3 -I tools/data/corpus-ngrams.py "$cf_dir" $(for n in $cf_leipzig; do echo "$cf_dir/$n.tar.gz"; done) \
+            "$cf_dir/$cf_parlamint.tgz" $(exclude $cf_lang) $cf_options
+    python3 -I tools/data/corpus-forms.py "$cf_dir/words.tsv" "$(aosp $cf_lang)" data/rules $cf_lang \
+        data/rules/$cf_lang.forms "$@"
+}
+
 for l in $LANGS; do
     s=$(src $l)
     # Common words of the other languages are not added to this one (the
@@ -119,12 +142,10 @@ for l in $LANGS; do
         python3 -I tools/data/sgjp-forms.py "$C/$SGJP/$SGJP.tab.gz" "$C/nkjp-ngrams/words.tsv" "$(aosp $l)" \
             data/rules/$l.supplement data/rules/$l.forms
     elif [ $l = fi ]; then
-        # Counted again unless --reuse-counts: they leave out the test sentences.
-        { [ -z "$COUNT" ] && [ -f "$C/finnish/words.tsv" ] && [ -f "$C/finnish/pairs.tsv" ]; } ||
-            python3 -I tools/data/corpus-ngrams.py "$C/finnish" $(for n in $FI_LEIPZIG; do echo "$C/finnish/$n.tar.gz"; done) \
-                "$C/finnish/ParlaMint-FI.tgz" $(exclude $l) --other-words $FI_OTHER
-        python3 -I tools/data/corpus-forms.py "$C/finnish/words.tsv" "$(aosp $l)" data/rules $l data/rules/$l.forms \
+        corpusforms $l finnish "$FI_LEIPZIG" ParlaMint-FI "--other-words $FI_OTHER" \
             --other "$(aosp en)" --other "$(aosp sv)"
+    elif [ $l = bg ]; then
+        corpusforms $l bulgarian "$BG_LEIPZIG" ParlaMint-BG "" --other "$(aosp ru)" --acronym-min 1000
     else
         python3 -I tools/data/complete-paradigms.py $l "$(aosp $l)" data/rules/$l.supplement "$C/$s-all.tsv" \
             data/rules data/rules/$l.forms
@@ -132,25 +153,27 @@ for l in $LANGS; do
     python3 -I tools/data/find-boosts.py $l "$(aosp $l)" data/rules/$l.supplement "$C/$s-tatoeba.tsv" data/rules \
         data/rules/$l.boost
     python3 -I tools/data/make-oov-list.py $l "$C/$s-cv.tsv" "$C/$s-tatoeba.tsv" "$(aosp $l)" data/rules \
-        tests/data/unknown-$l.txt $([ $l = da ] && echo --no-cv)
+        tests/data/unknown-$l.txt $(case $l in da|bg) echo --no-cv ;; esac)
 done
 
 # Word pairs counted elsewhere, added to a language's own (count-pairs.py):
 # sl, the Kres corpus n-grams 2.0 (CC BY-SA 4.0, hdl.handle.net/11356/1193:
 # all_1-5-grams_Kres.zip, its 2-gram file, in CORPUS_DIR/kres/); pl, the
 # NKJP n-grams (CC BY, nkjp-ngrams.py), with the SGJP forms as known words;
-# fi, the news and parliament pairs (CC BY, corpus-ngrams.py), with the forms
-# from them as known words.
+# fi and bg, the news and parliament pairs (CC BY, corpus-ngrams.py), with
+# the forms from them as known words.
 morepairs() {
     case $1 in
         sl) echo "--bigrams $C/kres/kres_lc_c-no_n-2_t-1_x-1.txt --corpus-weight 300" ;;
         pl) echo "--bigrams $C/nkjp-ngrams/pairs.tsv --corpus-weight 100 --min-count 100 --forms data/rules/pl.forms" ;;
         fi) echo "--bigrams $C/finnish/pairs.tsv --corpus-weight 100 --min-count 30 --forms data/rules/fi.forms" ;;
+        bg) echo "--bigrams $C/bulgarian/pairs.tsv --corpus-weight 100 --min-count 30 --forms data/rules/bg.forms" ;;
     esac
 }
 for l in $LANGS; do
     python3 -I tools/data/count-pairs.py data/pairs/$l.tsv.gz "$(aosp $l)" data/rules/$l.supplement data/rules \
         $(cvfiles $l) "$C/$(tatoeba $l)_sentences.tsv.bz2" $(exclude $l) --respellings data/rules/$l.respellings \
+        --names data/rules/$l.stop \
         $(morepairs $l) &
 done
 wait

@@ -7,7 +7,7 @@ import MeeGo.Connman 0.2
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
 
-// Every page loads and shows what dconf holds. run.sh's data: fr, uk and
+// Every page loads and shows what dconf holds. run.sh's data: fr, uk, bg and
 // el not installed (to download), a downloaded de that is not this
 // release's (an update).
 Item {
@@ -132,7 +132,7 @@ Item {
 
         // The language list (languages.json, run.sh's data).
         function test_languages() {
-            compare(Languages.all.length, 20)
+            compare(Languages.all.length, 21)
             verify(!Languages.all.filter(function(l) { return l.code === "cs" })[0].experimental)
             verify(Languages.all.filter(function(l) { return l.code === "hr" })[0].experimental)
             compare(Languages.script("uk"), "Cyrl")
@@ -148,6 +148,7 @@ Item {
             compare(Languages.typingAll("en", ["en.qml"]).join(" "), "en ru", "no Parrotfish layout: all")
             compare(Languages.scriptsOn(["parrotfish_greek.qml", "parrotfish.qml", "parrotfish_qwertz.qml"]), ["Grek", "Latn"])
             compare(Languages.scriptsOn(["parrotfish_pinyin.qml", "en.qml"]), ["Hans"], "pinyin alone: no Latin layout on")
+            compare(Languages.scriptsOn(["parrotfish.qml", "parrotfish_yavert.qml"]), ["Latn", "Cyrl"])
             compare(Languages.menuLetters(["de", "it"]), "äöüßàèéìòù")
             compare(Languages.punctuation(["es"]).period, "¡!.?¿")
             compare(Languages.punctuation(["en"]).comma, ":,;—")

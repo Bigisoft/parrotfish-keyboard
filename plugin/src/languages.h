@@ -36,6 +36,10 @@ class Languages : public QObject
     // Beyond this many languages, the settings warn (each costs up to ~6 ms
     // a keystroke on a phone, and close languages compete).
     Q_PROPERTY(int comfortable READ comfortable CONSTANT)
+    // Jolla's enabled_layouts, set by the layouts and the settings: a
+    // non-Latin language is a default only while its usual layout is on
+    // (none known, or none of them on: all are).
+    Q_PROPERTY(QVariant enabledLayouts READ enabledLayouts WRITE setEnabledLayouts NOTIFY changed)
 
 public:
     explicit Languages(QObject *parent = nullptr);
@@ -51,6 +55,8 @@ public:
     QString systemLanguage() const;
     bool updatesAvailable() const;
     int comfortable() const { return 4; }
+    QVariant enabledLayouts() const { return m_enabledLayouts; }
+    void setEnabledLayouts(const QVariant &layouts);
 
     // Reads the dictionaries' files again. A package's dictionary without a
     // record (packages before 1.4) is never reported as old.
@@ -79,8 +85,8 @@ public:
     // (QLocale::system()) if it is written in it and installed, else the
     // fallback's, else the first installed; with none installed, the
     // system language's, else the fallback. Other scripts: every installed
-    // language of the script, the system language's first (the layout's
-    // switch key picks among them).
+    // language of the script whose usual layout is on (all if none is),
+    // the system language's first (the layout's switch key picks among them).
     QStringList defaultLanguages(const QString &script = QStringLiteral("Latn")) const;
     // The script of a language ("Latn" if unknown).
     Q_INVOKABLE QString script(const QString &code) const;
@@ -104,7 +110,7 @@ signals:
 
 private:
     struct Language {
-        QString code, name, script, menuLetters, extraKeys, commaExtra, periodBefore, periodAfter;
+        QString code, name, script, menuLetters, extraKeys, commaExtra, periodBefore, periodAfter, layout;
         bool experimental = false, fallback = false;
         QStringList systemLanguages;
         // languages.json's "download": the compressed file's size, and the
@@ -119,6 +125,7 @@ private:
     QVariantList m_all;
     QString m_dataDir;
     QString m_locale;
+    QStringList m_enabledLayouts;
     int m_revision = 0;
 
     const Language *find(const QString &code) const;

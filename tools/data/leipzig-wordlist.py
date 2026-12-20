@@ -20,7 +20,7 @@ Ukrainian) or a digit is left out. Case:
 - a word mostly in capitals is an acronym, kept (flagged abbreviation, as
   AOSP does) only if seen --acronym-min times (default 1,000) or more;
 - one-letter words only from the language's list (no initials, no р. for
-  рік).
+  рік), which may have a letter of their own (Bulgarian ѝ).
 With --foreign (the Russian AOSP list), a word of that list much rarer in
 the corpus than in the list (its rank more than R times lower, default 300)
 is taken for a quote in that language and left out (что, человек), unless
@@ -52,7 +52,8 @@ LANGS = {
            # Taken for Russian by --foreign, but Ukrainian too (checked by hand).
            "not_foreign": {"он", "но", "других", "смерти", "умер"}},
     "bg": {"description": "Български",
-           "letters": "абвгдежзийклмнопрстуфхцчшщъьюяѝ-",
+           "letters": "абвгдежзийклмнопрстуфхцчшщъьюя-",
+           # ѝ only as a word of its own: within one, a й spelt wrong (тоѝ).
            "single": "авеиосуяѝ",
            "not_foreign": set()},
 }
@@ -106,7 +107,7 @@ def choose(counts, lang, acronym_min):
     groups = collections.defaultdict(list)
     for form, (n, inner) in counts.items():
         low = form.lower()
-        if set(low) <= letters and (len(low) > 1 or low in single):
+        if low in single or (len(low) > 1 and set(low) <= letters):
             groups[low].append((form, n, inner))
     out = {}
     for low, forms in groups.items():

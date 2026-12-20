@@ -6,22 +6,28 @@
 Usage: corpus-forms.py WORDS.tsv WORDLIST.combined.gz RULES_DIR LANG OUT
                        [--min-count N] [--short-min-count N]
                        [--other OTHER_WORDLIST.combined.gz]... [--other-freq F]
+                       [--acronym-min N]
 
 For languages with many forms per word (Finnish: a noun has hundreds),
-whose AOSP list misses a large share of running text. WORDS.tsv comes from
+whose wordlist misses a large share of running text. WORDS.tsv comes from
 corpus-ngrams.py over the Leipzig news corpora and ParlaMint (CC BY 4.0, as
 OUT's header says). A form is added when:
 
 1. it is seen at least N times (--min-count);
-2. it is in neither the wordlist nor RULES_DIR/LANG.supplement, nor in
+2. its letters are those of `letters` in RULES_DIR/LANG.rules, if set (as
+   build-dict.py reads them; Latin words in Cyrillic text);
+3. it is in neither the wordlist nor RULES_DIR/LANG.supplement, nor in
    RULES_DIR/supplement.stop;
-3. it has 2+ letters, and words of 2 or 3 letters are seen at least
+4. it has 2+ letters, and words of 2 or 3 letters are seen at least
    --short-min-count times (abbreviations and name parts are short);
-4. it is not a common word of another language (in an --other list with
+5. it is not a common word of another language (in an --other list with
    f >= --other-freq: English titles in news, `The`, `of`);
-5. it is not a plainer spelling of a commoner word: the commonest word of
+6. kept in capitals (an acronym, below), it is seen at least
+   --acronym-min times (default 0: any);
+7. it is not a plainer spelling of a commoner word: the commonest word of
    the corpus spelled the same but for marks (ä, ö) has more of them
-   (viela for vielä, hyva; säädä and räntä stay, they have the marks).
+   (viela for vielä, hyva; säädä and räntä stay, they have the marks);
+   the letters of `own-letters` in RULES_DIR/LANG.rules are not marks.
 
 A form written with a capital in most places a sentence can't start is a
 name and keeps its commonest spelling there (Britt-Marie, THL). Its frequency comes from a least-squares fit
@@ -50,13 +56,14 @@ def fit(listed, counts):
     return my - slope * mx, slope, len(pts)
 
 
-def fold(word):
-    s = unicodedata.normalize("NFD", "".join(STROKE.get(c, c) for c in word.lower()))
+def fold(word, own=""):
+    """`word` without marks; the letters of `own` (own-letters) stay."""
+    s = "".join(c if c in own else unicodedata.normalize("NFD", STROKE.get(c, c)) for c in word.lower())
     return "".join(c for c in s if unicodedata.category(c) != "Mn")
 
 
-def marks(word):
-    return sum(1 for a, b in zip(word.lower(), fold(word)) if a != b)
+def marks(word, own=""):
+    return sum(1 for a, b in zip(word.lower(), fold(word, own)) if a != b)
 
 
 def read_wordlist(path):
@@ -91,6 +98,7 @@ def main():
     ap.add_argument("--short-min-count", type=int, default=200)
     ap.add_argument("--other", action="append", default=[])
     ap.add_argument("--other-freq", type=int, default=130)
+    ap.add_argument("--acronym-min", type=int, default=0)
     args = ap.parse_args()
 
     counts = {}
@@ -106,9 +114,12 @@ def main():
     for path in args.other:
         foreign |= {w for w, f in read_wordlist(path).items() if f >= args.other_freq}
 
+    rules = [l.split() for l in read_list(f"{args.rules_dir}/{args.lang}.rules")]
+    own = "".join("".join(r[1:]) for r in rules if r[0] == "own-letters").lower()
+    letters = next((set("".join(r[1:]).lower()) for r in rules if r[0] == "letters"), None)
     commonest = {}   # folded spelling: (count, word), over the corpus
     for w, (c, *_rest) in counts.items():
-        k = fold(w)
+        k = fold(w, own)
         if k not in commonest or (c, w) > commonest[k]:
             commonest[k] = (c, w)
 
@@ -118,13 +129,18 @@ def main():
     for w, (c, inner, cap, spelling) in counts.items():
         if c < args.min_count or w in known or len(w) < 2 or w.endswith("'"):
             continue
+        if letters is not None and not all(ch in letters for ch in w if ch.isalpha()):
+            continue
         if len(w) < 4 and c < args.short_min_count:
             continue
-        top = commonest[fold(w)][1]
-        if w in foreign or (top != w and marks(top) > marks(w)):
+        top = commonest[fold(w, own)][1]
+        if w in foreign or (top != w and marks(top, own) > marks(w, own)):
             left_out += 1
             continue
         form = spelling if inner and cap > CAPITAL_SHARE * inner and spelling else w
+        if form.isupper() and len(form) > 1 and c < args.acronym_min:
+            left_out += 1
+            continue
         added.append((form, max(1, min(254, round(base + slope * math.log(c)))), c))
     added.sort(key=lambda e: (-e[2], e[0]))
 
@@ -138,7 +154,7 @@ def main():
                  "# form\tf\tevidence (news and parliament count)\n")
         for form, f, c in added:
             fh.write(f"{form}\t{f}\tcorpus {c}\n")
-    print(f"{args.out}: {len(added)} forms ({left_out} foreign words or plainer spellings left out); "
+    print(f"{args.out}: {len(added)} forms ({left_out} foreign words, plainer spellings or rare acronyms left out); "
           f"fit f = {base:.1f} + {slope:.2f} ln(count)", file=sys.stderr)
 
 

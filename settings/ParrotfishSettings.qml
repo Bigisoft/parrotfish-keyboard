@@ -26,6 +26,8 @@ Column {
         id: enabledLayoutsConfig
         key: "/sailfish/text_input/enabled_layouts"
         defaultValue: []
+        onValueChanged: Languages.enabledLayouts = value
+        Component.onCompleted: Languages.enabledLayouts = value
     }
 
     SettingFlag { id: backspaceDrag; name: "backspace-drag"; byDefault: true }

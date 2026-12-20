@@ -49,6 +49,7 @@ Languages::Languages(QObject *parent)
         l.commaExtra = o.value(QStringLiteral("commaExtra")).toString();
         l.periodBefore = o.value(QStringLiteral("periodBefore")).toString();
         l.periodAfter = o.value(QStringLiteral("periodAfter")).toString();
+        l.layout = o.value(QStringLiteral("layout")).toString();
         l.systemLanguages = o.value(QStringLiteral("systemLanguages")).toVariant().toStringList();
         const QJsonObject download = o.value(QStringLiteral("download")).toObject();
         l.downloadSize = static_cast<qint64>(download.value(QStringLiteral("size")).toDouble());
@@ -115,6 +116,7 @@ void Languages::updateAll()
                                                                        : QStringLiteral("package");
         m_all << QVariantMap{{QStringLiteral("code"), l.code}, {QStringLiteral("name"), l.name},
                              {QStringLiteral("script"), l.script},
+                             {QStringLiteral("layout"), l.layout},
                              {QStringLiteral("source"), source},
                              {QStringLiteral("experimental"), l.experimental},
                              {QStringLiteral("packaged"), l.packaged}, {QStringLiteral("downloaded"), l.downloaded},
@@ -162,6 +164,7 @@ QStringList Languages::scriptsOn(const QVariant &layouts) const
         {QStringLiteral("parrotfish_qwertz.qml"), QStringLiteral("Latn")},
         {QStringLiteral("parrotfish_azerty.qml"), QStringLiteral("Latn")},
         {QStringLiteral("parrotfish_jcuken.qml"), QStringLiteral("Cyrl")},
+        {QStringLiteral("parrotfish_yavert.qml"), QStringLiteral("Cyrl")},
         {QStringLiteral("parrotfish_greek.qml"), QStringLiteral("Grek")},
         {QStringLiteral("parrotfish_pinyin.qml"), QStringLiteral("Hans")}};   // Chinese: not a Languages script
     QStringList scripts;
@@ -228,6 +231,16 @@ const Languages::Language *Languages::find(const QString &code) const
     return nullptr;
 }
 
+void Languages::setEnabledLayouts(const QVariant &layouts)
+{
+    const QStringList list = layouts.toStringList();
+    if (list != m_enabledLayouts) {
+        m_enabledLayouts = list;
+        ++m_revision;
+        emit changed();
+    }
+}
+
 void Languages::setSystemLocale(const QString &name)
 {
     m_locale = name;
@@ -264,15 +277,21 @@ QStringList Languages::defaultLanguages(const QString &script) const
     const QString system = systemLanguage();
     const bool systemHere = !system.isEmpty() && find(system) && find(system)->script == script;
     if (script != QLatin1String("Latn")) {
-        // All installed ones, the system language first: the layout's
-        // switch key picks among them.
-        QStringList out;
-        if (systemHere && isInstalled(system))
-            out << system;
-        for (const Language &l : m_languages)
-            if (l.script == script && l.code != system && isInstalled(l.code))
-                out << l.code;
-        return out;
+        // The installed ones, the system language first: the layout's
+        // switch key picks among them. Those whose usual layout is off only
+        // when none has its layout on.
+        QStringList on, off;
+        for (const Language &l : m_languages) {
+            if (l.script != script || !isInstalled(l.code))
+                continue;
+            QStringList &into = m_enabledLayouts.isEmpty() || l.layout.isEmpty()
+                                || m_enabledLayouts.contains(l.layout) ? on : off;
+            if (l.code == system)
+                into.prepend(l.code);
+            else
+                into.append(l.code);
+        }
+        return on.isEmpty() ? off : on;
     }
     if (systemHere && isInstalled(system))
         return {system};

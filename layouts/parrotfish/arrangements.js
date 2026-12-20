@@ -1,8 +1,9 @@
 .pragma library
 // SPDX-FileCopyrightText: Jolla Ltd.
 // SPDX-FileCopyrightText: Oleksii Serdiuk
+// SPDX-FileCopyrightText: 2013 Kamen Bundev, Vladislav Evgeniev
 // SPDX-FileCopyrightText: 2026 ccontino84
-// SPDX-License-Identifier: BSD-3-Clause AND LGPL-2.1-or-later
+// SPDX-License-Identifier: BSD-3-Clause AND BSD-2-Clause AND LGPL-2.1-or-later
 //
 // The key arrangements of the Parrotfish layout, as data. "split" is the
 // child index where a split row's right half starts (row 3 counts Shift).
@@ -13,15 +14,17 @@
 // From en.qml (QWERTY), de.qml (QWERTZ) and fr.qml (AZERTY) of
 // jolla-keyboard 0.10.4 (Jolla Ltd., BSD-3-Clause, notice below); ЙЦУКЕН
 // from ru.qml (Jolla Ltd., as on Sailfish OS 5.1) and uk.qml (Oleksii Serdiuk
-// and Jolla Ltd., notice below), Greek from el.qml (Jolla Ltd.). Changes:
+// and Jolla Ltd., notice below), ЯВЕРТЪ from bg.qml (Kamen Bundev and
+// Vladislav Evgeniev, notice below), Greek from el.qml (Jolla Ltd.). Changes:
 // QWERTY: a full-width apostrophe key (the sticky key) ends the middle row,
 // whose symbol view is it.qml's with en.qml's `; M's second-page ~ is ×.
 // AZERTY: the apostrophe (the sticky key) takes ç's place after N, ç goes to
 // C's long press; ' on B and " on C's second page (÷ dropped). All Latin:
 // more accents, from Jolla's da/fr/pt/ro and pl/cs/sl layouts. ЙЦУКЕН: the
 // sticky key in place of the bottom row's - (ru) or ' (uk), the other
-// language's letters on long press (ы: і, і: ы; э є, ъ ї, г ґ, е ё), a key
-// switching between the two (a 12th in row 2; ґ then on г's long press).
+// language's letters on long press (ы: і, і: ы; э є, ъ ї, г ґ, е ё; и ѝ), a
+// key switching between the languages (a 12th in row 2; ґ then on г's long
+// press). ЯВЕРТЪ: ѝ also on и's long press, Ь on ь's.
 // Greek: ; types ; also shifted (: on its long press, with ' and ·).
 
 /*
@@ -84,6 +87,31 @@
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
+ */
+
+
+/*
+ * Copyright (c) 2013, Kamen Bundev, Vladislav Evgeniev
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 
@@ -207,7 +235,7 @@ var arrangements = {
     // language's own layout (uk.qml); `switchLabels`: the languages the
     // switch key cycles through, with a name for each (other()).
     "jcuken": { "name": "ЙЦУКЕН", "script": "Cyrl", "bottomKey": "-", "narrowEnds": true, "symbolCaption": "АБВ",
-                "switchLabels": {"ru": "РУС", "uk": "УКР"}, "rows": [
+                "switchLabels": {"ru": "РУС", "uk": "УКР", "bg": "БЪЛ"}, "rows": [
         { "split": 6, "keys": [
             {"c": "й", "s": "Й", "y": "1", "y2": "€"},
             {"c": "ц", "s": "Ц", "y": "2", "y2": "£"},
@@ -240,7 +268,7 @@ var arrangements = {
             {"c": "ч", "s": "Ч", "y": "&", "y2": "»"},
             {"c": "с", "s": "С", "y": "/", "y2": "÷"},
             {"c": "м", "s": "М", "y": "\\", "y2": "“"},
-            {"c": "и", "s": "И", "y": "'", "y2": "”"},
+            {"c": "и", "s": "И", "y": "'", "y2": "”", "a": "иѝ", "A": "ИЍ"},
             {"c": "т", "s": "Т", "y": ";", "y2": "„"},
             {"c": "ь", "s": "Ь", "y": ":", "y2": "©"},
             {"c": "б", "s": "Б", "y": "^", "y2": "®"},
@@ -287,6 +315,46 @@ var arrangements = {
             {"c": "ю", "s": "Ю", "y": "|", "y2": "§"}
         ] }
     ] } } },
+    // Bulgarian phonetic: Shift on ь types ѝ (bg.qml).
+    "yavert": { "name": "ЯВЕРТЪ", "script": "Cyrl", "bottomKey": "-", "narrowEnds": true, "symbolCaption": "АБВ",
+                "rows": [
+        { "split": 5, "keys": [
+            {"c": "я", "s": "Я", "y": "1", "y2": "€"},
+            {"c": "в", "s": "В", "y": "2", "y2": "£"},
+            {"c": "е", "s": "Е", "y": "3", "y2": "$"},
+            {"c": "р", "s": "Р", "y": "4", "y2": "¥"},
+            {"c": "т", "s": "Т", "y": "5", "y2": "₹"},
+            {"c": "ъ", "s": "Ъ", "y": "6", "y2": "¤"},
+            {"c": "у", "s": "У", "y": "7", "y2": "<"},
+            {"c": "и", "s": "И", "y": "8", "y2": ">", "a": "иѝ", "A": "ИЍ"},
+            {"c": "о", "s": "О", "y": "9", "y2": "["},
+            {"c": "п", "s": "П", "y": "0", "y2": "]"},
+            {"c": "ч", "s": "Ч", "y": "%", "y2": "‰", "fit": true}
+        ] },
+        { "split": 5, "keys": [
+            {"c": "а", "s": "А", "y": "*", "y2": "`"},
+            {"c": "с", "s": "С", "y": "#", "y2": "^"},
+            {"c": "д", "s": "Д", "y": "+", "y2": "|"},
+            {"c": "ф", "s": "Ф", "y": "×", "y2": "_"},
+            {"c": "г", "s": "Г", "y": "=", "y2": "§"},
+            {"c": "х", "s": "Х", "y": "(", "y2": "{"},
+            {"c": "й", "s": "Й", "y": ")", "y2": "}"},
+            {"c": "к", "s": "К", "y": "\"", "y2": "°"},
+            {"c": "л", "s": "Л", "y": "~", "y2": "·"},
+            {"c": "ш", "s": "Ш", "y": "!", "y2": "¡"},
+            {"c": "щ", "s": "Щ", "y": "?", "y2": "¿"}
+        ] },
+        { "split": 5, "keys": [
+            {"c": "з", "s": "З", "y": "@", "y2": "«"},
+            {"c": "ь", "s": "ѝ", "y": "&", "y2": "»", "a": "ьѝ", "A": "ѝЬ"},
+            {"c": "ц", "s": "Ц", "y": "/", "y2": "÷"},
+            {"c": "ж", "s": "Ж", "y": "\\", "y2": "“"},
+            {"c": "б", "s": "Б", "y": "'", "y2": "”"},
+            {"c": "н", "s": "Н", "y": ";", "y2": "„"},
+            {"c": "м", "s": "М", "y": ":", "y2": "√"},
+            {"c": "ю", "s": "Ю", "y": "≈", "y2": "±"}
+        ] }
+    ] },
     // d, D: the letter after Jolla's tonos dead key (`dead`).
     "greek": { "name": "Ελληνικά", "script": "Grek", "symbolCaption": "ΑΒΓ", "rows": [
         { "split": 5, "keys": [
@@ -600,7 +668,7 @@ function scriptOf(name) {
 }
 
 // The languages of `codes` the arrangement called `name` has a switch key
-// label for (ЙЦУКЕН: ru, uk), in the order of `codes`.
+// label for (ЙЦУКЕН: ru, uk, bg), in the order of `codes`.
 function switchable(name, codes) {
     var a = arrangements[name], out = []
     for (var i = 0; a && a.switchLabels && i < codes.length; ++i)
@@ -711,7 +779,8 @@ var numpad = {"rows": ["()~;:123!", "*#+-=456?", "@&/\\789"], "bottom": "'0"}
 // Signs of an arrangement's 123 page the numpad has no key for: on the
 // long press of a numpad key (key: its menu, the key's own sign first).
 var numpadMore = {
-    "jcuken": {"#": "#\u2116", "*": "*\u00d7", "+": "+%", "~": "~^", "\\": "\\|", "'": "'\""}
+    "jcuken": {"#": "#\u2116", "*": "*\u00d7", "+": "+%", "~": "~^", "\\": "\\|", "'": "'\""},
+    "yavert": {"*": "*\u00d7", "+": "+%", "=": "=\u2248", "'": "'\""}
 }
 
 // `a` with a number row: the first symbol page's digits, in every view;

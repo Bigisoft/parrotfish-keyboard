@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Tatoeba's example names: their capitalised uses are left out of the
+# counts and pairs (find-boosts.py, count-pairs.py); not Тому, which starts
+# many sentences as "therefore".
+Том
+Тома
+Томом
+Томе
+Томові
+Мері

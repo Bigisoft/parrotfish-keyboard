@@ -46,6 +46,9 @@ are rough.
 ru, uk and el were drawn the same way on 2026-11-22, from the same Common
 Voice commit and the Tatoeba exports of that day (sentences-el has 192,
 tatoeba-el 1650; Common Voice's ru `singleword-benchmark.txt` left out).
+bg was drawn the same way on 2026-12-12, from the same Common Voice commit
+and the Tatoeba export of 2026-11-22 (sentences-bg has 1847, tatoeba-bg
+1039; bg's Common Voice text is mostly older literature).
 
 Both sets are left out of every word count (`--exclude` in
 `tools/data/regenerate-lists.sh`), so the benchmarks don't test on data the
@@ -57,8 +60,8 @@ written for the project. With a number row they are typed as one word;
 leaves them alone.
 
 `unknown-LANG.txt`: real words the dictionary lacks (names, rare words),
-seen at least 5 times in Common Voice or Tatoeba (Danish: Tatoeba only, its
-Common Voice text is older literature), without spelling variants of
+seen at least 5 times in Common Voice or Tatoeba (Danish and Bulgarian:
+Tatoeba only, their Common Voice text is older literature), without spelling variants of
 dictionary words. The suite inserts them typed correctly (`-o`): autocorrect
 must leave them alone. Made by `tools/data/make-oov-list.py` from
 `tools/data/regenerate-lists.sh`; kept here so every checkout benchmarks the

@@ -418,6 +418,13 @@ KeyboardLayout {
     }
 
     ConfigurationValue {
+        key: "/sailfish/text_input/enabled_layouts"
+        defaultValue: []
+        onValueChanged: Languages.enabledLayouts = value
+        Component.onCompleted: Languages.enabledLayouts = value
+    }
+
+    ConfigurationValue {
         id: lastLanguageConfig
         // Written by the handler; one per layout (last-language-azerty; QWERTY's has no suffix).
         key: "/apps/parrotfish-keyboard/last-language" + (parrotfishLayout.arrangementKey === "qwerty" ? ""

@@ -52,7 +52,7 @@ Source0:    %{name}-%{version}.tar.bz2
 %endif
 %endif
 # After voicelicense: tags are read where they stand.
-License:    LGPL-2.1-or-later AND BSD-3-Clause AND Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR%{?voicelicense: %{voicelicense}}%{?cjklicense: %{cjklicense}}
+License:    LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR%{?voicelicense: %{voicelicense}}%{?cjklicense: %{cjklicense}}
 # The private libraries of voice (sherpa-onnx, onnxruntime) and Chinese
 # input (libime, fcitx5-utils) are neither provided to nor required from
 # other packages.
@@ -108,7 +108,7 @@ Provides:   %{name}-voice = %{version}-%{release}
 Word suggestions, autocorrect with undo, learning and next-word prediction
 for the Sailfish OS keyboard, in several languages at once: the typing
 language follows the text, and emoji. Adds layouts (QWERTY, QWERTZ,
-AZERTY, ЙЦУКЕН, Greek, and 拼音 for Chinese on aarch64) to the stock keyboard, with a prediction handler and
+AZERTY, ЙЦУКЕН, ЯВЕРТЪ, Greek, and 拼音 for Chinese on aarch64) to the stock keyboard, with a prediction handler and
 a settings section in Text input; no system files are modified, and Jolla's
 own layouts are left as they are.
 
@@ -201,8 +201,9 @@ Links:
 %endif
 
 %package languages-cyrillic
-Summary:    Cyrillic languages for Parrotfish Keyboard: Russian, Ukrainian
-# The Ukrainian wordlist comes from Leipzig Corpora Collection counts (CC BY 4.0).
+Summary:    Cyrillic languages for Parrotfish Keyboard: Bulgarian, Russian, Ukrainian
+# The Ukrainian and Bulgarian wordlists come from Leipzig Corpora Collection
+# counts, the Bulgarian forms and pairs also from ParlaMint-BG (CC BY 4.0).
 License:    Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR AND CC-BY-4.0
 BuildArch:  noarch
 Requires:   %{name}
@@ -211,8 +212,9 @@ Provides:   parrotfish-dictionaries
 
 %description languages-cyrillic
 Dictionaries and word-pair data for Parrotfish Keyboard, for languages
-written in the Cyrillic script: Russian and Ukrainian (experimental). They
-are typed on the Auto (ЙЦУКЕН) layout. Installs Parrotfish Keyboard too.
+written in the Cyrillic script: Russian, and Bulgarian and Ukrainian
+(experimental). They are typed on the Auto (ЙЦУКЕН) layout, Bulgarian
+also on Auto (ЯВЕРТЪ). Installs Parrotfish Keyboard too.
 
 %if 0%{?_chum}
 Title: Parrotfish Cyrillic
