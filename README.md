@@ -67,12 +67,12 @@ What it adds to Jolla's keyboard:
   and key fill, border, highlight, height, spacing, the width of the space
   key, the digits and hints can be changed, with a live preview.
 
-Languages: Czech, Dutch, English, Finnish, French, German, Italian, Polish,
-Portuguese (Brazil and Portugal), Slovenian, Spanish. Experimental:
-Croatian, Danish, Norwegian Bokmål, Romanian, Swedish. In other
+Languages: Czech, Dutch, English, Finnish, French, German, Italian,
+Norwegian Bokmål, Polish, Portuguese (Brazil and Portugal), Romanian,
+Slovenian, Spanish, Swedish. Experimental: Croatian, Danish. In other
 scripts: Russian, Chinese (simplified, pinyin); experimental: Bulgarian,
 Ukrainian, Greek. There is too little
-public text to build and test the experimental ones as well as the others;
+public text to build or test the experimental ones as well as the others;
 feedback from native speakers is welcome. The settings are translated into
 all of them but Bulgarian.
 
@@ -106,9 +106,9 @@ the latest release links to them; install them after the keyboard. They
 change only with the dictionaries, so most keyboard updates need no new
 ones. There are five:
 `parrotfish-keyboard-languages-latin` (Czech,
-Dutch, English, Finnish, French, German, Italian, Polish, Portuguese,
-Slovenian, Spanish), `parrotfish-keyboard-languages-latin-experimental`
-(Croatian, Danish, Norwegian, Romanian, Swedish),
+Dutch, English, Finnish, French, German, Italian, Norwegian, Polish,
+Portuguese, Romanian, Slovenian, Spanish, Swedish),
+`parrotfish-keyboard-languages-latin-experimental` (Croatian, Danish),
 `parrotfish-keyboard-languages-cyrillic` (Bulgarian, Russian, Ukrainian),
 `parrotfish-keyboard-languages-greek` and, with the aarch64 builds,
 `parrotfish-keyboard-languages-chinese`. A language downloaded in

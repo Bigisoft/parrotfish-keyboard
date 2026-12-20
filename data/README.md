@@ -16,6 +16,7 @@ Sources (THIRD-PARTY.md has their licences):
 | SGJP inflection data of Morfeusz 2 (the Polish forms `data/rules/pl.forms`, BSD-2-Clause; `tools/data/sgjp-forms.py`; the AOSP pl list lacks many inflected forms) | `download.sgjp.pl/morfeusz/20261115/sgjp-20261115.tab.gz` | 2026-11-15, fetched 2026-12-02 |
 | NKJP n-grams (Polish word counts and pairs, CC BY; `tools/data/nkjp-ngrams.py`) | `zil.ipipan.waw.pl/NKJPNGrams`: `1grams.gz`, `2grams.gz` | 2014-12-29, fetched 2026-12-02 |
 | Leipzig Corpora Collection and ParlaMint-FI (the Finnish forms `data/rules/fi.forms` and word pairs, CC BY; `tools/data/corpus-ngrams.py`, `corpus-forms.py`) | `downloads.wortschatz-leipzig.de/corpora/`: `fin_news_2020_1M`, `fin_news_2022_1M`, `fin_newscrawl_2017_1M` (`tar.gz`); `hdl.handle.net/11356/2004` (CLARIN.SI), `ParlaMint-FI.tgz` | ParlaMint 5.0; fetched 2026-12-10 |
+| Leipzig Corpora Collection and ParlaMint-SE, -NO, -GR, -HR (the forms `data/rules/{sv,nb,el,hr}.forms` and the word pairs of sv, nb, ro, el, hr, CC BY; `tools/data/corpus-ngrams.py`, `corpus-forms.py`; ro: Leipzig only, no forms) | `downloads.wortschatz-leipzig.de/corpora/`: `swe_news_{2020,2022,2023}_1M`, `nob_news_2013_1M`, `nob_newscrawl_2019_1M`, `ron_news_{2020,2022,2024}_1M`, `ell_news_{2022,2023,2024}_1M`, `hrv_newscrawl_{2011,2016}_1M`, `hrv_news_2020_1M` (`tar.gz`); `hdl.handle.net/11356/2004` (CLARIN.SI), `ParlaMint-{SE,NO,GR,HR}.tgz` (Bokmål speeches of NO only) | ParlaMint 5.0; fetched 2026-12-12 |
 | Common Voice sentences | `github.com/common-voice/common-voice`, `server/data/<lang>/` | en, it, de: commit `a28a4cbf9188dafac0cb266f90bc9938f8418564` (2026-10-08); es, fr, pt, nl, sv-SE, da, nb-NO, ro, fi: commit `4c9c6a9c9b0561e029f1d65448edaf62947e12ec` (2026-10-26, fi 2026-10-28); pl, cs, sl, hr: commit `b24381ce7136f2524a1128cb605b49111f79dbea` (2026-11-09); ru, uk, el: the same commit (2026-11-22); bg: the same commit (2026-12-12) |
 | Tatoeba sentences | `downloads.tatoeba.org/exports/per_language/<lang>/` | eng, ita, deu: 2026-10-08; spa, fra, por, nld, swe, dan, nob, ron: 2026-10-26; fin: 2026-10-28; pol, ces, slv, hrv: 2026-11-09; rus, ukr, ell, bul: 2026-11-22 |
 | fcitx pinyin data (Chinese input; `tools/data/build-chinese.sh`) | `download.fcitx-im.org/data/`: `dict-20260907.tar.zst`, `lm_sc.arpa-20260629.tar.zst` (pinned by SHA-256 in the script) | dict 2026-09-07, lm_sc 2026-06-29 |
@@ -54,16 +55,15 @@ goverment), not a new word. It reads, from
 | `<lang>.supplement` | common words missing from the AOSP list (`uomo`, `überhaupt`) | `tools/data/find-supplement.py`, reviewed |
 | `<lang>.boost` | everyday frequencies: raised for words common in Tatoeba (`I'm`, `guess`), lowered for written-text function words (`in`, `of`); rank mapping, see the script | `tools/data/find-boosts.py`, reviewed |
 | `<lang>.paradigms`, `<lang>.paradigm-skip` | regular verb endings, irregular verbs to leave alone | hand |
-| `<lang>.forms` | missing forms of regular verbs (`riuscivi`); pl: the SGJP forms seen in NKJP; fi: the forms seen in the news and parliament corpora | `tools/data/complete-paradigms.py`, pl `tools/data/sgjp-forms.py`, fi `tools/data/corpus-forms.py`; review a sample |
+| `<lang>.forms` | missing forms of regular verbs (`riuscivi`); pl: the SGJP forms seen in NKJP; fi, sv, nb, el, hr: the forms seen in the news and parliament corpora | `tools/data/complete-paradigms.py`, pl `tools/data/sgjp-forms.py`, fi, sv, nb, el, hr `tools/data/corpus-forms.py`; review a sample |
 | `supplement.stop` | Tatoeba example names and over-used words, kept out of all generated data | hand |
 | `<lang>.stop` | the language's own Tatoeba example names (ru `Том`, `Мэри`): their capitalised uses are left out of the boosts and word pairs, the lowercase word (`том`) stays | hand |
 | `../pairs/<lang>.tsv.gz` | starting next-word data (word pairs) | `tools/data/count-pairs.py` |
 
 The generated lists need the sentence corpora (Common Voice, CC0; Tatoeba,
 CC BY 2.0 FR; about 900 MB), for Polish the NKJP n-grams and the SGJP
-forms (about 700 MB with the derived counts), and for Finnish and Bulgarian
-the Leipzig and ParlaMint archives (about 700 MB and 1.5 GB with the
-counts), which are not in the repo:
+forms (about 700 MB with the derived counts), and for fi, sv, nb, ro, el, hr and bg the Leipzig
+and ParlaMint archives (0.6–1.5 GB a language with the counts), which are not in the repo:
 keep them in a `corpora` folder next to the repo (`../corpora`). To
 regenerate the lists and the test lists of unknown real words
 (`tests/data/unknown-*.txt`):
@@ -84,10 +84,11 @@ languages it stands for) is in `data/rules/LANG.language`
 (`tools/data/language-list.py` documents the lines), installed as one
 `languages.json` and read by the plugin's `Languages` (a QML singleton for
 the layout and the settings). Adding one: [docs/adding-a-language.md](../docs/adding-a-language.md).
-The lists of sv, da and nb come
-from little corpus text (Common Voice has 0.1–1 MB for them), so their
-next-word data is thin. Finnish has many forms per word, and the AOSP
+The lists of da come from little corpus text (Common Voice has 0.1–1 MB
+for it), so its next-word data is thin. Finnish has many forms per word, and the AOSP
 list misses about 10% of the words of Tatoeba text: the supplement (with
 `one-source`, as Common Voice has little Finnish), the forms of the news
 and parliament corpora (51 million words) and the `suffix` and `compound`
-rules bring that down to about 2%.
+rules bring that down to about 2%. Swedish, Norwegian, Greek and Croatian take forms
+and word pairs from news and parliament text too (55–140 million words a
+language), Romanian only the pairs (its forms made typos fixed worse).

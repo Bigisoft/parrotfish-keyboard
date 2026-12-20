@@ -44,6 +44,16 @@ SPDX-FileCopyrightText = "Leipzig Corpora Collection, Universität Leipzig / Inf
 SPDX-License-Identifier = "CC-BY-4.0 AND LicenseRef-CC-BY-2.0-FR AND CC0-1.0"
 
 [[annotations]]
+path = ["data/pairs/sv.tsv.gz", "data/pairs/nb.tsv.gz", "data/pairs/el.tsv.gz", "data/pairs/hr.tsv.gz"]
+SPDX-FileCopyrightText = "Leipzig Corpora Collection, Universität Leipzig / InfAI (news corpora, data/README.md); ParlaMint contributors (ParlaMint-SE, -NO, -GR, -HR 5.0); Mozilla Common Voice contributors, Tatoeba contributors"
+SPDX-License-Identifier = "CC-BY-4.0 AND LicenseRef-CC-BY-2.0-FR AND CC0-1.0"
+
+[[annotations]]
+path = "data/pairs/ro.tsv.gz"
+SPDX-FileCopyrightText = "Leipzig Corpora Collection, Universität Leipzig / InfAI (ron_news 2020, 2022, 2024); Mozilla Common Voice contributors, Tatoeba contributors"
+SPDX-License-Identifier = "CC-BY-4.0 AND LicenseRef-CC-BY-2.0-FR AND CC0-1.0"
+
+[[annotations]]
 path = "tests/data/sentences-*.txt"
 SPDX-FileCopyrightText = "Mozilla Common Voice contributors"
 SPDX-License-Identifier = "CC0-1.0"

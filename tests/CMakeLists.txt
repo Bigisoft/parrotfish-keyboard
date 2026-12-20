@@ -162,6 +162,10 @@ endif()
 add_test(NAME language-packages COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test-language-packages.py
          ${PROJECT_SOURCE_DIR})
 
+# The corpus tools (tools/data/corpus-ngrams.py, corpus-forms.py) on made-up archives.
+add_test(NAME corpus-tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test-corpus-tools.py
+         ${PROJECT_SOURCE_DIR})
+
 # The built dictionaries are the published ones (data/dictionaries.json).
 add_test(NAME dictionaries-pinned COMMAND ${Python3_EXECUTABLE} -I
          ${PROJECT_SOURCE_DIR}/tools/data/languages-release.py check

@@ -7,6 +7,7 @@ Usage: corpus-forms.py WORDS.tsv WORDLIST.combined.gz RULES_DIR LANG OUT
                        [--min-count N] [--short-min-count N]
                        [--other OTHER_WORDLIST.combined.gz]... [--other-freq F]
                        [--acronym-min N]
+                       [--other-text WORDS.tsv] [--other-ratio R]
 
 For languages with many forms per word (Finnish: a noun has hundreds),
 whose wordlist misses a large share of running text. WORDS.tsv comes from
@@ -27,7 +28,13 @@ OUT's header says). A form is added when:
 7. it is not a plainer spelling of a commoner word: the commonest word of
    the corpus spelled the same but for marks (ä, ö) has more of them
    (viela for vielä, hyva; säädä and räntä stay, they have the marks);
-   the letters of `own-letters` in RULES_DIR/LANG.rules are not marks.
+   the letters of `own-letters` in RULES_DIR/LANG.rules are not marks;
+8. it is not an old spelling: no `respell` rule of RULES_DIR/LANG.rules
+   (find-respellings.py) turns it into a known word (Romanian rîu for râu);
+9. with --other-text (the other-words.tsv of corpus-ngrams.py: the Nynorsk
+   speeches of ParlaMint-NO), it is not R times (--other-ratio) more common
+   there than in WORDS.tsv, relative to each text's size (Nynorsk ikkje in
+   Bokmål news).
 
 A form written with a capital in most places a sentence can't start is a
 name and keeps its commonest spelling there (Britt-Marie, THL). Its frequency comes from a least-squares fit
@@ -38,6 +45,7 @@ of the wordlist's f on ln(count) over the words in both. OUT lists
 import argparse
 import gzip
 import math
+import re
 import sys
 import unicodedata
 
@@ -79,6 +87,29 @@ def read_wordlist(path):
     return words
 
 
+def read_other_text(path):
+    """{word: count} of a `word<TAB>count` file, and the total."""
+    counts = {}
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            w, c = line.rstrip("\n").split("\t")[:2]
+            counts[w] = int(c)
+    return counts, sum(counts.values())
+
+
+def respellings(path):
+    """[(pattern, replacement)] of the `respell` rules of a rules file
+    whose old spelling is out of use (not `both`)."""
+    rules = []
+    for line in read_list(path):
+        parts = line.split()
+        if parts[0] == "respell" and len(parts) < 3:
+            sys.exit(f"{path}: bad respell rule {line!r}")
+        if parts[0] == "respell" and "both" not in parts[3:]:
+            rules.append((re.compile(parts[1]), parts[2]))
+    return rules
+
+
 def read_list(path):
     try:
         with open(path, encoding="utf-8") as fh:
@@ -99,6 +130,8 @@ def main():
     ap.add_argument("--other", action="append", default=[])
     ap.add_argument("--other-freq", type=int, default=130)
     ap.add_argument("--acronym-min", type=int, default=0)
+    ap.add_argument("--other-text")
+    ap.add_argument("--other-ratio", type=float, default=3.0)
     args = ap.parse_args()
 
     counts = {}
@@ -123,6 +156,17 @@ def main():
         if k not in commonest or (c, w) > commonest[k]:
             commonest[k] = (c, w)
 
+    old = respellings(f"{args.rules_dir}/{args.lang}.rules")
+    other_text, other_total = read_other_text(args.other_text) if args.other_text else ({}, 0)
+    total = sum(c for c, *_rest in counts.values())
+
+    def unwanted(w, c):
+        """Rules 5, 7-9: another language's word, a plainer or an old spelling."""
+        top = commonest[fold(w, own)][1]
+        return (w in foreign or (top != w and marks(top, own) > marks(w, own))
+                or any(p.sub(r, w) in known for p, r in old)
+                or bool(other_total) and other_text.get(w, 0) / other_total > args.other_ratio * c / total)
+
     base, slope, fitted = fit(listed, counts)
     added = []
     left_out = 0
@@ -133,8 +177,7 @@ def main():
             continue
         if len(w) < 4 and c < args.short_min_count:
             continue
-        top = commonest[fold(w, own)][1]
-        if w in foreign or (top != w and marks(top, own) > marks(w, own)):
+        if unwanted(w, c):
             left_out += 1
             continue
         form = spelling if inner and cap > CAPITAL_SHARE * inner and spelling else w
@@ -154,7 +197,7 @@ def main():
                  "# form\tf\tevidence (news and parliament count)\n")
         for form, f, c in added:
             fh.write(f"{form}\t{f}\tcorpus {c}\n")
-    print(f"{args.out}: {len(added)} forms ({left_out} foreign words, plainer spellings or rare acronyms left out); "
+    print(f"{args.out}: {len(added)} forms ({left_out} foreign words, plainer or old spellings or rare acronyms left out); "
           f"fit f = {base:.1f} + {slope:.2f} ln(count)", file=sys.stderr)
 
 

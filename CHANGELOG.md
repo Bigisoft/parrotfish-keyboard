@@ -14,6 +14,15 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   (ЙЦУКЕН)*; ѝ is also on и's long press. Download it in the settings, or
   install `parrotfish-keyboard-languages-cyrillic`.
 
+### Improved
+
+- Swedish, Norwegian Bokmål and Romanian are no longer experimental, and
+  Greek and Croatian get better too: more words and better next-word
+  suggestions (Romanian: the suggestions), learned from news and
+  parliament text (downloads of 2.7–5.3 MB). If you use language packages, update both Latin
+  ones together: Swedish, Norwegian and Romanian are now in
+  `parrotfish-keyboard-languages-latin`.
+
 ## 1.5.3 (2026-12-16)
 
 ### New

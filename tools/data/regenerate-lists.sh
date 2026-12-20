@@ -9,8 +9,9 @@
 #   tools/data/regenerate-lists.sh CORPUS_DIR [--fetch | --reuse-counts] [LANG...]
 #
 # --fetch downloads Common Voice (sparse clone), the Tatoeba exports, for
-# Polish the NKJP n-grams and the SGJP inflection data, and for Finnish and
-# Bulgarian the Leipzig news corpora and ParlaMint into CORPUS_DIR first. --reuse-counts keeps the word counts made by an earlier run
+# Polish the NKJP n-grams and the SGJP inflection data, and for the
+# news-text languages (newstext) the Leipzig corpora and ParlaMint into
+# CORPUS_DIR first. --reuse-counts keeps the word counts made by an earlier run
 # (CORPUS_DIR/<src>-{cv,tatoeba,all}.tsv). Without LANG, all languages.
 # Review the diff of data/rules afterwards.
 set -eu
@@ -22,16 +23,44 @@ mkdir -p "$C" build/data
 ALL="en it de es fr pt_BR pt_PT nl sv da nb ro fi pl cs sl hr ru uk bg el"
 # Polish word forms (sgjp-forms.py): Morfeusz 2's SGJP data of this date.
 SGJP=sgjp-20261115
-# Finnish word forms and pairs (corpus-ngrams.py): Leipzig news corpora and
-# ParlaMint-FI 5.0 (hdl.handle.net/11356/2004), in CORPUS_DIR/finnish/.
-FI_LEIPZIG="fin_news_2020_1M fin_news_2022_1M fin_newscrawl_2017_1M"
-FI_PARLAMINT=https://www.clarin.si/repository/xmlui/bitstream/handle/11356/2004/ParlaMint-FI.tgz
-# Swedish words: the Swedish speeches of ParlaMint-FI are left out.
-FI_OTHER=och,att,är,som,det,för,inte,på,med,av,den,ett,jag,vi,har,till,om
-# Bulgarian forms and pairs: two Leipzig news corpora and ParlaMint-BG 5.0,
-# in CORPUS_DIR/bulgarian/ (the wordlist's corpora: data/README.md).
-BG_LEIPZIG="bul_news_2020_1M bul_news_2022_1M"
-BG_PARLAMINT=https://www.clarin.si/repository/xmlui/bitstream/handle/11356/2004/ParlaMint-BG.tgz
+# Word forms and pairs from news and parliament text (corpus-ngrams.py):
+# FOLDER PARLAMINT LEIPZIG... of a language, in CORPUS_DIR/FOLDER/: Leipzig
+# news corpora and ParlaMint 5.0 (hdl.handle.net/11356/2004; ro has none: -).
+newstext() {
+    case $1 in
+        fi) echo finnish ParlaMint-FI fin_news_2020_1M fin_news_2022_1M fin_newscrawl_2017_1M ;;
+        sv) echo swedish ParlaMint-SE swe_news_2020_1M swe_news_2022_1M swe_news_2023_1M ;;
+        nb) echo norwegian ParlaMint-NO nob_news_2013_1M nob_newscrawl_2019_1M ;;
+        ro) echo romanian - ron_news_2020_1M ron_news_2022_1M ron_news_2024_1M ;;
+        el) echo greek ParlaMint-GR ell_news_2022_1M ell_news_2023_1M ell_news_2024_1M ;;
+        hr) echo croatian ParlaMint-HR hrv_newscrawl_2011_1M hrv_newscrawl_2016_1M hrv_news_2020_1M ;;
+        bg) echo bulgarian ParlaMint-BG bul_news_2020_1M bul_news_2022_1M ;;
+    esac
+}
+newsdir() { echo "$C/$(newstext $1 | cut -d' ' -f1)"; }
+newsparlamint() { newstext $1 | cut -d' ' -f2; }
+newsleipzig() { newstext $1 | cut -d' ' -f3-; }
+PARLAMINT=https://www.clarin.si/repository/xmlui/bitstream/handle/11356/2004
+# How each text is read: the Swedish speeches of ParlaMint-FI and the Nynorsk
+# ones of ParlaMint-NO left out, Romanian ş ţ as ș ț.
+newsoptions() {
+    case $1 in
+        fi) echo --other-words och,att,är,som,det,för,inte,på,med,av,den,ett,jag,vi,har,till,om ;;
+        nb) echo --speech-lang nb ;;
+        ro) echo --comma-below ;;
+    esac
+}
+# The word forms taken from it (corpus-forms.py; ro: none, only the pairs).
+# nb: not the words of the Nynorsk speeches.
+newsforms() {
+    case $1 in
+        fi) echo --other "$(aosp en)" --other "$(aosp sv)" ;;
+        sv|el) echo --other "$(aosp en)" ;;
+        hr) echo --other "$(aosp en)" --min-count 20 ;;
+        nb) echo --other "$(aosp en)" --min-count 20 --other-text "$(newsdir nb)/other-words.tsv" ;;
+        bg) echo --other "$(aosp ru)" --acronym-min 1000 ;;
+    esac
+}
 
 # The corpus language of a dictionary: both Portuguese lists share one.
 src() { case $1 in pt_*) echo pt ;; *) echo $1 ;; esac; }
@@ -77,18 +106,16 @@ if [ "${1:-}" = "--fetch" ]; then
     done
     curl -sSfL -o "$C/$SGJP/$SGJP.tab.gz" "https://download.sgjp.pl/morfeusz/${SGJP#sgjp-}/$SGJP.tab.gz"
     rm -f "$C/nkjp-ngrams/words.tsv"
-    mkdir -p "$C/finnish"
-    for n in $FI_LEIPZIG; do
-        curl -sSfL -o "$C/finnish/$n.tar.gz" "https://downloads.wortschatz-leipzig.de/corpora/$n.tar.gz"
+    for l in $ALL; do
+        [ -n "$(newstext $l)" ] || continue
+        d=$(newsdir $l) p=$(newsparlamint $l)
+        mkdir -p "$d"
+        for n in $(newsleipzig $l); do
+            curl -sSfL -o "$d/$n.tar.gz" "https://downloads.wortschatz-leipzig.de/corpora/$n.tar.gz"
+        done
+        [ "$p" = - ] || curl -sSfL -o "$d/$p.tgz" "$PARLAMINT/$p.tgz"
+        rm -f "$d/words.tsv"
     done
-    curl -sSfL -o "$C/finnish/ParlaMint-FI.tgz" "$FI_PARLAMINT"
-    rm -f "$C/finnish/words.tsv"
-    mkdir -p "$C/bulgarian"
-    for n in $BG_LEIPZIG; do
-        curl -sSfL -o "$C/bulgarian/$n.tar.gz" "https://downloads.wortschatz-leipzig.de/corpora/$n.tar.gz"
-    done
-    curl -sSfL -o "$C/bulgarian/ParlaMint-BG.tgz" "$BG_PARLAMINT"
-    rm -f "$C/bulgarian/words.tsv"
 fi
 COUNT=1
 if [ "${1:-}" = "--reuse-counts" ]; then
@@ -110,18 +137,17 @@ for s in $(for l in $LANGS; do src $l; done | sort -u); do
 done
 wait
 
-# Word forms from news and parliament text (fi, bg): LANG FOLDER "LEIPZIG..."
-# PARLAMINT "COUNT_OPTIONS" FORMS_OPTIONS...; counted again unless
-# --reuse-counts, as they leave out the test sentences.
-corpusforms() {
-    cf_lang=$1 cf_dir=$C/$2 cf_leipzig=$3 cf_parlamint=$4 cf_options=$5
-    shift 5
-    { [ -z "$COUNT" ] && [ -f "$cf_dir/words.tsv" ] && [ -f "$cf_dir/pairs.tsv" ]; } ||
-        python3 -I tools/data/corpus-ngrams.py "$cf_dir" $(for n in $cf_leipzig; do echo "$cf_dir/$n.tar.gz"; done) \
-            "$cf_dir/$cf_parlamint.tgz" $(exclude $cf_lang) $cf_options
-    python3 -I tools/data/corpus-forms.py "$cf_dir/words.tsv" "$(aosp $cf_lang)" data/rules $cf_lang \
-        data/rules/$cf_lang.forms "$@"
-}
+# The news and parliament counts, again unless --reuse-counts: they leave
+# out the test sentences.
+for l in $LANGS; do
+    [ -n "$(newstext $l)" ] || continue
+    d=$(newsdir $l)
+    # --speech-lang also writes other-words.tsv.
+    { [ -z "$COUNT" ] && [ -f "$d/words.tsv" ] && [ -f "$d/pairs.tsv" ] &&
+        case " $(newsoptions $l) " in *" --speech-lang "*) [ -f "$d/other-words.tsv" ] ;; esac; } ||
+        python3 -I tools/data/corpus-ngrams.py "$d" $(for n in $(newsleipzig $l); do echo "$d/$n.tar.gz"; done) \
+            $([ "$(newsparlamint $l)" = - ] || echo "$d/$(newsparlamint $l).tgz") $(exclude $l) $(newsoptions $l)
+done
 
 for l in $LANGS; do
     s=$(src $l)
@@ -141,11 +167,9 @@ for l in $LANGS; do
             python3 -I tools/data/nkjp-ngrams.py "$C/nkjp-ngrams"
         python3 -I tools/data/sgjp-forms.py "$C/$SGJP/$SGJP.tab.gz" "$C/nkjp-ngrams/words.tsv" "$(aosp $l)" \
             data/rules/$l.supplement data/rules/$l.forms
-    elif [ $l = fi ]; then
-        corpusforms $l finnish "$FI_LEIPZIG" ParlaMint-FI "--other-words $FI_OTHER" \
-            --other "$(aosp en)" --other "$(aosp sv)"
-    elif [ $l = bg ]; then
-        corpusforms $l bulgarian "$BG_LEIPZIG" ParlaMint-BG "" --other "$(aosp ru)" --acronym-min 1000
+    elif [ -n "$(newsforms $l)" ]; then
+        python3 -I tools/data/corpus-forms.py "$(newsdir $l)/words.tsv" "$(aosp $l)" data/rules $l data/rules/$l.forms \
+            $(newsforms $l)
     else
         python3 -I tools/data/complete-paradigms.py $l "$(aosp $l)" data/rules/$l.supplement "$C/$s-all.tsv" \
             data/rules data/rules/$l.forms
@@ -160,14 +184,15 @@ done
 # sl, the Kres corpus n-grams 2.0 (CC BY-SA 4.0, hdl.handle.net/11356/1193:
 # all_1-5-grams_Kres.zip, its 2-gram file, in CORPUS_DIR/kres/); pl, the
 # NKJP n-grams (CC BY, nkjp-ngrams.py), with the SGJP forms as known words;
-# fi and bg, the news and parliament pairs (CC BY, corpus-ngrams.py), with
-# the forms from them as known words.
+# the languages with news and parliament text, its pairs (CC BY,
+# corpus-ngrams.py), with the forms from it as known words.
 morepairs() {
     case $1 in
         sl) echo "--bigrams $C/kres/kres_lc_c-no_n-2_t-1_x-1.txt --corpus-weight 300" ;;
         pl) echo "--bigrams $C/nkjp-ngrams/pairs.tsv --corpus-weight 100 --min-count 100 --forms data/rules/pl.forms" ;;
-        fi) echo "--bigrams $C/finnish/pairs.tsv --corpus-weight 100 --min-count 30 --forms data/rules/fi.forms" ;;
-        bg) echo "--bigrams $C/bulgarian/pairs.tsv --corpus-weight 100 --min-count 30 --forms data/rules/bg.forms" ;;
+        *) [ -z "$(newstext $1)" ] ||
+            echo "--bigrams $(newsdir $1)/pairs.tsv --corpus-weight 100 --min-count 30" \
+                $([ -z "$(newsforms $1)" ] || echo --forms data/rules/$1.forms) ;;
     esac
 }
 for l in $LANGS; do

@@ -134,11 +134,11 @@ Links:
 %endif
 
 %package languages-latin
-Summary:    Languages for Parrotfish Keyboard: Czech, Dutch, English, Finnish, French, German, Italian, Polish, Portuguese, Slovenian, Spanish
+Summary:    Languages for Parrotfish Keyboard: Czech, Dutch, English, Finnish, French, German, Italian, Norwegian, Polish, Portuguese, Romanian, Slovenian, Spanish, Swedish
 # The Slovenian dictionary comes from the Sloleks lexicon and the Kres
 # n-grams (CC BY-SA 4.0); the Polish one uses SGJP forms (BSD-2-Clause) and
-# NKJP n-grams (CC BY 4.0); the Finnish one Leipzig news corpora and
-# ParlaMint-FI (CC BY 4.0).
+# NKJP n-grams (CC BY 4.0); the Finnish, Swedish and Norwegian ones Leipzig
+# news corpora and ParlaMint, the Romanian one Leipzig's (CC BY 4.0).
 License:    Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR AND CC-BY-SA-4.0 AND BSD-2-Clause AND CC-BY-4.0
 BuildArch:  noarch
 Requires:   %{name}
@@ -147,14 +147,15 @@ Provides:   parrotfish-dictionaries
 # Its name until 1.2.
 Obsoletes:  parrotfish-languages-latin < %{version}-%{release}
 Provides:   parrotfish-languages-latin = %{version}-%{release}
-# Both had fi.pfd: the experimental package's up to 1.5.1.
-Conflicts:  %{name}-languages-latin-experimental <= 1.5.1
+# Both had fi.pfd (the experimental package's up to 1.5.1) and sv, nb and
+# ro.pfd (up to 1.5.3).
+Conflicts:  %{name}-languages-latin-experimental <= 1.5.3
 
 %description languages-latin
 Dictionaries and word-pair data for Parrotfish Keyboard, for languages
 written in the Latin script: Czech, Dutch, English, Finnish, French,
-German, Italian, Polish, Portuguese (Brazil and Portugal), Slovenian and
-Spanish.
+German, Italian, Norwegian Bokmål, Polish, Portuguese (Brazil and
+Portugal), Romanian, Slovenian, Spanish and Swedish.
 Installs Parrotfish Keyboard too.
 
 %if 0%{?_chum}
@@ -171,8 +172,9 @@ Links:
 %endif
 
 %package languages-latin-experimental
-Summary:    Experimental languages for Parrotfish Keyboard: Croatian, Danish, Norwegian, Romanian, Swedish
-License:    Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR
+Summary:    Experimental languages for Parrotfish Keyboard: Croatian, Danish
+# The Croatian dictionary uses Leipzig news corpora and ParlaMint-HR (CC BY 4.0).
+License:    Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR AND CC-BY-4.0
 BuildArch:  noarch
 Requires:   %{name}
 Requires:   parrotfish-dictionary-format = %{dictformat}
@@ -183,9 +185,8 @@ Provides:   parrotfish-languages-latin-experimental = %{version}-%{release}
 
 %description languages-latin-experimental
 Dictionaries for the Latin-script languages Parrotfish Keyboard supports
-less well, for lack of public text to build and test them: Croatian,
-Danish, Norwegian Bokmål, Romanian and Swedish. Installs Parrotfish
-Keyboard too.
+less well, for lack of public text to build or test them: Croatian and
+Danish. Installs Parrotfish Keyboard too.
 
 %if 0%{?_chum}
 Title: Parrotfish Latin (exp.)
@@ -231,7 +232,8 @@ Links:
 
 %package languages-greek
 Summary:    Greek for Parrotfish Keyboard
-License:    Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR
+# It uses Leipzig news corpora and ParlaMint-GR (CC BY 4.0).
+License:    Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR AND CC-BY-4.0
 BuildArch:  noarch
 Requires:   %{name}
 Requires:   parrotfish-dictionary-format = %{dictformat}
