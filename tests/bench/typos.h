@@ -73,7 +73,7 @@ inline bool isLetter(char32_t c)
 }
 
 // The words of a line as the benches type them: parrotfish::words() (letters
-// with inner apostrophes and hyphens; typographic apostrophes become '),
+// with inner apostrophes and hyphens, l·l; typographic apostrophes become '),
 // and a final apostrophe kept where it is part of the word: the word with it
 // is a word of a loaded dictionary (Italian po', English girls'). Other
 // final apostrophes are left out: closing quotes

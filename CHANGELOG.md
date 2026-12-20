@@ -13,6 +13,9 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   of Jolla's phonetic Bulgarian layout (Shift on ь types ѝ), and on *Auto
   (ЙЦУКЕН)*; ѝ is also on и's long press. Download it in the settings, or
   install `parrotfish-keyboard-languages-cyrillic`.
+- Catalan, as an experimental language, on QWERTY with its accented letters
+  on the language keys. For l·l, long-press L for the dot, or leave it out:
+  collegi becomes col·legi.
 
 ### Improved
 
@@ -22,6 +25,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   parliament text (downloads of 2.7–5.3 MB). If you use language packages, update both Latin
   ones together: Swedish, Norwegian and Romanian are now in
   `parrotfish-keyboard-languages-latin`.
+- A word of another of your typing languages keeps the accents you typed
+  (está is no longer changed to està in Catalan text).
 
 ## 1.5.3 (2026-12-16)
 

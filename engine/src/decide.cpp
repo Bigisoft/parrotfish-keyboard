@@ -74,11 +74,28 @@ struct Engine::Decision {
     }
 };
 
+// Without apostrophes and l·l's dot.
+static std::u32string withoutDots(std::u32string s)
+{
+    s.erase(std::remove_if(s.begin(), s.end(), [](char32_t c) { return c == U'\'' || c == internal::MiddleDot; }),
+            s.end());
+    return s;
+}
+
 std::u32string Engine::letters(const std::u32string &word) const
 {
-    std::u32string out = fold(word);
-    out.erase(std::remove(out.begin(), out.end(), U'\''), out.end());
-    return out;
+    return withoutDots(fold(word));
+}
+
+bool Engine::onlyAddsMarks(const std::u32string &typed, const std::u32string &word) const
+{
+    const std::u32string a = withoutDots(lower(typed)), b = withoutDots(lower(word)), base = fold(b);
+    if (a.size() != b.size())
+        return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (a[i] != b[i] && a[i] != base[i])
+            return false;
+    return true;
 }
 
 Result Engine::decide(Searched in, const EngineParams &params) const
@@ -317,9 +334,10 @@ bool Engine::otherLanguageAllows(Decision &d) const
     // replaced by a different word only if the fix is otherLanguageMargin
     // nats likelier than the word as typed, read as a word of its language
     // with that language's weight. Accents and apostrophes may always be
-    // fixed (fur → für in German text, English jai → j'ai in French text).
+    // added (fur → für in German text, English jai → j'ai in French text),
+    // not a typed accent dropped or changed (Spanish está, Catalan està).
     const Result &r = d.r;
-    if (!d.in.wordInSomeLanguage || r.typedIsWord || letters(d.best.word) == letters(r.typed))
+    if (!d.in.wordInSomeLanguage || r.typedIsWord || onlyAddsMarks(r.typed, d.best.word))
         return true;
     const EngineParams &p = d.p;
     const std::vector<double> &w = d.in.weights;

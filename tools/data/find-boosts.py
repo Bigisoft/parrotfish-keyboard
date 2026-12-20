@@ -44,7 +44,7 @@ import re
 import sys
 
 # The tokens count-words.py counts.
-TOKEN = re.compile(r"[^\W\d_]+(?:['\-][^\W\d_]+)*'?")
+TOKEN = re.compile(r"[^\W\d_]+(?:(?:['\-]|(?<=[lL])·(?=[lL]))[^\W\d_]+)*'?")
 
 
 def read_list(path):

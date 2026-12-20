@@ -3,6 +3,7 @@
 
 #include "parrotfish/corrector.h"
 #include "parrotfish/utf8.h"
+#include "engine-internal.h"
 
 #include <algorithm>
 #include <cmath>
@@ -46,7 +47,7 @@ Corrector::Corrector(const Dictionary &dict, const KeyModel &keys, CorrectorPara
         m_keyOfLetter[i] = keys.indexOf(l.lower);
         m_keyOfBase[i] = keys.indexOf(l.base);
         m_baseOf[l.lower] = l.base;
-        m_punctuation[i] = l.cp == U'\'' || l.cp == U'-' || l.cp == U'.';
+        m_punctuation[i] = internal::isWordMark(l.cp);
         for (uint32_t r = 0; r < dict.ruleCount(); ++r)
             if (dict.rules()[r].out == l.lower)
                 m_ruleOutput[i] = 1;
@@ -527,7 +528,7 @@ static void matchTable(const Corrector::Search &s, const std::vector<int> &lette
                 relax(at(i - 1, j), s.insertCost[i - 1], 1, 1);
             if (j > 0) {
                 const char32_t letter = dict.letter(letters[j - 1]).cp;
-                const bool punct = letter == U'\'' || letter == U'-' || letter == U'.';
+                const bool punct = internal::isWordMark(letter);
                 const bool doubled = j > 1 && letters[j - 1] == letters[j - 2];
                 relax(at(i, j - 1), punct ? p.punctuationSkipped
                                           : doubled ? std::min(p.deletion, p.doubledDeletion)

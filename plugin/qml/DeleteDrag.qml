@@ -7,6 +7,7 @@
 import QtQuick 2.6
 import com.meego.maliitquick 1.0
 import "emojiutil.js" as EmojiUtil
+import "fieldtext.js" as FieldText
 
 QtObject {
     id: drag
@@ -406,7 +407,7 @@ QtObject {
         var single = _singleAt(text, i)
         if (single > 0)
             return i - single
-        while (i > 0 && !_isSeparator(text.charAt(i - 1)) && _singleAt(text, i) === 0)
+        while (i > 0 && (!_isSeparator(text.charAt(i - 1)) || FieldText.middleDotInWord(text, i - 1)) && _singleAt(text, i) === 0)
             --i
         return i
     }

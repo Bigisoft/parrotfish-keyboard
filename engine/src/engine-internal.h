@@ -34,6 +34,15 @@ inline bool isWordChar(char32_t c)
         || (c >= 0x400 && c <= 0x52F && !(c >= 0x482 && c <= 0x489));   // not ҂ and the combining marks
 }
 
+// Catalan's punt volat, inside a word only between two l (col·legi).
+constexpr char32_t MiddleDot = 0xB7;
+
+// The marks inside a dictionary's words that a typist may leave out.
+inline bool isWordMark(char32_t c)
+{
+    return c == U'\'' || c == U'-' || c == U'.' || c == MiddleDot;
+}
+
 // A letter in a word in capitals: Greek drops the tonos there (ΚΑΛΑ for
 // καλά) but keeps the dialytika (ΐ: Ϊ).
 inline char32_t upperInCapitals(char32_t c)

@@ -17,8 +17,9 @@ Sources (THIRD-PARTY.md has their licences):
 | NKJP n-grams (Polish word counts and pairs, CC BY; `tools/data/nkjp-ngrams.py`) | `zil.ipipan.waw.pl/NKJPNGrams`: `1grams.gz`, `2grams.gz` | 2014-12-29, fetched 2026-12-02 |
 | Leipzig Corpora Collection and ParlaMint-FI (the Finnish forms `data/rules/fi.forms` and word pairs, CC BY; `tools/data/corpus-ngrams.py`, `corpus-forms.py`) | `downloads.wortschatz-leipzig.de/corpora/`: `fin_news_2020_1M`, `fin_news_2022_1M`, `fin_newscrawl_2017_1M` (`tar.gz`); `hdl.handle.net/11356/2004` (CLARIN.SI), `ParlaMint-FI.tgz` | ParlaMint 5.0; fetched 2026-12-10 |
 | Leipzig Corpora Collection and ParlaMint-SE, -NO, -GR, -HR (the forms `data/rules/{sv,nb,el,hr}.forms` and the word pairs of sv, nb, ro, el, hr, CC BY; `tools/data/corpus-ngrams.py`, `corpus-forms.py`; ro: Leipzig only, no forms) | `downloads.wortschatz-leipzig.de/corpora/`: `swe_news_{2020,2022,2023}_1M`, `nob_news_2013_1M`, `nob_newscrawl_2019_1M`, `ron_news_{2020,2022,2024}_1M`, `ell_news_{2022,2023,2024}_1M`, `hrv_newscrawl_{2011,2016}_1M`, `hrv_news_2020_1M` (`tar.gz`); `hdl.handle.net/11356/2004` (CLARIN.SI), `ParlaMint-{SE,NO,GR,HR}.tgz` (Bokmål speeches of NO only) | ParlaMint 5.0; fetched 2026-12-12 |
-| Common Voice sentences | `github.com/common-voice/common-voice`, `server/data/<lang>/` | en, it, de: commit `a28a4cbf9188dafac0cb266f90bc9938f8418564` (2026-10-08); es, fr, pt, nl, sv-SE, da, nb-NO, ro, fi: commit `4c9c6a9c9b0561e029f1d65448edaf62947e12ec` (2026-10-26, fi 2026-10-28); pl, cs, sl, hr: commit `b24381ce7136f2524a1128cb605b49111f79dbea` (2026-11-09); ru, uk, el: the same commit (2026-11-22); bg: the same commit (2026-12-12) |
-| Tatoeba sentences | `downloads.tatoeba.org/exports/per_language/<lang>/` | eng, ita, deu: 2026-10-08; spa, fra, por, nld, swe, dan, nob, ron: 2026-10-26; fin: 2026-10-28; pol, ces, slv, hrv: 2026-11-09; rus, ukr, ell, bul: 2026-11-22 |
+| Leipzig Corpora Collection and ParlaMint-ES-CT (the ca wordlist, `data/leipzig/`, and word pairs, CC BY; `tools/data/leipzig-wordlist.py`, `corpus-ngrams.py`; AOSP has no ca list) | `downloads.wortschatz-leipzig.de/corpora/`: `cat_news_{2019,2020,2022}_300K`, `cat_newscrawl_2016_1M`, `cat-ad_web_2017_1M` (`tar.gz`; the only Catalan news and web archives besides older ones and Wikipedia's, CC BY-SA); `hdl.handle.net/11356/2004` (CLARIN.SI), `ParlaMint-ES-CT.tgz` (its Catalan speeches), with the Spanish AOSP list as frequency scale and the Spanish, French and English ones as `--foreign` | ParlaMint 5.0; fetched 2026-12-12 |
+| Common Voice sentences | `github.com/common-voice/common-voice`, `server/data/<lang>/` | en, it, de: commit `a28a4cbf9188dafac0cb266f90bc9938f8418564` (2026-10-08); es, fr, pt, nl, sv-SE, da, nb-NO, ro, fi: commit `4c9c6a9c9b0561e029f1d65448edaf62947e12ec` (2026-10-26, fi 2026-10-28); pl, cs, sl, hr: commit `b24381ce7136f2524a1128cb605b49111f79dbea` (2026-11-09); ru, uk, el: the same commit (2026-11-22); bg: the same commit (2026-12-12); ca: the same commit (2026-12-12) |
+| Tatoeba sentences | `downloads.tatoeba.org/exports/per_language/<lang>/` | eng, ita, deu: 2026-10-08; spa, fra, por, nld, swe, dan, nob, ron: 2026-10-26; fin: 2026-10-28; pol, ces, slv, hrv: 2026-11-09; rus, ukr, ell, bul: 2026-11-22; cat: 2026-12-12 |
 | fcitx pinyin data (Chinese input; `tools/data/build-chinese.sh`) | `download.fcitx-im.org/data/`: `dict-20260907.tar.zst`, `lm_sc.arpa-20260629.tar.zst` (pinned by SHA-256 in the script) | dict 2026-09-07, lm_sc 2026-06-29 |
 | Jolla keyboard | Sailfish OS 5.2.0.17 RPMs `jolla-keyboard` (`PreeditHandler.qml`) and `jolla-keyboard-layout-western` (uk.qml, bg.qml, el.qml too); ru.qml from Sailfish OS 5.1.0.11 | 0.10.4 |
 
@@ -62,8 +63,8 @@ goverment), not a new word. It reads, from
 
 The generated lists need the sentence corpora (Common Voice, CC0; Tatoeba,
 CC BY 2.0 FR; about 900 MB), for Polish the NKJP n-grams and the SGJP
-forms (about 700 MB with the derived counts), and for fi, sv, nb, ro, el, hr and bg the Leipzig
-and ParlaMint archives (0.6–1.5 GB a language with the counts), which are not in the repo:
+forms (about 700 MB with the derived counts), and for fi, sv, nb, ro, el, hr, bg and ca
+the Leipzig and ParlaMint archives (0.6–1.5 GB a language with the counts), which are not in the repo:
 keep them in a `corpora` folder next to the repo (`../corpora`). To
 regenerate the lists and the test lists of unknown real words
 (`tests/data/unknown-*.txt`):
@@ -76,7 +77,7 @@ git diff data/rules                            # review before committing
 
 Languages: `en` (AOSP en_US), `it`, `de`, `es`, `fr`, `pt_BR`, `pt_PT`,
 `nl`, `sv`, `da`, `nb`, `ro`, `fi`, `pl`, `cs`, `sl` (Sloleks), `hr`, `ru`,
-`uk`, `bg` (Leipzig), `el` (`data/CMakeLists.txt`). Both Portuguese
+`uk`, `bg` (Leipzig), `el`, `ca` (Leipzig and ParlaMint; `data/CMakeLists.txt`). Both Portuguese
 lists use the same corpora (`pt`). What the keyboard and the settings know
 of each language (its name, Experimental, the accented letters of the
 long-press menus, its punctuation signs, the usual layout and the system

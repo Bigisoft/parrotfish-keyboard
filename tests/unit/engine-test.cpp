@@ -290,6 +290,36 @@ void testWords()
     CHECK(got == want);
 }
 
+void testCatalan()
+{
+    // A middle dot between two l is part of the word (col·legi); elsewhere a sign.
+    std::vector<std::string> got;
+    for (const auto &x : words(u("El col·legi, COL·LEGI; Καλά· l· ·l")))
+        got.push_back(s8(x));
+    CHECK(got == (std::vector<std::string>{"El", "col·legi", "COL·LEGI", "Καλά", "l", "l"}));
+    CHECK_EQ(s8(Engine::previousWord(u("al col·legi "))), "col·legi");
+
+    // Typed without its dot, as an apostrophe left out (Normal fixes it);
+    // typed with it, a word.
+    Setup ca({"ca", "es", "en"});
+    CHECK_EQ(ca.first("collegi"), "col·legi");
+    CHECK_EQ(ca.space("col·legi"), "col·legi");
+    CHECK(ca.type("col·legi").typedIsWord);
+    EngineParams p;
+    p.strength = Strength::Normal;
+    ca.engine.setParams(p);
+    ca.engine.startText({}, {1.0, 0.01, 0.01});
+    CHECK_EQ(ca.space("collegi"), "col·legi");
+    CHECK_EQ(ca.space("pellicula"), "pel·lícula");
+    // A Spanish word keeps its typed accents in Catalan text (not està,
+    // màquina); a missing accent is still added.
+    ca.engine.startText(u("Avui he anat al mercat amb la meva mare. "), {1.0, 0.01, 0.01});
+    CHECK_EQ(ca.space("está"), "está");
+    CHECK_EQ(ca.space("máquina"), "máquina");
+    CHECK_EQ(ca.space("Él"), "Él");
+    CHECK_EQ(ca.space("tambe"), "també");
+}
+
 void testDictionary()
 {
     Dictionary it;
@@ -1319,6 +1349,7 @@ int main(int argc, char **argv)
         std::printf("no SCRIPT_DICT_DIR: Greek and Russian dictionary tests skipped\n");
     }
     testWords();
+    testCatalan();
     testDictionary();
     testBulgarian();
     testKeyModel();

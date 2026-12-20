@@ -6,7 +6,7 @@
 Usage: corpus-forms.py WORDS.tsv WORDLIST.combined.gz RULES_DIR LANG OUT
                        [--min-count N] [--short-min-count N]
                        [--other OTHER_WORDLIST.combined.gz]... [--other-freq F]
-                       [--acronym-min N]
+                       [--acronym-min N] [--no-stretched]
                        [--other-text WORDS.tsv] [--other-ratio R]
 
 For languages with many forms per word (Finnish: a noun has hundreds),
@@ -34,7 +34,9 @@ OUT's header says). A form is added when:
 9. with --other-text (the other-words.tsv of corpus-ngrams.py: the Nynorsk
    speeches of ParlaMint-NO), it is not R times (--other-ratio) more common
    there than in WORDS.tsv, relative to each text's size (Nynorsk ikkje in
-   Bokmål news).
+   Bokmål news);
+10. with --no-stretched, unless kept in capitals, it has no letter three
+   times in a row (sooo; not for languages that write some: Greek αντιιικός).
 
 A form written with a capital in most places a sentence can't start is a
 name and keeps its commonest spelling there (Britt-Marie, THL). Its frequency comes from a least-squares fit
@@ -52,6 +54,7 @@ import unicodedata
 CAPITAL_SHARE = 0.7
 # build-dict.py's BASE_EXTRA without ø, æ, œ, which these lists never folded.
 STROKE = {"ł": "l", "đ": "d"}
+STRETCHED = re.compile(r"([^\W\d_])\1\1")
 
 
 def fit(listed, counts):
@@ -130,6 +133,7 @@ def main():
     ap.add_argument("--other", action="append", default=[])
     ap.add_argument("--other-freq", type=int, default=130)
     ap.add_argument("--acronym-min", type=int, default=0)
+    ap.add_argument("--no-stretched", action="store_true")
     ap.add_argument("--other-text")
     ap.add_argument("--other-ratio", type=float, default=3.0)
     args = ap.parse_args()
@@ -181,7 +185,8 @@ def main():
             left_out += 1
             continue
         form = spelling if inner and cap > CAPITAL_SHARE * inner and spelling else w
-        if form.isupper() and len(form) > 1 and c < args.acronym_min:
+        acronym = form.isupper() and len(form) > 1
+        if (acronym and c < args.acronym_min) or (args.no_stretched and not acronym and STRETCHED.search(w)):
             left_out += 1
             continue
         added.append((form, max(1, min(254, round(base + slope * math.log(c)))), c))
@@ -197,7 +202,7 @@ def main():
                  "# form\tf\tevidence (news and parliament count)\n")
         for form, f, c in added:
             fh.write(f"{form}\t{f}\tcorpus {c}\n")
-    print(f"{args.out}: {len(added)} forms ({left_out} foreign words, plainer or old spellings or rare acronyms left out); "
+    print(f"{args.out}: {len(added)} forms ({left_out} foreign words, plainer or old spellings, rare acronyms or stretched words left out); "
           f"fit f = {base:.1f} + {slope:.2f} ln(count)", file=sys.stderr)
 
 

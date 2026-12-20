@@ -389,6 +389,17 @@ char32_t Engine::resolveTap(const std::u32string &word, char32_t lifted, char32_
 }
 
 
+// An apostrophe or hyphen before a letter, or l·l's dot, inside a word.
+static bool innerMark(const std::u32string &cur, char32_t c, char32_t next)
+{
+    auto isL = [](char32_t x) { return x == U'l' || x == U'L'; };
+    if (cur.empty())
+        return false;
+    if (c == U'\'' || c == U'-')
+        return isWordChar(next);
+    return c == internal::MiddleDot && isL(cur.back()) && isL(next);
+}
+
 std::vector<std::u32string> words(const std::u32string &text)
 {
     std::vector<std::u32string> out;
@@ -397,9 +408,7 @@ std::vector<std::u32string> words(const std::u32string &text)
         char32_t c = i < text.size() ? text[i] : U' ';
         if (c == 0x2019 || c == 0x02BC)
             c = U'\'';
-        const bool inner = (c == U'\'' || c == U'-') && !cur.empty()
-                           && i + 1 < text.size() && isWordChar(text[i + 1]);
-        if (isWordChar(c) || inner) {
+        if (isWordChar(c) || (i + 1 < text.size() && innerMark(cur, c, text[i + 1]))) {
             cur.push_back(c);
         } else if (!cur.empty()) {
             out.push_back(cur);

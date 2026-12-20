@@ -350,7 +350,7 @@ def letter_model(words, order, min_count, own=""):
     """
     train = set()
     for w, e in words.items():
-        if e["attrs"] & ATTR_MISSPELLING or not all(c.isalpha() or c in "'-" for c in w):
+        if e["attrs"] & ATTR_MISSPELLING or not all(c.isalpha() or c in "'-·" for c in w):
             continue
         train.add("".join(base_char(c, own) for c in w.lower()))
     train = sorted(train)   # the same file from the same list

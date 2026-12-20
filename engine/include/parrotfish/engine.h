@@ -411,8 +411,12 @@ private:
     bool fixValidWord(Decision &d) const;
     bool fixGentle(Decision &d) const;
     bool fixExpectedCost(Decision &d) const;
-    // Folded, without apostrophes: the same letters (cafe, café; dont, don't).
+    // Folded, without apostrophes and l·l's dot: the same letters (cafe, café;
+    // dont, don't).
     std::u32string letters(const std::u32string &word) const;
+    // `word` is `typed` with accents, apostrophes or l·l's dot added, no typed
+    // accent dropped or changed (cafe: café, dont: don't; not café: cafe).
+    bool onlyAddsMarks(const std::u32string &typed, const std::u32string &word) const;
     // `word` is `typed` with one letter changed to a neighbouring key.
     bool neighbourSwap(const std::u32string &typed, const std::u32string &word) const;
     // Two neighbouring letters swapped (from → form), accents aside.
@@ -442,7 +446,8 @@ private:
 };
 
 // Splits text into words: letters with inner apostrophes and hyphens
-// (l'anno, don't, E-Mail). Typographic apostrophes become '.
+// (l'anno, don't, E-Mail), and a middle dot between two l (col·legi).
+// Typographic apostrophes become '.
 std::vector<std::u32string> words(const std::u32string &text);
 
 // Applies the capitalisation of the taps to a word: a capital first tap

@@ -138,7 +138,7 @@ def parse_summary(text, setting=None):
 
 # The typing languages, and the texts of each (pt serves pt_BR and pt_PT).
 LANGUAGES = ["en", "it", "de", "fr", "es", "pt_BR", "pt_PT", "nl", "sv", "da", "nb", "fi", "ro", "pl", "cs", "sl", "hr",
-             "ru", "uk", "bg", "el"]
+             "ru", "uk", "bg", "el", "ca"]
 # Languages of other scripts: their layout loads only their script's languages.
 NOT_LATIN = {"ru", "uk", "bg", "el"}
 
@@ -147,7 +147,7 @@ def language_group(lang, first=False):
     """The dictionaries loaded with `lang` in the suite: a typical set of
     typing languages; in the group's order, or `lang` first. The order
     matters (the typos use the first dictionary's letters)."""
-    for group in (["en", "it", "de"], ["fr", "es", "en"], ["hr", "sl", "en"], ["ru", "uk"]):
+    for group in (["en", "it", "de"], ["fr", "es", "en"], ["hr", "sl", "en"], ["ru", "uk"], ["ca", "es", "en"]):
         if lang in group:
             group = [l for l in group if l in LANGUAGES]
             return [lang] + [l for l in group if l != lang] if first else group
@@ -226,16 +226,20 @@ def suite_cases(build_dir, cfg, tmp):
             cases.append((f"mixed-{kind}-{a}-{b}", [sentence, "-l", PHONE_LAYOUT, "-t", path] +
                           d(["en", "it", "de"]) + ["-m", a, "-r", "0"], ["correct_changed"]))
     # ... and between English and each other language, with that language's
-    # group loaded.
+    # group loaded; between Catalan and Spanish, often typed together.
+    def mixed(a, b, lang):
+        for kind in ["insert", "switch"]:
+            path = os.path.join(tmp, f"{kind}-{a}-{b}.txt")
+            with open(path, "w") as f:
+                run([sys.executable, "-I", "tools/eval/mix-sentences.py", kind, text_of("tatoeba", a),
+                     text_of("tatoeba", b), "-n", "300", "-s", "1"], stdout=f, check=True)
+            cases.append((f"mixed-{kind}-{a}-{b}", [sentence, "-l", layout_of(lang), "-t", path] +
+                          d(language_group(lang)) + ["-m", a, "-r", "0"], ["correct_changed"]))
     for lang in [l for l in LANGUAGES[3:] if l not in NOT_LATIN]:
-        for a, b in [(lang, "en"), ("en", lang)]:
-            for kind in ["insert", "switch"]:
-                path = os.path.join(tmp, f"{kind}-{a}-{b}.txt")
-                with open(path, "w") as f:
-                    run([sys.executable, "-I", "tools/eval/mix-sentences.py", kind, text_of("tatoeba", a),
-                         text_of("tatoeba", b), "-n", "300", "-s", "1"], stdout=f, check=True)
-                cases.append((f"mixed-{kind}-{a}-{b}", [sentence, "-l", layout_of(lang), "-t", path] +
-                              d(language_group(lang)) + ["-m", a, "-r", "0"], ["correct_changed"]))
+        mixed(lang, "en", lang)
+        mixed("en", lang, lang)
+    mixed("ca", "es", "ca")
+    mixed("es", "ca", "ca")
     # Real misspellings (recieve, propio) from lists of this machine
     # ([misspellings] in the settings), in running text: no other typos.
     for name, lang, path in machine_files(cfg, "misspellings"):

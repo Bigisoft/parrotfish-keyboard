@@ -20,11 +20,11 @@
 // whose symbol view is it.qml's with en.qml's `; M's second-page ~ is ×.
 // AZERTY: the apostrophe (the sticky key) takes ç's place after N, ç goes to
 // C's long press; ' on B and " on C's second page (÷ dropped). All Latin:
-// more accents, from Jolla's da/fr/pt/ro and pl/cs/sl layouts. ЙЦУКЕН: the
-// sticky key in place of the bottom row's - (ru) or ' (uk), the other
-// language's letters on long press (ы: і, і: ы; э є, ъ ї, г ґ, е ё; и ѝ), a
-// key switching between the languages (a 12th in row 2; ґ then on г's long
-// press). ЯВЕРТЪ: ѝ also on и's long press, Ь on ь's.
+// more accents, from Jolla's da/fr/pt/ro and pl/cs/sl layouts, Catalan's ·
+// on L. ЙЦУКЕН: the sticky key in place of the bottom row's - (ru) or '
+// (uk), the other language's letters on long press (ы: і, і: ы; э є, ъ ї,
+// г ґ, е ё; и ѝ), a key switching between the languages (a 12th in row 2; ґ
+// then on г's long press). ЯВЕРТЪ: ѝ also on и's long press, Ь on ь's.
 // Greek: ; types ; also shifted (: on its long press, with ' and ·).
 
 /*
@@ -141,7 +141,7 @@ var arrangements = {
             {"c": "h", "s": "H", "y": "(", "y2": "{"},
             {"c": "j", "s": "J", "y": ")", "y2": "}"},
             {"c": "k", "s": "K", "y": "~", "y2": "°"},
-            {"c": "l", "s": "L", "y": "!", "y2": "¡", "a": "lł", "A": "LŁ"},
+            {"c": "l", "s": "L", "y": "!", "y2": "¡", "a": "lł·", "A": "LŁ·"},
             {"c": "'", "s": "'", "y": "?", "y2": "¿", "sticky": true}
         ] },
         { "split": 5, "keys": [
@@ -177,7 +177,7 @@ var arrangements = {
             {"c": "h", "s": "H", "y": "(", "y2": "{"},
             {"c": "j", "s": "J", "y": ")", "y2": "}"},
             {"c": "k", "s": "K", "y": "\"", "y2": "°"},
-            {"c": "l", "s": "L", "y": "~", "y2": "·", "a": "lł", "A": "LŁ"},
+            {"c": "l", "s": "L", "y": "~", "y2": "·", "a": "lł·", "A": "LŁ·"},
             {"c": "ö", "s": "Ö", "y": "!", "y2": "¡", "fit": true, "slot": 1},
             {"c": "ä", "s": "Ä", "y": "?", "y2": "¿", "fit": true, "slot": 2}
         ] },
@@ -216,7 +216,7 @@ var arrangements = {
             {"c": "h", "s": "H", "y": "(", "y2": "{"},
             {"c": "j", "s": "J", "y": ")", "y2": "}"},
             {"c": "k", "s": "K", "y": "~", "y2": "°"},
-            {"c": "l", "s": "L", "y": "!", "y2": "¡", "a": "lł", "A": "LŁ"},
+            {"c": "l", "s": "L", "y": "!", "y2": "¡", "a": "lł·", "A": "LŁ·"},
             {"c": "m", "s": "M", "y": "?", "y2": "¿"}
         ] },
         { "split": 5, "keys": [
@@ -831,6 +831,9 @@ function accentMenus(a, A, letters, plain) {
         var keep = "", rest = ""
         for (var i = 0; i < accents.length; ++i) {
             var c = accents.charAt(i), lower = c.toLowerCase()
+            // L's · (Catalan l·l) only for a typing language that writes it
+            if (c === "·" && own === "l" && letters.indexOf(c) < 0)
+                continue
             if (lower === c.toUpperCase() || (lower >= "a" && lower <= "z") || lower === own
                     || letters.indexOf(lower) >= 0)
                 keep += c   // a sign, the plain letter or a typing language's letter
@@ -841,6 +844,6 @@ function accentMenus(a, A, letters, plain) {
     }
     var s = split(a), S = split(A)
     if (s.rest === "")
-        return {"a": a, "A": A, "more": "", "moreShifted": ""}
+        return {"a": s.keep, "A": S.keep, "more": "", "moreShifted": ""}
     return {"a": s.keep + more, "A": S.keep + more, "more": s.rest, "moreShifted": S.rest}
 }

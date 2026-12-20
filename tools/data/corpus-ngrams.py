@@ -4,14 +4,16 @@
 """Word and word-pair counts from large corpus downloads.
 
 Usage: corpus-ngrams.py OUT_DIR ARCHIVE... [--exclude TEST_FILE]...
-                        [--other-words WORDS] [--speech-lang LANG] [--comma-below]
+                        [--other-words WORDS] [--speech-lang LANG] [--segment-lang LANG]
+                        [--comma-below]
 
 Each ARCHIVE is a .tar.gz of the Leipzig Corpora Collection (its
 *-sentences.txt, `id<TAB>sentence`) or of ParlaMint (its plain-text *.txt
-files under a year folder, `id<TAB>speech`). Speeches are split into
-sentences, read as leipzig-wordlist.py reads them (NFC, no stress marks,
-one kind of apostrophe; with --comma-below, Romanian ş ţ as ș ț, the
-spelling of the AOSP list). Left out:
+files under a year folder, `id<TAB>speech`; with --segment-lang, its TEI
+speech segments in that language instead: ParlaMint-ES-CT's Catalan ones).
+Speeches are split into sentences, read as leipzig-wordlist.py reads them
+(NFC, no stress marks, one kind of apostrophe; with --comma-below,
+Romanian ş ţ as ș ț, the spelling of the AOSP list). Left out:
 - a sentence seen before, digits aside (page text repeated with a date);
 - a sentence of the test sets (--exclude);
 - a sentence with many words of --other-words (comma-separated: the
@@ -33,8 +35,7 @@ capitals there, if any: Britt-Marie, THL) and OUT_DIR/pairs.tsv
 text counts being kept). A pair doesn't cross a sentence end or a word left
 out. With --speech-lang, also OUT_DIR/other-words.tsv (`word<TAB>count`)
 of the speeches left out, counted the same way, for corpus-forms.py
---other-text. The same inputs
-give the same output, byte for byte.
+--other-text. The same inputs give the same output, byte for byte.
 
 Counting 51 million words takes about three minutes and 3 GB of memory;
 the pair counts go to disk in sorted parts (OUT_DIR/parts, removed after).
@@ -44,6 +45,7 @@ import argparse
 import collections
 import hashlib
 import heapq
+import html
 import io
 import os
 import re
@@ -52,11 +54,12 @@ import sys
 import tarfile
 import unicodedata
 
-TOKEN = re.compile(r"[^\W\d_]+(?:['\-][^\W\d_]+)*'?")
+# Catalan's punt volat joins l·l inside a word (col·legi).
+TOKEN = re.compile(r"[^\W\d_]+(?:(?:['\-]|(?<=[lL])·(?=[lL]))[^\W\d_]+)*'?")
 # Also the Greek question mark after a Greek letter (U+037E, which NFC turns into ;).
 SENTENCE_END = re.compile(r"(?:[.!?…]+|(?<=[\u0370-\u03ff\u1f00-\u1fff])[;\u037e])[\"'»”)\]]*\s+(?=\S)")
 SPEAKER = re.compile(r"\[[^\]\[:]{1,80}:\s*")
-SUBST = str.maketrans({"’": "'", "ʼ": "'", "‘": "'", "`": "'", "‐": "-", "‑": "-"})
+SUBST = str.maketrans({"’": "'", "ʼ": "'", "‘": "'", "`": "'", "‐": "-", "‑": "-", "ŀ": "l·", "Ŀ": "L·"})
 RUN_TOGETHER = re.compile(r"[a-zäöåšž]{4}[A-ZÄÖÅŠŽ][a-zäöåšž]{3}")
 CUT_SHORT = re.compile(r"-\s")
 DIGITS = re.compile(r"\d+")
@@ -65,6 +68,7 @@ PARLAMINT_TEXT = re.compile(r"/\d{4}/[^/]+\.txt$")
 PARLAMINT_ARCHIVE = re.compile(r"ParlaMint-")
 # Pair counts kept in memory before a sorted part goes to disk (about 2 GB).
 PART_PAIRS = 15_000_000
+TEI_SEGMENT = re.compile(r'<seg [^>]*xml:lang="([^"]+)"[^>]*>(.*?)</seg>', re.S)
 
 
 def other_speeches(path, lang):
@@ -92,37 +96,54 @@ def other_speeches(path, lang):
     return {s for s, name in langs.items() if name not in names}
 
 
-def texts(path, comma_below=False):
-    """(speech ID or None, text) of each line of the archive's text files,
-    NFC, without stress marks."""
+def lines(path, segment_lang=None):
+    """(speech ID or None, text line) of the archive: Leipzig sentences,
+    ParlaMint speeches (with `segment_lang`, its TEI segments in that
+    language instead)."""
     with tarfile.open(path, "r:gz") as tar:
         for member in tar:
             name = member.name
-            leipzig = name.endswith("-sentences.txt")
-            parlamint = PARLAMINT_TEXT.search(name)
-            if not member.isfile() or not (leipzig or parlamint):
+            if not member.isfile():
                 continue
-            for raw in io.TextIOWrapper(tar.extractfile(member), encoding="utf-8", errors="replace"):
-                fields = raw.rstrip("\n").split("\t")
-                s = unicodedata.normalize("NFC", fields[-1].translate(SUBST))
-                if comma_below:
-                    s = s.translate(COMMA_BELOW)
-                if not s.isascii():
-                    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-                yield fields[0] if parlamint else None, s
+            if name.endswith("-sentences.txt"):
+                for raw in io.TextIOWrapper(tar.extractfile(member), encoding="utf-8", errors="replace"):
+                    yield None, raw.rstrip("\n").split("\t")[-1]
+            elif not segment_lang and PARLAMINT_TEXT.search(name):
+                for raw in io.TextIOWrapper(tar.extractfile(member), encoding="utf-8", errors="replace"):
+                    fields = raw.rstrip("\n").split("\t")
+                    yield fields[0], fields[-1]
+            elif segment_lang and re.search(r"\.TEI/\d{4}/[^/]+\.xml$", name):
+                xml = tar.extractfile(member).read().decode("utf-8", errors="replace")
+                for seg_lang, text in TEI_SEGMENT.findall(xml):
+                    if seg_lang == segment_lang:
+                        yield None, html.unescape(text)
 
 
-def sentences(archives, excluded, other, stats, speech_lang=None, comma_below=False, other_speeches_only=False):
+def texts(path, segment_lang=None, comma_below=False):
+    """(speech ID or None, text) of each line of the archive, NFC, without
+    stress marks."""
+    for speech, line in lines(path, segment_lang):
+        s = unicodedata.normalize("NFC", line.translate(SUBST))
+        if comma_below:
+            s = s.translate(COMMA_BELOW)
+        if not s.isascii():
+            s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+        yield speech, s
+
+
+def sentences(archives, excluded, other, stats, speech_lang=None, comma_below=False, other_speeches_only=False,
+              segment_lang=None):
     """The sentences to count, each as its list of words (None where a
     word was left out); stats["other"] counts those in the other language.
     With speech_lang, the speeches in other languages are left out, or
-    are the only ones read (other_speeches_only)."""
+    are the only ones read (other_speeches_only); with segment_lang, only
+    the TEI segments in that language are read."""
     seen = set()
     for path in archives:
         skip = other_speeches(path, speech_lang) if speech_lang and PARLAMINT_ARCHIVE.match(os.path.basename(path)) \
             else frozenset()
         stats["other speeches"] += len(skip)
-        for speech, text in texts(path, comma_below):
+        for speech, text in texts(path, segment_lang, comma_below):
             if (speech in skip) != other_speeches_only:
                 continue
             for sentence in SENTENCE_END.split(SPEAKER.sub("[", text)):
@@ -227,6 +248,7 @@ def main():
     ap.add_argument("--other-words", default="")
     ap.add_argument("--speech-lang")
     ap.add_argument("--comma-below", action="store_true")
+    ap.add_argument("--segment-lang")
     args = ap.parse_args()
 
     excluded = set()
@@ -239,7 +261,8 @@ def main():
 
     stats = collections.Counter()
     parts_dir = os.path.join(args.out_dir, "parts")
-    counts = count(sentences(args.archives, excluded, other, stats, args.speech_lang, args.comma_below), parts_dir)
+    counts = count(sentences(args.archives, excluded, other, stats, args.speech_lang, args.comma_below,
+                             segment_lang=args.segment_lang), parts_dir)
     kept = write(args.out_dir, *counts)
     shutil.rmtree(parts_dir)
     if args.speech_lang:

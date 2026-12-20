@@ -69,12 +69,12 @@ What it adds to Jolla's keyboard:
 
 Languages: Czech, Dutch, English, Finnish, French, German, Italian,
 Norwegian Bokmål, Polish, Portuguese (Brazil and Portugal), Romanian,
-Slovenian, Spanish, Swedish. Experimental: Croatian, Danish. In other
+Slovenian, Spanish, Swedish. Experimental: Catalan, Croatian, Danish. In other
 scripts: Russian, Chinese (simplified, pinyin); experimental: Bulgarian,
 Ukrainian, Greek. There is too little
 public text to build or test the experimental ones as well as the others;
 feedback from native speakers is welcome. The settings are translated into
-all of them but Bulgarian.
+all of them but Bulgarian and Catalan.
 
 **Status:** 1.5. Tested on Sailfish OS 5.2 (aarch64);
 the 32-bit build (armv7hl) is untested, reports are welcome.
@@ -108,7 +108,8 @@ ones. There are five:
 `parrotfish-keyboard-languages-latin` (Czech,
 Dutch, English, Finnish, French, German, Italian, Norwegian, Polish,
 Portuguese, Romanian, Slovenian, Spanish, Swedish),
-`parrotfish-keyboard-languages-latin-experimental` (Croatian, Danish),
+`parrotfish-keyboard-languages-latin-experimental` (Catalan, Croatian,
+Danish),
 `parrotfish-keyboard-languages-cyrillic` (Bulgarian, Russian, Ukrainian),
 `parrotfish-keyboard-languages-greek` and, with the aarch64 builds,
 `parrotfish-keyboard-languages-chinese`. A language downloaded in
@@ -193,7 +194,8 @@ Jolla's keyboard are also under BSD-3-Clause (its Bulgarian layout's rows
 under BSD-2-Clause). The dictionaries are built
 from the Android Open Source Project's wordlists (Apache-2.0) and from
 sentences of Mozilla Common Voice (CC0) and Tatoeba (tatoeba.org, CC BY 2.0
-FR), with lexicons and corpus counts for Bulgarian, Finnish, Polish, Slovenian and Ukrainian.
+FR), with lexicons and corpus counts for Bulgarian, Catalan, Finnish, Polish,
+Slovenian and Ukrainian.
 Chinese input uses libime and fcitx5's utility library (LGPL-2.1-or-later)
 and fcitx's pinyin data: see [THIRD-PARTY.md](THIRD-PARTY.md).
 Copyright (c) 2026 [ccontino84](https://github.com/ccontino84).

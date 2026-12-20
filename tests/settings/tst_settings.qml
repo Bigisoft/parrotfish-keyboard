@@ -132,9 +132,10 @@ Item {
 
         // The language list (languages.json, run.sh's data).
         function test_languages() {
-            compare(Languages.all.length, 21)
+            compare(Languages.all.length, 22)
             verify(!Languages.all.filter(function(l) { return l.code === "cs" })[0].experimental)
             verify(Languages.all.filter(function(l) { return l.code === "hr" })[0].experimental)
+            verify(Languages.all.filter(function(l) { return l.code === "ca" })[0].experimental)
             compare(Languages.script("uk"), "Cyrl")
             compare(Languages.script("el"), "Grek")
             verify(!Languages.isInstalled("fr") && Languages.isInstalled("ru"))

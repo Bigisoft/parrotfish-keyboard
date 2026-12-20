@@ -37,6 +37,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 | `tests/unit/` | unit tests (ctest) |
 | `tests/qml/` | the two handlers on the PC with the plugin, Sailfish OS's modules replaced by stand-ins, and a clock the tests move on in place of `plugin/qml/clock.js` (ctest `qml` and `qml-cjk`); the layout's pure parts, `arrangements.js` and `handlerchoice.js` (ctest `qml-layout`, no plugin); needs `qmltestrunner` |
 | `tests/settings/` | every settings page on the PC with the plugin and stand-ins for Silica; any QML warning fails it (ctest `settings`, needs `qmltestrunner`, `dbus-run-session` and `dconf`) |
+| `tests/tools/` | the data tools' corpus reading (ctest `corpus-tools`) |
 | `tests/bench/` | accuracy benchmarks: typos and autocorrect in running text (`sentence-bench`), next words (`nextword-bench`), single words (`typo-bench`), mixed languages (`lang-bench`) |
 
 ## Comments
@@ -91,7 +92,7 @@ byte for byte the same either way; the RPM takes about 40 s instead of
 10 minutes. `pf rpm --from-source` builds them in the SDK, as a release build
 (no `prebuilt/`) does.
 
-The suite, for all 21 languages, at Normal as the phone's default
+The suite, for all 22 languages, at Normal as the phone's default
 (`--param strength=3` for Strong, `strength=1` for Gentle): typos in
 running text with the number row, uncertain taps and names mixed in
 (`typos-`); typos that make another real word (`realword-`, fixed only at
@@ -99,7 +100,8 @@ Strong); codes with a digit and words of another language left alone
 (`codes-`, `mixed-`); real misspellings from your own lists (`missp-`);
 next words and keystrokes saved (`nextword-`). The 1.0 baselines:
 `1.0-baseline`, `-strong`, `-gentle`. Each language is typed with a typical set of
-dictionaries loaded (en, it, de together; fr, es, en; the others with en)
+dictionaries loaded (en, it, de together; fr, es, en; ca, es, en; the
+others with en)
 on QWERTY; sv, da, nb and fi on `phone-nordic.layout` (QWERTY with å ö ä
 where their language keys put them), cs, sl and hr on QWERTZ; ru and uk
 together on `phone-jcuken.layout` (Ukrainian: `phone-jcuken-uk.layout`, its

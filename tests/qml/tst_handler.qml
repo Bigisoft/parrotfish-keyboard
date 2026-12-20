@@ -1214,6 +1214,26 @@ Item {
             compare(bar().split(" ").length > 1, true)
         }
 
+        // Catalan's punt volat: a · between two l is part of the word
+        // (col·legi); elsewhere it is a sign (Greek ano teleia).
+        function test_middleDotInWord() {
+            context("I said ")
+            type("col·l")
+            compare(handler.preedit, "col·l", "· after l goes on the word")
+            handler.reset()
+            context("I said ")
+            compare(type("x·"), "x·", "· after another letter ends it")
+            compare(handler.preedit, "")
+            context("the col·legi ")
+            backspace()
+            compare(handler.preedit, "col·legi", "back into the whole word")
+            context("Καλά· ")
+            backspace()
+            compare(handler.preedit, "", "· after a Greek word: a sign")
+            putCursor("a col·legi b", 10)
+            compare(handler.preedit, "col·legi", "taken back whole")
+        }
+
         function test_takeBackAtCursor() {
             context("I think ")
             // Right after a word in the text: taken back with its corrections.
@@ -1542,6 +1562,8 @@ Item {
                 { "tag": "words and signs", "text": "We said hello, world", "marks": ["world", "hello, world", "said hello, world"] },
                 { "tag": "spaces after", "text": "Hello world. ", "marks": ["world. ", "Hello world. ", "Hello world. "] },
                 { "tag": "apostrophe and hyphen", "text": "don't re-use", "marks": ["re-use", "don't re-use"] },
+                { "tag": "middle dot between l", "text": "el col·legi", "marks": ["col·legi", "el col·legi"] },
+                { "tag": "middle dot as a sign", "text": "Καλά·ναι", "marks": ["ναι", "Καλά·ναι"] },
                 { "tag": "signs only", "text": "...  ", "marks": ["...  ", "...  "] },
                 { "tag": "lines", "text": "one\ntwo", "marks": ["two", "one\ntwo"] },
                 { "tag": "Han", "text": "你好世界", "marks": ["界", "世界", "好世界"] },

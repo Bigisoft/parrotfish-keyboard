@@ -49,6 +49,9 @@ tatoeba-el 1650; Common Voice's ru `singleword-benchmark.txt` left out).
 bg was drawn the same way on 2026-12-12, from the same Common Voice commit
 and the Tatoeba export of 2026-11-22 (sentences-bg has 1847, tatoeba-bg
 1039; bg's Common Voice text is mostly older literature).
+ca was drawn the same way on 2026-12-12, from the same Common Voice commit
+and the Tatoeba export of that day (tatoeba-ca has 454: Tatoeba has little
+Catalan); they are also left out of the Leipzig and ParlaMint counts.
 
 Both sets are left out of every word count (`--exclude` in
 `tools/data/regenerate-lists.sh`), so the benchmarks don't test on data the

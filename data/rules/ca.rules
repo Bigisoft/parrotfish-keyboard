@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# No spelling rules: l·l's dot left out is found by the engine (as an
+# apostrophe left out).
+
+# The wordlist comes from news and parliament text, Tatoeba has little
+# Catalan: a word Common Voice has this often is added.
+one-source 10

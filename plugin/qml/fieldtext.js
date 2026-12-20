@@ -46,3 +46,9 @@ function draggable(mim) {
 function android(mim) {
     return mim.anchorPosition < 0 && mim.cursorPosition >= mim.surroundingText.length
 }
+
+// Catalan's punt volat: a · between two l is part of the word (col·legi);
+// elsewhere it is a sign (Greek ano teleia).
+function middleDotInWord(text, i) {
+    return text.charAt(i) === "·" && /[lL]/.test(text.charAt(i - 1)) && /[lL]/.test(text.charAt(i + 1))
+}

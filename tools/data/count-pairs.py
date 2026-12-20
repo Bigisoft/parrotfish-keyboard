@@ -41,7 +41,8 @@ import collections
 import gzip
 import re
 
-TOKEN = re.compile(r"[^\W\d_]+(?:['\-][^\W\d_]+)*'?")
+# Catalan's punt volat joins l·l inside a word (col·legi).
+TOKEN = re.compile(r"[^\W\d_]+(?:(?:['\-]|(?<=[lL])·(?=[lL]))[^\W\d_]+)*'?")
 # Also the Greek question mark (;, or the ; it normalises to) after a Greek letter.
 SENTENCE_END = re.compile(r"(?:[.!?…]+|(?<=[\u0370-\u03ff\u1f00-\u1fff])[;\u037e])[\"'»”)]*\s+(?=\S)")
 

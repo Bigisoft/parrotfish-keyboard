@@ -604,7 +604,8 @@ InputHandler {
             return _backspace(last, fieldReported)
         if (key.text === "")
             return false
-        return isInputCharacter(key.text) || _digitInWord(key.text) ? _letter() : _sign(key.text, last.autoSpaced)
+        return isInputCharacter(key.text) || _digitInWord(key.text) || (key.text === "·" && /[lL]$/.test(preedit))
+                ? _letter() : _sign(key.text, last.autoSpaced)
     }
 
     // What only the next key may use (an undo, the double space's period,
@@ -882,9 +883,9 @@ InputHandler {
         if (cursor >= text.length) {
             var interrupted = _interrupted
             if (interrupted === "" || text.substr(cursor - interrupted.length, interrupted.length) !== interrupted
-                    || isInputCharacter(text.charAt(cursor - interrupted.length - 1)))
+                    || _inputAt(text, cursor - interrupted.length - 1))
                 return ""
-        } else if (isInputCharacter(text.charAt(cursor))) {
+        } else if (_inputAt(text, cursor)) {
             return ""
         }
         return _wordBefore(text, cursor)
@@ -894,9 +895,9 @@ InputHandler {
     // at most 40; -1 if more (too long to be a word).
     function _wordStart(text, end) {
         var start = end
-        while (start > 0 && end - start < 40 && isInputCharacter(text.charAt(start - 1)))
+        while (start > 0 && end - start < 40 && _inputAt(text, start - 1))
             --start
-        return start > 0 && isInputCharacter(text.charAt(start - 1)) ? -1 : start
+        return start > 0 && _inputAt(text, start - 1) ? -1 : start
     }
 
     // The word ending at `end` of `text` if it holds a letter, else "".
@@ -926,7 +927,7 @@ InputHandler {
             return false
         var text = MInputMethodQuick.surroundingText
         var start = MInputMethodQuick.cursorPosition - word.length
-        return start >= 0 && text.substr(start, word.length) === word && !isInputCharacter(text.charAt(start - 1))
+        return start >= 0 && text.substr(start, word.length) === word && !_inputAt(text, start - 1)
     }
 
     // A Qt app commits the word and leaves the field (invalid text). Checked
@@ -977,14 +978,14 @@ InputHandler {
         predictionEngine.log("take back: " + word.length + " letters, field " + text.length + ", cursor " + cursor
                              + (cursor >= text.length ? ", end unknown" : ""))
         _takeBack(text, cursor - word.length, word, function() { fieldWriter.reopen(word, FieldText.android(MInputMethodQuick)) })
-        _tappedBack = { "word": word, "next": text.charAt(cursor) }
+        _tappedBack = { "word": word, "next": text.charAt(cursor), "nextInWord": _inputAt(text, cursor) }
     }
 
     // Space autocorrects a word taken back only once changed, and only where
     // its end is known (a sign after it): else it may be inside a word.
     function _autocorrects() {
         return _tappedBack === null
-                || (preedit !== _tappedBack.word && _tappedBack.next !== "" && !isInputCharacter(_tappedBack.next))
+                || (preedit !== _tappedBack.word && _tappedBack.next !== "" && !_tappedBack.nextInWord)
     }
 
     // Only once the field is quiet: a tap on a word being shown is reported
@@ -998,6 +999,11 @@ InputHandler {
 
     function isInputCharacter(character) {
         return character !== "" && (predictionEngine.isLetter(character) || "\'-".indexOf(character) >= 0)
+    }
+
+    // The character at `i` belongs to a word.
+    function _inputAt(text, i) {
+        return isInputCharacter(text.charAt(i)) || FieldText.middleDotInWord(text, i)
     }
 
     function startVoice() {

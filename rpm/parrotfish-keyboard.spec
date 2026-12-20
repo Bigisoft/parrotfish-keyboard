@@ -172,8 +172,9 @@ Links:
 %endif
 
 %package languages-latin-experimental
-Summary:    Experimental languages for Parrotfish Keyboard: Croatian, Danish
-# The Croatian dictionary uses Leipzig news corpora and ParlaMint-HR (CC BY 4.0).
+Summary:    Experimental languages for Parrotfish Keyboard: Catalan, Croatian, Danish
+# The Catalan and Croatian dictionaries use Leipzig corpora and ParlaMint-ES-CT
+# and -HR (CC BY 4.0).
 License:    Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR AND CC-BY-4.0
 BuildArch:  noarch
 Requires:   %{name}
@@ -185,8 +186,8 @@ Provides:   parrotfish-languages-latin-experimental = %{version}-%{release}
 
 %description languages-latin-experimental
 Dictionaries for the Latin-script languages Parrotfish Keyboard supports
-less well, for lack of public text to build or test them: Croatian and
-Danish. Installs Parrotfish Keyboard too.
+less well, for lack of public text to build or test them: Catalan,
+Croatian and Danish. Installs Parrotfish Keyboard too.
 
 %if 0%{?_chum}
 Title: Parrotfish Latin (exp.)
