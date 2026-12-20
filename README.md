@@ -25,6 +25,9 @@ What it adds to Jolla's keyboard:
   only on the phone. One Backspace undoes a correction, and one you keep
   undoing stops. Four strengths, from Strong (also fixes real words typed by
   mistake) to Off. Put the cursor right after a word to correct it.
+- **Swipe typing** (off by default): swipe over the letters of a word, and
+  pick another word from the bar if needed; circle a key for a double
+  letter.
 - **Emoji.** A button at the end of the suggestion bar opens an emoji
   panel, with your recent emoji first, skin tones and gender forms on long
   press, in colour. Type an emoticon such as `:-)` and the button offers

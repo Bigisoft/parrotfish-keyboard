@@ -420,15 +420,20 @@ std::vector<std::u32string> words(const std::u32string &text)
 
 std::u32string applyCase(const std::u32string &word, const std::vector<Tap> &taps)
 {
-    if (taps.empty() || word.empty())
+    if (taps.empty())
         return word;
-    std::u32string out = word;
     const bool allUpper = taps.size() >= 2 && std::all_of(taps.begin(), taps.end(),
                                                           [](const Tap &t) { return t.upper; });
-    if (allUpper) {
+    return applyCase(word, allUpper ? 2 : taps[0].upper ? 1 : 0);
+}
+
+std::u32string applyCase(const std::u32string &word, int capitals)
+{
+    std::u32string out = word;
+    if (capitals == 2) {
         for (char32_t &c : out)
             c = internal::upperInCapitals(c);
-    } else if (taps[0].upper) {
+    } else if (capitals == 1 && !out.empty()) {
         out[0] = utf8::toUpper(out[0]);
     }
     return out;

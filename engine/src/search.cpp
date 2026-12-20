@@ -151,6 +151,16 @@ static double pairFreqProb(uint8_t f)
     return std::exp((static_cast<int>(f) - 255) * format::LogStep);
 }
 
+double Engine::wordProb(size_t i, const std::u32string &key, double dictUni, bool useContext) const
+{
+    const double uni = learnedUni(learnedCache(i), key, dictUni);
+    if (!useContext)
+        return uni;
+    const ContextNext &cn = contextNext(i);
+    const auto it = cn.byKey.find(key);
+    return withContext(it == cn.byKey.end() ? 0.0 : it->second, uni);
+}
+
 double Engine::withContext(double pair, double uni) const
 {
     return m_params.pairWeight * pair + (1.0 - m_params.pairWeight) * uni;
@@ -234,13 +244,8 @@ void Engine::addContext(size_t i, const Searched &out, std::vector<Candidate> &c
     const LearnedCache &lc = learnedCache(i);
     static const ContextNext none;
     const ContextNext &cn = useContext ? contextNext(i) : none;
-    auto pairProb = [&](const std::u32string &key) {
-        const auto it = cn.byKey.find(key);
-        return it == cn.byKey.end() ? 0.0 : it->second;
-    };
     auto mixed = [&](const std::u32string &key, double dictUni) {
-        const double uni = learnedUni(lc, key, dictUni);
-        return useContext ? withContext(pairProb(key), uni) : uni;
+        return wordProb(i, key, dictUni, useContext);
     };
     auto rescore = [&](Candidate &c, const std::u32string &key) {
         const double uni = std::exp(d.logProb(c.freq));
@@ -323,6 +328,64 @@ void Engine::addContext(size_t i, const Searched &out, std::vector<Candidate> &c
                       [](const Candidate &a, const Candidate &b) { return a.cost < b.cost; });
     for (size_t k = 0; k < keep; ++k)
         cands.push_back(std::move(learnedCands[k]));
+}
+
+std::vector<std::u32string> Engine::swipe(const std::vector<SwipePoint> &path, size_t max, size_t *nodes) const
+{
+    const SwipeParams params;
+    SwipeDecoder decoder(m_keys, path, params);
+    if (nodes)
+        *nodes = 0;
+    if (m_dicts.empty() || m_keys.keys().empty() || !decoder.usable())
+        return {};
+    const std::vector<double> w = m_tracker.weights();
+    const bool useContext = m_params.pairWeight > 0;
+    // -log P(word) of language i, with the previous word and the user's use.
+    const auto wordCost = [&](size_t i, const std::u32string &word, double dictUni) {
+        return -params.lmWeight * std::log(std::max(wordProb(i, lower(word), dictUni, useContext), 1e-12));
+    };
+    std::vector<SwipeDecoder::Source> sources;
+    std::vector<size_t> dicts;   // of the sources
+    for (size_t i = 0; i < m_dicts.size(); ++i) {
+        if (w[i] <= m_params.searchMinWeight)
+            continue;
+        dicts.push_back(i);
+        sources.push_back({m_dicts[i].get(), -std::log(w[i]), [&wordCost, i](const std::u32string &word, double logProb) {
+            return wordCost(i, word, std::exp(logProb));
+        }});
+    }
+    std::vector<SwipeDecoder::Match> found = decoder.search(sources);
+    if (nodes)
+        *nodes = decoder.nodes();
+    // Words the search ranks by their frequency alone, or doesn't know: the
+    // previous word's next words and the learned ones.
+    const auto reach = [&](size_t i, const std::u32string &word, double dictUni) {
+        const float cost = decoder.match(word);
+        if (std::isfinite(cost))
+            found.push_back({word, cost, cost - std::log(w[i]) + wordCost(i, word, dictUni), i});
+    };
+    for (size_t i : dicts) {
+        if (useContext)
+            for (const std::u32string &word : contextNext(i).words) {
+                const uint32_t node = m_dicts[i]->findExact(word);
+                reach(i, word, node ? std::exp(m_dicts[i]->logProb(m_dicts[i]->node(node).freq)) : 0.0);
+            }
+        for (const LearnedCache::Reach &r : learnedCache(i).reach)
+            reach(i, r.word, 0.0);
+    }
+    std::stable_sort(found.begin(), found.end(),
+                     [](const SwipeDecoder::Match &a, const SwipeDecoder::Match &b) { return a.cost < b.cost; });
+    std::vector<std::u32string> out, keys;
+    for (const SwipeDecoder::Match &m : found) {
+        const std::u32string key = lower(m.word);
+        if (out.size() == max)
+            break;
+        if (std::find(keys.begin(), keys.end(), key) != keys.end())
+            continue;
+        keys.push_back(key);
+        out.push_back(m.word);
+    }
+    return out;
 }
 
 void Engine::searchSplits(Searched &out, bool capital) const

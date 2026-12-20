@@ -6,6 +6,7 @@
 #include "parrotfish/corrector.h"
 #include "parrotfish/languagetracker.h"
 #include "parrotfish/learned.h"
+#include "parrotfish/swipe.h"
 
 #include <memory>
 #include <unordered_map>
@@ -303,6 +304,12 @@ public:
     // (By value: decide() works on its own copy; process() moves.)
     Result decide(Searched searched, const EngineParams &params) const;
 
+    // The words a finger's path over the keys may stand for, likeliest first
+    // (at most `max`), in the text's context as the taps of a word are. In
+    // the dictionaries' capitals. `nodes`: what the search visited (tools).
+    std::vector<std::u32string> swipe(const std::vector<SwipePoint> &path, size_t max = 10,
+                                      size_t *nodes = nullptr) const;
+
     // Next-word suggestions for the text before the cursor, when no word is
     // being typed: sentence starters at the start of a sentence (capitalised
     // if `capitals`, as the keyboard's automatic capitals), otherwise the
@@ -387,6 +394,8 @@ private:
     const Learned *m_learned = nullptr;
     // P(word) with the user's use of it: (1 - μ) dictUni + μ P(user).
     static double learnedUni(const LearnedCache &lc, const std::u32string &key, double dictUni);
+    // P(word) of dictionary i: learnedUni, with the previous word if useContext.
+    double wordProb(size_t dict, const std::u32string &key, double dictUni, bool useContext) const;
     // The next words of `prev` (or of a sentence start) in one dictionary
     // with P(next | prev), blended with the user's (learnedPair*),
     // likeliest first. anyFallback: without any, the commonest words at 0.3
@@ -453,5 +462,7 @@ std::vector<std::u32string> words(const std::u32string &text);
 // Applies the capitalisation of the taps to a word: a capital first tap
 // capitalises the first letter, all-capital taps (two or more) the whole word.
 std::u32string applyCase(const std::u32string &word, const std::vector<Tap> &taps);
+// The same for `capitals`: 0 as it is, 1 a capital first letter, 2 all capitals.
+std::u32string applyCase(const std::u32string &word, int capitals);
 
 } // namespace parrotfish

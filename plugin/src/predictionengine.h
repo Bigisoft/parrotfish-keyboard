@@ -113,6 +113,15 @@ public:
     // type after `preedit`.
     Q_INVOKABLE QString resolveTap(const QString &preedit, const QString &lifted,
                                    const QString &initial) const;
+    // The likeliest word for a finger's path over the keys (x, y, x, y...,
+    // in setKeys' coordinates) in the text before the cursor, "" if none;
+    // capitals: 0 as the dictionary writes it, 1 the first letter, 2 all.
+    // While `preedit` is this word, the model holds the path's other words.
+    // `doubles`: the letters of keys looped on during the swipe (SwipeTyping.qml):
+    // words with one of them doubled come first.
+    Q_INVOKABLE QString swipe(const QJSValue &path, int capitals, const QString &doubles = QString());
+    // The last swipe's other words, best first.
+    Q_INVOKABLE QStringList swipeOthers() const { return m_swipeOthers; }
     // The autocorrection of `typed` was undone: after two (a Strong fix of a
     // valid word: one), not corrected again in that language.
     Q_INVOKABLE void rejectCorrection(const QString &typed);
@@ -235,5 +244,7 @@ private:
     // The last searches' results, for Backspace back to a prefix. Cleared
     // when the engine changes.
     QHash<QString, parrotfish::Result> m_results;
+    QString m_swipeWord;       // swipe()'s word while it is the preedit, and its others
+    QStringList m_swipeOthers;
     QString resultKey() const;
 };

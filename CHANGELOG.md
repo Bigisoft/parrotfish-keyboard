@@ -9,6 +9,10 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 ### New
 
+- **Swipe typing** (*Typing*, off by default): swipe over the letters of a
+  word; the other likely words are in the bar. Circle a key for a double
+  letter. It works in search fields and address bars too. While it is on,
+  a swipe no longer switches keyboards: long-press the spacebar instead.
 - **Bulgarian** (experimental), with the keys of Jolla's phonetic
   Bulgarian layout (ЯВЕРТЪ; Shift on ь types ѝ); ѝ is also on и's long
   press. Download it in the settings, or install

@@ -110,6 +110,9 @@ InputHandler {
     // Per letter of preedit: "" or the tap's other key and "1"/"0" (the
     // letter is where the finger lifted / touched down): preeditKeys.
     property var _tapKeys: []
+    // The word being typed if it was swiped and not changed since, or "":
+    // the next letter or swipe starts a new word.
+    property string _swiped: ""
     property string _lastTapKey: ""   // the same for the last tap
     // The last autocorrections ({ typed, corrected }, newest last).
     property var _recentCorrections: []
@@ -305,6 +308,8 @@ InputHandler {
             _setContext(FieldText.before(MInputMethodQuick), "deleted")
         }
         _lastPreedit = preedit
+        if (preedit !== _swiped)
+            _swiped = ""
         if (preedit === "")
             _tappedBack = null
         fieldWriter.noteWord(preedit)
@@ -480,9 +485,10 @@ InputHandler {
         deleteDrag.stop()
         var typed = preedit
         var picked = typed !== "" && replacement !== typed
-        if (picked)
+        var swiped = picked && typed === _swiped   // no typing slip
+        if (picked && !swiped)
             predictionEngine.acceptCorrection(typed)   // forgets earlier undos
-        if (!_checkManual(replacement, true) && picked)
+        if (!_checkManual(replacement, true) && picked && !swiped)
             predictionEngine.logSlips(typed, replacement, "picked")
         predictionEngine.countUse(typed === "" ? "next" : "picked", replacement)
         // A word taken back in the text keeps a sign after it (a space is
@@ -572,6 +578,24 @@ InputHandler {
         }
     }
 
+    // A key or a swipe starts: the last input's one-shot state ends (the
+    // state it had is returned).
+    function _inputBegins(keepsCorrection, endsAutoSpace) {
+        deleteDrag.stop()
+        var last = {"correction": _correction, "emoticonReplaced": _emoticonReplaced,
+                    "spaceTime": _spaceTime, "periodAdded": _periodAdded, "autoSpaced": _autoSpaced,
+                    "undone": _undone}
+        _clearOneShots()
+        if (keepsCorrection)
+            _correctionKept(last.correction)
+        if (endsAutoSpace)
+            _autoSpaced = ""
+        keyboard.expandedPaste = false
+        if (preedit === "" && _resetKept && _interruptedBefore())
+            _adoptInterrupted()
+        return last
+    }
+
     function _keyClick() {
         var key = pressedKey
         var fieldReported = _reported
@@ -580,22 +604,13 @@ InputHandler {
             _ownChange()
         else
             _ownChangeTime = Clock.now()
-        deleteDrag.stop()
-        var last = {"correction": _correction, "emoticonReplaced": _emoticonReplaced,
-                    "spaceTime": _spaceTime, "periodAdded": _periodAdded, "autoSpaced": _autoSpaced,
-                    "undone": _undone}
-        _clearOneShots()
+        // Only the next key (after Shift or ?123) may replace an automatic space.
+        var last = _inputBegins(!(key.key === Qt.Key_Backspace && preedit === ""),
+                                key.keyType !== KeyType.ShiftKey && key.keyType !== KeyType.SymbolKey)
         if (keyboard.layout && keyboard.layout.emojiView === true && key.text !== ""
                 && (key.keyType === KeyType.CharacterKey || key.keyType === KeyType.PopupKey)
                 && typeof keyboard.layout.emojiUsed === "function")
             keyboard.layout.emojiUsed(key.text)
-        if (!(key.key === Qt.Key_Backspace && preedit === ""))
-            _correctionKept(last.correction)
-        if (key.keyType !== KeyType.ShiftKey && key.keyType !== KeyType.SymbolKey)
-            _autoSpaced = ""   // only the next key (after Shift or ?123) may replace it
-        keyboard.expandedPaste = false
-        if (preedit === "" && _resetKept && _interruptedBefore())
-            _adoptInterrupted()
 
         if (key.key === Qt.Key_Space)
             return _space(last.spaceTime)
@@ -605,8 +620,11 @@ InputHandler {
             return _backspace(last, fieldReported)
         if (key.text === "")
             return false
-        return isInputCharacter(key.text) || _digitInWord(key.text) || (key.text === "·" && /[lL]$/.test(preedit))
-                ? _letter() : _sign(key.text, last.autoSpaced)
+        var text = key.text   // now: Shift can change with the commit
+        if (_swiped !== "" && (predictionEngine.isLetter(text) || _isDigit(text)))
+            commit(preedit + " ")
+        return isInputCharacter(text) || _digitInWord(text) || (text === "·" && /[lL]$/.test(preedit))
+                ? _letter(text) : _sign(text, last.autoSpaced)
     }
 
     // What only the next key may use (an undo, the double space's period,
@@ -769,7 +787,7 @@ InputHandler {
         return true
     }
 
-    function _letter() {
+    function _letter(text) {
         var resumed = 0
         if (preedit === "") {
             var before = _wordAtCursor()
@@ -787,7 +805,7 @@ InputHandler {
                 _afterDigit = _committedDigit || _isDigit(FieldText.before(MInputMethodQuick).slice(-1))
             }
         }
-        var tapped = _tappedText()
+        var tapped = _tappedText(text)
         var keys = _tapKeys.slice(0, preedit.length).concat([_lastTapKey])
         while (keys.length < preedit.length + tapped.length)
             keys.push("")
@@ -796,6 +814,72 @@ InputHandler {
         _setShift(ShiftState.NoShift)
         fieldWriter.show(preedit, resumed)
         return true
+    }
+
+    // Swipe typing (layouts/parrotfish/SwipeTyping.qml).
+    function canSwipe() {
+        return active && !voiceActive && predictionEngine.leadingLanguage !== ""
+    }
+
+    // For the plain handler (search fields, address bars), not active: the
+    // words for `path` after `before`, best first; none if no language.
+    function swipeWords(path, capitals, before, doubles) {
+        if (voiceActive || predictionEngine.leadingLanguage === "")
+            return []
+        _updateLayout()
+        _setContext(before, "plain swipe")
+        var word = predictionEngine.swipe(path, capitals, doubles || "")
+        if (word === "")
+            return []
+        var words = [word]
+        var others = predictionEngine.swipeOthers()   // Qt 5.6: concat() doesn't spread a QStringList
+        for (var i = 0; i < others.length; ++i)
+            words.push(others[i])
+        return words
+    }
+
+    // `path`: the finger's over the keys, x, y, x, y..., in the layout's
+    // coordinates. Its word is typed as the taps of a word would be, after
+    // a space where one is needed. `doubles`: the letters of looped keys.
+    function swipeWord(path, doubles) {
+        _ownChange()
+        _inputBegins(true, true)
+        // Now: Shift can change with the commit.
+        var capitals = keyboard.shiftState === ShiftState.LockedShift ? 2 : keyboard.isShifted ? 1 : 0
+        if (_swipeSpace() && capitals === 0 && predictionEngine.capitals)
+            capitals = 1
+        _interrupted = ""
+        _resetKept = false
+        _updateLayout()
+        _setContext(_currentTextBefore(), "swipe")
+        var word = predictionEngine.swipe(path, capitals, doubles || "")
+        if (word === "")
+            return
+        _afterDigit = false
+        _tapKeys = []
+        _swiped = word
+        preedit = word
+        _setShift(ShiftState.NoShift)
+        fieldWriter.show(preedit, 0)
+    }
+
+    // Ends the word before a swiped one, with a space where one belongs.
+    // Returns whether the space ended a sentence.
+    function _swipeSpace() {
+        if (preedit !== "") {
+            if (/['’-]$/.test(preedit))
+                commit(preedit)   // l'amico
+            else
+                _commitWord(" ")
+            return false
+        }
+        var before = _currentTextBefore()
+        var last = before.slice(-1)
+        // An opening quote: after a space or at the start.
+        if (last === "" || /[\s(\[{'’“„«¿¡\/@#-]/.test(last) || (last === "\"" && /^$|\s/.test(before.slice(-2, -1))))
+            return false
+        commit(" ")
+        return /[.!?…]/.test(last)
     }
 
     // A sign: ends the word being typed; after an auto space, takes the
@@ -1252,8 +1336,7 @@ InputHandler {
 
     // The tapped key's text; for a tap that slid from a neighbouring letter,
     // the letter that fits the word better.
-    function _tappedText() {
-        var text = pressedKey.text
+    function _tappedText(text) {
         var initial = keyboard.lastInitialKey
         _lastTapKey = ""
         // With a second finger down, lastInitialKey is already its key while

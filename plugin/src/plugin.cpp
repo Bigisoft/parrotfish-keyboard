@@ -8,6 +8,7 @@
 #include "learnedwords.h"
 #include "compositionengine.h"
 #include "predictionengine.h"
+#include "swipetrail.h"
 #include "voiceinput.h"
 #include "voicemodel.h"
 #include "chinesedata.h"
@@ -34,6 +35,7 @@ public:
         qmlRegisterType<LearnedWords>(uri, 1, 0, "LearnedWords");
         qmlRegisterType<KeyboardInfo>(uri, 1, 0, "KeyboardInfo");
         qmlRegisterType<VoiceWave>(uri, 1, 0, "VoiceWave");
+        qmlRegisterType<SwipeTrail>(uri, 1, 0, "SwipeTrail");
         qmlRegisterSingletonType<Languages>(uri, 1, 0, "Languages", [](QQmlEngine *, QJSEngine *) -> QObject * {
             // The engine's own, so that a rescan reaches both.
             QQmlEngine::setObjectOwnership(&Languages::instance(), QQmlEngine::CppOwnership);

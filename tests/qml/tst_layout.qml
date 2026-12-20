@@ -11,6 +11,7 @@ import "parrotfish"
 import "parrotfish/arrangements.js" as Arr
 import "parrotfish/handlerchoice.js" as HandlerChoice
 import "parrotfish/spacecursor.js" as Slide
+import "parrotfish/swipeloop.js" as SwipeLoop
 
 TestCase {
     name: "Layout"
@@ -209,6 +210,85 @@ TestCase {
 
     function test_latinOnly(data) {
         compare(HandlerChoice.latinOnly(data.hints), data.want)
+    }
+
+    // Swipe paths for SwipeLoop.find(): keys 36 wide; `line` adds points
+    // from the path's end to x, y; `circle` a full turn of radius r.
+    function line(path, x, y) {
+        var x0 = path.length ? path[path.length - 2] : x, y0 = path.length ? path[path.length - 1] : y
+        var steps = Math.max(1, Math.round(Math.sqrt(Math.pow(x - x0, 2) + Math.pow(y - y0, 2)) / 5))
+        for (var i = path.length ? 1 : 0; i <= steps; ++i)
+            path.push(x0 + (x - x0) * i / steps, y0 + (y - y0) * i / steps)
+        return path
+    }
+    function circle(path, r, turns) {
+        var x0 = path[path.length - 2], y0 = path[path.length - 1]
+        var n = Math.round(24 * turns)
+        for (var i = 1; i <= n; ++i) {
+            var a = Math.PI / 2 + 2 * Math.PI * i / 24
+            path.push(x0 + r * Math.cos(a), y0 - r + r * Math.sin(a))
+        }
+        return path
+    }
+    function loopIn(path) {
+        // As SwipeTyping.qml: checked at every point.
+        for (var n = 2; n <= path.length / 2; ++n) {
+            var loop = SwipeLoop.find(path.slice(0, 2 * n), 0, 36)
+            if (loop)
+                return loop
+        }
+        return null
+    }
+
+    function test_swipeLoop() {
+        verify(loopIn(line(line([], 0, 50), 300, 50)) === null, "a straight swipe")
+        var p = circle(line(line([], 0, 50), 100, 50), 11, 1)
+        var start = line(line([], 0, 50), 100, 50).length / 2 - 1
+        var loop = loopIn(p)
+        verify(loop !== null, "a loop")
+        verify(Math.abs(loop.from - start) <= 2, "from the loop's start " + start + ", not " + loop.from)
+        verify(loopIn(circle(line(line([], 0, 50), 100, 50), 11, 0.7)) === null, "most of a turn")
+        verify(loopIn(circle(line(line([], 0, 50), 100, 50), 40, 1)) === null, "a turn larger than a key")
+        verify(loopIn(line(line(line([], 0, 50), 100, 50), 0, 50)) === null, "there and back (pop)")
+        verify(loopIn(line(line(line(line([], 0, 50), 50, 100), 100, 50), 150, 100)) === null, "corners (zigzag)")
+        verify(loopIn(line(line(line(line([], 0, 50), 100, 50), 100, 100), 0, 100)) === null, "a U")
+        p = circle(line(line([], 0, 50), 100, 50), 11, 1)
+        line(p, 200, 0)
+        verify(SwipeLoop.find(p, 0, 36) === null, "found when it ends, not later")
+        // A quick loop with few points (25 a second): it crosses its path on the way out.
+        p = [0, 50, 60, 50, 100, 50, 110, 38, 98, 28, 88, 40, 104, 56, 140, 70]
+        loop = loopIn(p)
+        verify(loop !== null, "a coarse loop")
+        compare([loop.from, loop.to], [2, 6], "from after the crossed point, found at the crossing")
+        // p-o-p-u as the emulator sends it (25 a second): two turns back, no area.
+        verify(loopIn([342, 601, 322, 601, 318, 601, 337, 601, 322, 601, 302, 601, 282, 601, 262, 601,
+                       242, 601, 248, 611, 265, 622]) === null, "there and back twice (popular)")
+        // k-i-n: up and down again with a kink at i.
+        verify(loopIn([262, 648, 270, 634, 270, 614, 267, 617, 264, 637, 260, 658, 256, 678]) === null,
+               "up and down (working)")
+    }
+
+    // Swipe typing in the plain handler's fields. Content types: 0 free
+    // text, 1 number, 2 phone, 3 e-mail, 4 URL.
+    function test_swipeAllowed_data() {
+        return [
+            {"tag": "search field", "type": 0, "hints": 0x40, "password": false, "want": true},
+            {"tag": "no hints", "type": 0, "hints": -1, "password": false, "want": true},
+            {"tag": "address bar", "type": 4, "hints": 0x400000 | 0x40 | 0x4, "password": false, "want": true},
+            {"tag": "user name", "type": 0, "hints": 0x44, "password": false, "want": true},
+            {"tag": "password", "type": 0, "hints": 0x40, "password": true, "want": false},
+            {"tag": "hidden", "type": 0, "hints": 0x1, "password": false, "want": false},
+            {"tag": "sensitive data", "type": 0, "hints": 0x2, "password": false, "want": false},
+            {"tag": "e-mail hint", "type": 0, "hints": 0x200000, "password": false, "want": false},
+            {"tag": "digits only", "type": 0, "hints": 0x10000, "password": false, "want": false},
+            {"tag": "e-mail", "type": 3, "hints": -1, "password": false, "want": false},
+            {"tag": "number", "type": 1, "hints": -1, "password": false, "want": false},
+            {"tag": "phone", "type": 2, "hints": -1, "password": false, "want": false}
+        ]
+    }
+
+    function test_swipeAllowed(data) {
+        compare(HandlerChoice.swipeAllowed(data.type, data.hints, data.password), data.want)
     }
 
     // Characters as the editor's cursor steps through them, never more.

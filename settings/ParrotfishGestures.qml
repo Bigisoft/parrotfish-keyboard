@@ -10,6 +10,8 @@ import Nemo.Configuration 1.0
 Page {
     id: page
 
+    SettingFlag { id: swipeTyping; name: "swipe-typing" }
+
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
@@ -48,12 +50,15 @@ Page {
                 description: qsTr("Hold past an end of the spacebar: the cursor goes on at the slide's speed")
             }
 
-            // dconf swipe: "normal" or "off" (anything else: on).
+            // dconf swipe: "normal" or "off" (anything else: on). Off while
+            // swipe typing (the Typing page) is on, whatever the key says.
             TextSwitch {
                 automaticCheck: false
+                enabled: !swipeTyping.on
                 text: qsTr("Swipe to switch keyboards")
-                description: qsTr("Long-press the spacebar to switch too")
-                checked: swipeConfig.value !== "off"
+                description: swipeTyping.on ? qsTr("Off while swipe typing is on (Typing page)")
+                                            : qsTr("Long-press the spacebar to switch too")
+                checked: swipeConfig.value !== "off" && !swipeTyping.on
                 onClicked: swipeConfig.value = swipeConfig.value === "off" ? "normal" : "off"
 
                 ConfigurationValue {

@@ -31,6 +31,7 @@ Column {
     SettingFlag { id: backspaceDrag; name: "backspace-drag"; byDefault: true }
     SettingFlag { id: spaceCursor; name: "space-cursor" }
     SettingFlag { id: spaceCursorRepeat; name: "space-cursor-repeat" }
+    SettingFlag { id: swipeTyping; name: "swipe-typing" }
 
     ConfigurationValue {
         id: swipeConfig
@@ -121,7 +122,8 @@ Column {
     // (disabled there).
     ValueButton {
         readonly property int on: [backspaceDrag.on, spaceCursor.on, spaceCursorRepeat.on && spaceCursor.on,
-                                   swipeConfig.value !== "off"].filter(function(on) { return on }).length
+                                   swipeConfig.value !== "off" && !swipeTyping.on]
+                .filter(function(on) { return on }).length
         label: qsTr("Gestures")
         value: on > 0 ? qsTr("%n on", "gestures", on) : qsTr("Off", "gestures")
         onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishGestures.qml"))

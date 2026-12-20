@@ -225,15 +225,15 @@ KeyboardLayout {
         key: "/apps/parrotfish-keyboard/automatic-capitals"   // true (the default), false
         defaultValue: true
     }
-    // Swiping off: a drag threshold longer than the keyboard while a
-    // Parrotfish layout is shown, whichever handler the field gets. Jolla
-    // keeps neighbouring layouts loaded: all write the same value.
+    // Swiping off (also with swipe typing on): a drag threshold longer than
+    // the keyboard while a Parrotfish layout is shown, whichever handler the
+    // field gets. Jolla keeps neighbouring layouts loaded: all write the same value.
     readonly property real _dragThreshold: {
         if (typeof keyboard === "undefined")
             return 0
         var ours = keyboard.layout && keyboard.layout.arrangementKey !== undefined
-        return ours && swipeConfig.value === "off" ? Math.max(keyboard.width, keyboard.height)
-                                                   : _jollaDragThreshold
+        return ours && (swipeConfig.value === "off" || swipeTyping) ? Math.max(keyboard.width, keyboard.height)
+                                                                    : _jollaDragThreshold
     }
     readonly property real _jollaDragThreshold: Theme.startDragDistance * 2   // jolla-keyboard.qml's
     on_DragThresholdChanged: _applyDragThreshold()
@@ -385,9 +385,13 @@ KeyboardLayout {
     readonly property Item plainHandler: ParrotfishPlainHandler {}
     // Not a child either.
     readonly property Item _fieldKind: FieldKind { field: MInputMethodQuick }
+    // The layout's own handler, served or not (the plain one swipes with it).
+    readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
+    // Swipe typing in the plain handler's fields (handlerchoice.js).
+    readonly property bool swipeAllowed: _fieldKind.swipeAllowed
     // The rule: handlerchoice.js.
     handler: {
-        var own = model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
+        var own = ownHandler
         return HandlerChoice.choose({"own": own, "plain": plainHandler,
                                      "paste": keyboard.pasteInputHandler,
                                      "ownWithoutPrediction": !!(own && own.composesWithoutPrediction),
@@ -636,6 +640,19 @@ KeyboardLayout {
             if (handler && typeof handler.startVoice === "function")
                 handler.startVoice()
         }
+    }
+
+    // Swipe typing: nothing of it exists while it is off. No height, as above.
+    Loader {
+        z: 9
+        active: parrotfishLayout.swipeTyping && parrotfishLayout.layoutInUse && parrotfishLayout._rowsShown
+        sourceComponent: SwipeTyping { layout: parrotfishLayout }
+    }
+    readonly property bool swipeTyping: swipeTypingConfig.value === true || swipeTypingConfig.value === "true"
+    ConfigurationValue {
+        id: swipeTypingConfig
+        key: "/apps/parrotfish-keyboard/swipe-typing"   // false (the default), true
+        defaultValue: false
     }
 
     Connections {

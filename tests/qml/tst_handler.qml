@@ -72,6 +72,7 @@ Item {
         property bool portraitMode: true
         property bool expandedPaste: false
         property bool autocaps: false
+        readonly property bool isShifted: shiftState === ShiftState.LatchedShift || shiftState === ShiftState.LockedShift
 
         ParrotfishHandler { id: handler }
         ParrotfishPlainHandler { id: plainHandler }
@@ -176,6 +177,110 @@ Item {
             MInputMethodQuick.cursorPosition = text.length
             handler.active = false
             handler.active = true
+        }
+
+        // A swipe through the keys' centres, with points between them.
+        function swipePath(word) {
+            var path = []
+            for (var i = 0; i < word.length; ++i) {
+                var k = keyFor(word[i]), x = k.x + k.width / 2, y = k.y + k.height / 2
+                var n = path.length
+                for (var j = 1; n > 0 && j < 8; ++j)
+                    path.push(path[n - 2] + (x - path[n - 2]) * j / 8, path[n - 1] + (y - path[n - 1]) * j / 8)
+                path.push(x, y)
+            }
+            return path
+        }
+
+        function swipe(word) {
+            handler.swipeWord(swipePath(word))
+        }
+
+        function test_swipe() {
+            context("")
+            MInputMethodQuick.committedText = ""
+            swipe("hello")
+            compare(handler.preedit, "hello", "the word is being typed")
+            verify(bar().length > 0, "other words in the bar")
+            verify(bar().split(" ").indexOf("hello") < 0, "not the word itself: " + bar())
+            compare(handler.engine.autocorrection, "", "never autocorrected")
+            swipe("world")
+            compare(MInputMethodQuick.committedText, "hello ", "the next swipe commits it with a space")
+            compare(handler.preedit, "world")
+            type("i")
+            compare(MInputMethodQuick.committedText, "world ", "a letter too")
+            compare(handler.preedit, "i")
+            type("s")
+            compare(handler.preedit, "is", "and the letters go on as usual")
+            swipe("good")
+            compare(MInputMethodQuick.committedText, "is ", "typed letters end the same way")
+            tap(keyFor(" "))
+            compare(MInputMethodQuick.committedText, "is good ", "Space: one space")
+            swipe("morning")
+            type(".")
+            compare(MInputMethodQuick.committedText, "morning.", "a sign follows without a space")
+        }
+
+        function test_swipeSpaces() {
+            context("I said")
+            handler.preedit = ""
+            MInputMethodQuick.committedText = ""
+            swipe("hello")
+            compare(MInputMethodQuick.committedText, " ", "a space after a word")
+            handler.reset()
+            context("I said (")
+            MInputMethodQuick.committedText = ""
+            swipe("hello")
+            compare(MInputMethodQuick.committedText, "", "none after a bracket")
+            handler.reset()
+            context("I know.")
+            MInputMethodQuick.committedText = ""
+            swipe("hello")
+            compare(MInputMethodQuick.committedText, " ")
+            compare(handler.preedit, "Hello", "a new sentence: a capital")
+            handler.reset()
+        }
+
+        // For the plain handler (search fields): the word, then its others.
+        function test_swipeWords() {
+            var words = handler.swipeWords(swipePath("hello"), 0, "I said ", "")
+            compare(words[0], "hello")
+            verify(words.length > 1, "others too")
+            for (var i = 0; i < words.length; ++i)
+                compare(typeof words[i], "string", "one word each")
+        }
+
+        function test_swipeShift() {
+            context("I said ")
+            keyboard.shiftState = ShiftState.LatchedShift
+            swipe("hello")
+            compare(handler.preedit, "Hello")
+            compare(keyboard.shiftState, ShiftState.NoShift, "Shift for one word")
+            keyboard.shiftState = ShiftState.LockedShift
+            swipe("world")
+            compare(handler.preedit, "WORLD")
+            compare(keyboard.shiftState, ShiftState.LockedShift)
+            keyboard.shiftState = ShiftState.NoShift
+        }
+
+        function test_swipeBackspaceAndPick() {
+            context("I said ")
+            swipe("hello")
+            backspace()
+            compare(handler.preedit, "hell", "Backspace takes one letter")
+            type("o")
+            compare(handler.preedit, "hello", "and the word goes on letter by letter")
+            handler.reset()
+            context("I said ")
+            swipe("hello")
+            MInputMethodQuick.committedText = ""
+            var other = bar().split(" ")[0]
+            var picked = slips("picked").length
+            handler.applyPrediction(other, 0)
+            compare(MInputMethodQuick.committedText, other + " ")
+            compare(slips("picked").length, picked, "not logged as a typing slip")
+            swipe("world")
+            compare(MInputMethodQuick.committedText, other + " ", "the pick's space is enough")
         }
 
         function test_numberRowSlips() {

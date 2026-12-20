@@ -747,6 +747,53 @@ void testUncertainTaps()
     CHECK(s.engine.process(shownTouched).autocorrect < 0);   // left is a word: stays
 }
 
+// The word for a swipe through the keys of `letters`, each passed a little
+// off its centre.
+std::string swiped(Setup &s, const std::string &text, const std::string &letters)
+{
+    s.engine.startText(u(text));
+    const KeyModel keys = layout("en");
+    std::vector<SwipePoint> path;
+    for (char32_t c : u(letters)) {
+        const Key &k = keys.keys()[static_cast<size_t>(keys.indexOf(c))];
+        const float off = (path.size() % 2 ? 0.15f : -0.15f) * k.width;
+        path.push_back({k.x + off, k.y - off});
+    }
+    const std::vector<std::u32string> words = s.engine.swipe(path);
+    return words.empty() ? std::string() : s8(words[0]);
+}
+
+void testSwipe()
+{
+    Setup en({"en"}), it({"it"}, "en");
+    CHECK_EQ(swiped(en, "I said ", "keyboard"), "keyboard");
+    CHECK_EQ(swiped(en, "I said ", "helo"), "hello");        // doubles: one key
+    // A loop on a key: words with its letter doubled first, the rest in order.
+    using W = std::vector<std::u32string>;
+    CHECK(preferDoubles(W{U"of", U"off", U"or"}, U"f", 5) == (W{U"off", U"of", U"or"}));
+    CHECK(preferDoubles(W{U"of", U"or"}, U"f", 5) == (W{U"of", U"or"}));
+    CHECK(preferDoubles(W{U"menevä", U"menevää"}, U"ä", 5) == (W{U"menevää", U"menevä"}));
+    CHECK(preferDoubles(W{U"menevä", U"menevää"}, U"a", 5) == (W{U"menevää", U"menevä"}));   // base letter
+    CHECK(preferDoubles(W{U"kolkan", U"kolkkaan", U"kolkkan"}, U"ka", 5) == (W{U"kolkkaan", U"kolkkan", U"kolkan"}));
+    CHECK(preferDoubles(W{U"Soon", U"son"}, U"o", 1) == (W{U"Soon"}));
+    CHECK(preferDoubles(W{U"son", U"soon"}, U"o", 1) == (W{U"soon"}));
+    CHECK_EQ(swiped(en, "I ", "dont"), "don't");
+    CHECK_EQ(swiped(it, "Non so ", "perche"), "perché");
+    Setup ca({"ca"});
+    CHECK_EQ(swiped(ca, "Vaig al ", "colegi"), "col·legi");   // the dot has no key
+    CHECK(applyCase(u("καλά"), 2) == u("ΚΑΛΑ") && applyCase(u("καλά"), 1) == u("Καλά"));
+    CHECK(en.engine.swipe({}).empty());
+    CHECK(en.engine.swipe({{1, 1}}).empty());
+    Learned l;
+    en.engine.setLearned(&l);
+    CHECK(swiped(en, "I met ", "zorbel") != "zorbel");
+    for (int k = 0; k < 5; ++k) {
+        l.add("en", u("zorbel"), false, u("met"), true);
+        l.endText();
+    }
+    CHECK_EQ(swiped(en, "I met ", "zorbel"), "zorbel");
+}
+
 } // namespace
 
 void testOldSpellings()
@@ -1379,6 +1426,7 @@ int main(int argc, char **argv)
     testOldSpellings();
     testLearnedRules();
     testLearnedEngine();
+    testSwipe();
     if (failures)
         std::printf("%d check(s) failed\n", failures);
     else

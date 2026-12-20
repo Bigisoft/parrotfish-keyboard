@@ -18,6 +18,7 @@ Item {
 
     readonly property bool password: _hidden || _hiddenSeen
     readonly property bool latinOnly: HandlerChoice.latinOnly(_hints)
+    readonly property bool swipeAllowed: field !== null && HandlerChoice.swipeAllowed(field.contentType, _hints, password)
 
     // Qt's input method hints; -1: none sent.
     readonly property int _hints: {

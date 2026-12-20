@@ -28,3 +28,12 @@ function latinOnly(hints) {
     return (hints & (0x2 | 0x200000 | 0x400000 | 0x800000)) !== 0
             || ((hints & 0x40) !== 0 && (hints & 0x4) !== 0)
 }
+
+// Whether swipe typing belongs in a field the plain handler serves (search
+// fields, address bars): free text or URL, not hidden, sensitive, e-mail or
+// digits. `contentType`: Maliit's (0 free text, 4 URL); `hints` as above.
+function swipeAllowed(contentType, hints, password) {
+    if (password || (contentType !== 0 && contentType !== 4))
+        return false
+    return hints < 0 || (hints & (0x1 | 0x2 | 0x10000 | 0x20000 | 0x100000 | 0x200000)) === 0
+}

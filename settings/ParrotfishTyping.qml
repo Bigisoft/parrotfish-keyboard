@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ccontino84
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
-// Typing: languages, autocorrect, learning, typing aids.
+// Typing: languages, autocorrect, learning, typing aids, swipe typing.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Nemo.Configuration 1.0
@@ -101,6 +101,12 @@ Page {
                 // The number of typing aids on.
                 value: page.aidsOn > 0 ? qsTr("%n on", "typing aids", page.aidsOn) : qsTr("Off", "typing aids")
                 onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishTypingAids.qml"))
+            }
+
+            SettingSwitch {
+                key: "swipe-typing"
+                text: qsTr("Swipe over the letters to type")
+                description: qsTr("Needs a typing language; swiping then no longer switches keyboards")
             }
 
             SettingSlider {

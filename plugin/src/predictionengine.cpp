@@ -5,6 +5,7 @@
 #include "learnedkey.h"
 #include "languages.h"
 
+#include "parrotfish/swipe.h"
 #include "parrotfish/utf8.h"
 
 #include <QDate>
@@ -255,6 +256,8 @@ void PredictionEngine::setPreedit(const QString &preedit)
     if (preedit == m_preedit)
         return;
     m_preedit = preedit;
+    if (preedit != m_swipeWord)
+        m_swipeWord.clear();
     emit preeditChanged();
     // Not now: the search (up to 15 ms on a phone) mustn't hold back the
     // letter the handler sends next. flush() for the result earlier.
@@ -510,6 +513,33 @@ QString PredictionEngine::resolveTap(const QString &preedit, const QString &lift
     if (m_debug && c != l[0])
         qInfo("parrotfish: uncertain tap took the touch-down key");
     return c == l[0] ? lifted : initial;
+}
+
+QString PredictionEngine::swipe(const QJSValue &path, int capitals, const QString &doubles)
+{
+    flush();
+    QElapsedTimer timer;
+    timer.start();
+    std::vector<parrotfish::SwipePoint> points;
+    const int n = path.property(QStringLiteral("length")).toInt();
+    for (int i = 0; i + 1 < n; i += 2)
+        points.push_back({static_cast<float>(path.property(static_cast<quint32>(i)).toNumber()),
+                          static_cast<float>(path.property(static_cast<quint32>(i + 1)).toNumber())});
+    const double read = timer.nsecsElapsed() / 1e6;
+    size_t nodes = 0;
+    QStringList words;
+    std::vector<std::u32string> found = m_engine.swipe(points, doubles.isEmpty() ? MaxSuggestions + 1 : 40, &nodes);
+    if (!doubles.isEmpty())
+        found = parrotfish::preferDoubles(found, toU32(doubles.toLower()), MaxSuggestions + 1);
+    for (const std::u32string &word : found)
+        words.append(fromU32(parrotfish::applyCase(word, capitals)));
+    if (m_debug)
+        qInfo("parrotfish: swipe, %d points, %.1f ms (read in %.1f), %d nodes, %d words, %d loops, lead %s %.2f",
+              static_cast<int>(points.size()), timer.nsecsElapsed() / 1e6, read, static_cast<int>(nodes),
+              words.size(), doubles.size(), qPrintable(leadingLanguage()), confidence());
+    m_swipeWord = words.value(0);
+    m_swipeOthers = words.mid(1);
+    return m_swipeWord;
 }
 
 // The language `typed` was corrected in (for a word picked from the bar,
@@ -771,6 +801,8 @@ void PredictionEngine::update()
         if (m_debug)
             qInfo("parrotfish: next word, %.1f ms, %d suggestions, lead %s %.2f",
                   timer.nsecsElapsed() / 1e6, items.size(), qPrintable(leadingLanguage()), confidence());
+    } else if (m_preedit == m_swipeWord) {
+        items = m_swipeOthers;
     } else {
         QElapsedTimer timer;
         timer.start();

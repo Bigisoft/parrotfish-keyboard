@@ -26,6 +26,7 @@ add_library(parrotfishkeyboard MODULE
     src/plugin.cpp
     src/predictionengine.cpp
     src/storewriter.cpp
+    src/swipetrail.cpp
     src/voiceinput.cpp
     src/voicemodel.cpp
     src/chinesedata.cpp
