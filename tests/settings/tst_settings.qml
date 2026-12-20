@@ -6,6 +6,7 @@ import Nemo.Configuration 1.0
 import MeeGo.Connman 0.2
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
+import "arrangements.js" as Arr
 
 // Every page loads and shows what dconf holds. run.sh's data: fr, uk, bg and
 // el not installed (to download), a downloaded de that is not this
@@ -108,7 +109,7 @@ Item {
             compare(byLabel(s, "Layout").value, "Number row, sticky key")
             Dconf.values = {"/apps/parrotfish-keyboard/key-fill": "shaded",
                             "/apps/parrotfish-keyboard/key-border": "line",
-                            "/apps/parrotfish-keyboard/languages": "en it"}
+                            "/apps/parrotfish-keyboard/languages": "en it ru"}
             compare(byLabel(s, "Appearance").value, "Shaded, line")
             compare(byLabel(s, "Typing").value, "English, Italiano, Русский")
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
@@ -140,16 +141,25 @@ Item {
             compare(Languages.script("el"), "Grek")
             verify(!Languages.isInstalled("fr") && Languages.isInstalled("ru"))
             compare(Languages.names(["it", "en"]), "English, Italiano")
-            compare(Languages.toggled(["en", "it"], "de"), "de en it")
-            compare(Languages.toggled(["en", "it"], "it"), "en")
+            compare(Languages.switched("en it", "de", true), "de en it")
+            compare(Languages.switched("en it", "it", false), "en")
+            compare(Languages.switched("en it ru", "ru", false), "en it -Cyrl", "the last one: the script off")
+            compare(Languages.switched("en -Cyrl", "ru", true), "en ru", "on again")
+            compare(Languages.switched("-Latn -Cyrl", "ru", true), "ru -Latn", "other scripts' marks kept")
+            compare(Languages.switched("", "it", true), "en it", "from the default")
+            compare(Languages.switched("en", "ru", false), "en -Cyrl", "off: no default comes back")
+            verify(Languages.isOff("en -Cyrl", "Cyrl") && !Languages.isOff("en -Cyrl", "Latn"))
+            compare(Languages.typing("en -Cyrl", "Cyrl").join(" "), "", "off: none")
+            compare(Languages.selected("-Latn").join(" "), "", "off: not the default")
             compare(Languages.selected("it bogus en").join(" "), "en it")
             compare(Languages.typing("fr it").join(" "), "it", "fr not installed")
-            compare(Languages.typingAll("en").join(" "), "en ru")
-            compare(Languages.typingAll("en", ["en.qml", "parrotfish_azerty.qml"]).join(" "), "en", "no Cyrillic layout")
-            compare(Languages.typingAll("en", ["en.qml"]).join(" "), "en ru", "no Parrotfish layout: all")
+            compare(Languages.typingAll("en").join(" "), "en", "Cyrillic: none on unless the system's")
+            compare(Languages.typingAll("en ru").join(" "), "en ru")
+            compare(Languages.typingAll("en ru", ["en.qml", "parrotfish_azerty.qml"]).join(" "), "en", "no Cyrillic layout")
+            compare(Languages.typingAll("en ru", ["en.qml"]).join(" "), "en ru", "no Parrotfish layout: all")
             compare(Languages.scriptsOn(["parrotfish_greek.qml", "parrotfish.qml", "parrotfish_qwertz.qml"]), ["Grek", "Latn"])
             compare(Languages.scriptsOn(["parrotfish_pinyin.qml", "en.qml"]), ["Hans"], "pinyin alone: no Latin layout on")
-            compare(Languages.scriptsOn(["parrotfish.qml", "parrotfish_yavert.qml"]), ["Latn", "Cyrl"])
+            compare(Languages.scriptsOn(["parrotfish.qml", "parrotfish_jcuken.qml"]), ["Latn", "Cyrl"])
             compare(Languages.menuLetters(["de", "it"]), "äöüßàèéìòù")
             compare(Languages.punctuation(["es"]).period, "¡!.?¿")
             compare(Languages.punctuation(["en"]).comma, ":,;—")
@@ -164,7 +174,7 @@ Item {
 
         function test_typing() {
             var p = load("ParrotfishTyping.qml")
-            compare(byLabel(p, "Typing languages").value, "English, Русский")
+            compare(byLabel(p, "Typing languages").value, "English", "Cyrillic: none on unless the system's")
             compare(byLabel(p, "Autocorrect").currentIndex, 1)   // Normal, the default
             compare(byLabel(p, "Autocorrect").description, "Fixes words not in the dictionaries")
             var preview = find(p, function(i) { return i.__inputMethodExtensions !== undefined })
@@ -319,36 +329,56 @@ Item {
             var p = load("ParrotfishLanguages.qml")
             // The Keyboards key unread: every alphabet with a language installed.
             compare(headers(p), ["Updates", "Latin", "Cyrillic", "Download"])
-            compare(p.typed.join(" "), "en ru")
-            verify(row(p, "en") && row(p, "en").on, "en"); verify(row(p, "ru") && row(p, "ru").on, "ru"); verify(row(p, "it") && !row(p, "it").on, "it")
+            compare(p.typed.join(" "), "en", "Cyrillic: none on unless the system's")
+            verify(row(p, "en") && row(p, "en").on, "en"); verify(row(p, "ru") && !row(p, "ru").on, "ru"); verify(row(p, "it") && !row(p, "it").on, "it")
+            verify(byLabel(p, "Tap a language to turn it on.") !== null, "Cyrillic, none on")
             verify(row(p, "fr", true) !== null && row(p, "uk", true) !== null && row(p, "el", true) !== null)
             verify(row(p, "fr") === null, "no switch for a language not installed")
             // Download: by alphabet.
             var groups = findAll(p, function(i) { return i.script !== undefined && i.count !== undefined })
             compare(groups.map(function(g) { return g.script }), ["Latn", "Cyrl", "Grek"])
 
-            // Switches: one stays on in each alphabet.
+            // Switches: only the tapped one's alphabet is written; the last
+            // one off turns the alphabet off.
+            row(p, "ru").clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/languages"], "ru", "Latin keeps its default")
+            verify(byLabel(p, "Tap a language to turn it on.") === null)
             row(p, "it").clicked(null)
             compare(Dconf.values["/apps/parrotfish-keyboard/languages"], "en it ru")
             row(p, "en").clicked(null)
             compare(Dconf.values["/apps/parrotfish-keyboard/languages"], "it ru")
             row(p, "it").clicked(null)
-            compare(Dconf.values["/apps/parrotfish-keyboard/languages"], "it ru", "the last Latin one")
-            compare(p.keptOn, "it")
+            compare(Dconf.values["/apps/parrotfish-keyboard/languages"], "ru -Latn", "the last Latin one: off")
+            compare(p.typed.join(" "), "ru")
             row(p, "ru").clicked(null)
-            compare(Dconf.values["/apps/parrotfish-keyboard/languages"], "it ru", "the last Cyrillic one")
-            compare(p.keptOn, "ru")
+            compare(Dconf.values["/apps/parrotfish-keyboard/languages"], "-Latn -Cyrl")
+            verify(byLabel(p, "Tap a language to turn it on.") === null, "off: no line")
+            compare(p.typed.join(" "), "", "nothing comes back")
+            row(p, "en").clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/languages"], "en -Cyrl", "on again")
+            Dconf.values = {}
+
+            // Cyrillic's Keys: the switch key, or one language's rows.
+            var keys = byLabel(p, "Keys")
+            verify(keys !== null, "Cyrillic only")
+            compare(keys.texts, ["Automatic", "Русский", "Українська", "Български"])
+            compare(keys.currentIndex, 0)
+            compare(keys.description, "A key on the keyboard switches between them", "none on")
+            Dconf.values = {"/apps/parrotfish-keyboard/languages": "en ru"}
+            compare(keys.description, "Русский keys", "one on (the only Cyrillic one installed here)")
+            Dconf.values = {"/apps/parrotfish-keyboard/fixed-keys-jcuken": "bg"}
+            compare(keys.currentIndex, 3)
+            compare(keys.description, "", "a fixed choice: no line")
+            Dconf.values = {}
 
             // Keyboards: the Greek layout on, the Cyrillic one off.
             Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "parrotfish_greek.qml"]}
             compare(headers(p), ["Updates", "Latin", "Cyrillic", "Greek", "Download"])
-            verify(byLabel(p, "Turn on Auto (ЙЦУКЕН) in Keyboards to type these.") !== null)
+            verify(byLabel(p, "Turn on Auto (Кириллица) in Keyboards to type these.") !== null)
             verify(byLabel(p, "No languages yet: download one below.") !== null, "Greek")
-            p.keptOn = ""
             verify(!row(p, "ru").on, "Cyrillic off: its languages too")
             row(p, "ru").clicked(null)
-            compare(p.keptOn, "", "Cyrillic off: nothing happens")
-            compare(Dconf.values["/apps/parrotfish-keyboard/languages"], undefined)
+            compare(Dconf.values["/apps/parrotfish-keyboard/languages"], undefined, "Cyrillic off: nothing happens")
             // A choice of an alphabet that is off is kept.
             var v = Object.assign({}, Dconf.values)
             v["/apps/parrotfish-keyboard/languages"] = "en ru"
@@ -389,6 +419,15 @@ Item {
             var p = load("ParrotfishLearned.qml", {"learned": Qt.createQmlObject(
                 "import Parrotfish.Keyboard 1.0; LearnedWords {}", root)})
             verify(byLabel(p, "Learned words") !== null)
+            p.destroy()
+        }
+
+        // The page's Keys choice has the layout's rows (arrangements.js).
+        function test_keySets() {
+            var p = load("ParrotfishLanguages.qml")
+            for (var script in p.keySets)
+                compare(p.keySets[script].codes, Arr.keySets(p.keySets[script].layout), script)
+            compare(p.languageName("uk"), "Українська")
             p.destroy()
         }
 

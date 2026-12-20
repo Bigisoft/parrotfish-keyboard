@@ -36,10 +36,6 @@ class Languages : public QObject
     // Beyond this many languages, the settings warn (each costs up to ~6 ms
     // a keystroke on a phone, and close languages compete).
     Q_PROPERTY(int comfortable READ comfortable CONSTANT)
-    // Jolla's enabled_layouts, set by the layouts and the settings: a
-    // non-Latin language is a default only while its usual layout is on
-    // (none known, or none of them on: all are).
-    Q_PROPERTY(QVariant enabledLayouts READ enabledLayouts WRITE setEnabledLayouts NOTIFY changed)
 
 public:
     explicit Languages(QObject *parent = nullptr);
@@ -55,8 +51,6 @@ public:
     QString systemLanguage() const;
     bool updatesAvailable() const;
     int comfortable() const { return 4; }
-    QVariant enabledLayouts() const { return m_enabledLayouts; }
-    void setEnabledLayouts(const QVariant &layouts);
 
     // Reads the dictionaries' files again. A package's dictionary without a
     // record (packages before 1.4) is never reported as old.
@@ -65,9 +59,16 @@ public:
     // are this release's, a download before a package's.
     QStringList dictionaryFiles(const QString &code) const;
     Q_INVOKABLE bool isInstalled(const QString &code) const;
-    // The installed languages a layout of `script` types with for the dconf
-    // value: as PredictionEngine, the default ones when none is installed.
+    // A language of `script` is installed.
+    bool anyInstalled(const QString &script) const;
+    // The dconf value (/apps/parrotfish-keyboard/languages): the chosen
+    // codes, and "-SCRIPT" for a script turned off (a plain keyboard); a
+    // script with neither has its default languages.
+    // The installed languages a layout of `script` types with: the chosen
+    // ones, else the default ones; none if the script is off.
     Q_INVOKABLE QStringList typing(const QString &value, const QString &script = QStringLiteral("Latn")) const;
+    // The script was turned off in the value.
+    Q_INVOKABLE bool isOff(const QString &value, const QString &script) const;
     // The installed languages of every script's layouts (typing() of each),
     // only the scripts of `layouts` (Jolla's enabled_layouts) if given.
     Q_INVOKABLE QStringList typingAll(const QString &value, const QVariant &layouts = QVariant()) const;
@@ -77,23 +78,27 @@ public:
     Q_INVOKABLE QStringList installedOf(const QStringList &codes) const;
 
     // The typing languages of the dconf value in `script` (known codes, in
-    // the order of `all`), or the script's default.
+    // the order of `all`), or the script's default; none if it is off.
     Q_INVOKABLE QStringList selected(const QString &value, const QString &script = QStringLiteral("Latn")) const;
     // The typing languages of every script, as the settings show them.
     Q_INVOKABLE QStringList selectedAll(const QString &value) const;
     // The default in `script`. Latin: the system language's
     // (QLocale::system()) if it is written in it and installed, else the
     // fallback's, else the first installed; with none installed, the
-    // system language's, else the fallback. Other scripts: every installed
-    // language of the script whose usual layout is on (all if none is),
-    // the system language's first (the layout's switch key picks among them).
+    // system language's, else the fallback. Other scripts: the system
+    // language's if it is written in it and installed, else the script's
+    // only language if installed (Greek), else none.
     QStringList defaultLanguages(const QString &script = QStringLiteral("Latn")) const;
     // The script of a language ("Latn" if unknown).
     Q_INVOKABLE QString script(const QString &code) const;
     // Their names, separated by `separator`.
     Q_INVOKABLE QString names(const QStringList &codes, const QString &separator = QStringLiteral(", ")) const;
-    // `codes` with `code` switched on or off, as the dconf value.
-    Q_INVOKABLE QString toggled(const QStringList &codes, const QString &code) const;
+    // The value with `code` on or off: its script's typing languages
+    // (typing()) with it or without it, "-SCRIPT" if none is left.
+    Q_INVOKABLE QString switched(const QString &value, const QString &code, bool on) const;
+    // The value without `code` (its dictionary deleted): its script back to
+    // the default if it was the only one chosen.
+    QString without(const QString &value, const QString &code) const;
     // The accented letters of the languages' long-press menus, each once.
     Q_INVOKABLE QString menuLetters(const QStringList &codes) const;
     // The letters of the language's language keys (extra-keys), or "".
@@ -110,7 +115,7 @@ signals:
 
 private:
     struct Language {
-        QString code, name, script, menuLetters, extraKeys, commaExtra, periodBefore, periodAfter, layout;
+        QString code, name, script, menuLetters, extraKeys, commaExtra, periodBefore, periodAfter;
         bool experimental = false, fallback = false;
         QStringList systemLanguages;
         // languages.json's "download": the compressed file's size, and the
@@ -125,7 +130,6 @@ private:
     QVariantList m_all;
     QString m_dataDir;
     QString m_locale;
-    QStringList m_enabledLayouts;
     int m_revision = 0;
 
     const Language *find(const QString &code) const;

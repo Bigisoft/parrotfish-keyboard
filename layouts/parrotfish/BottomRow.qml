@@ -11,7 +11,7 @@
 // Jolla's ru.qml, bg.qml and uk.qml, with more signs on long press;
 // full-width ， and 。 on the pinyin layout; the slide on the spacebar that
 // moves the cursor.
-import QtQuick 2.0
+import QtQuick 2.6
 import Sailfish.Silica 1.0
 import com.meego.maliitquick 1.0
 import com.jolla.keyboard 1.0
@@ -48,6 +48,83 @@ KeyboardRow {
     readonly property var _numpadMore: parent && parent.arrangementKey !== undefined
                                        ? Arrangements.numpadMore[parent.arrangementKey] || {} : {}
     readonly property bool _voice: !!parent && parent.voiceEnabled === true
+    // The spacebar label's room clear of the mic: centred on the key, or
+    // beside the mic (_spaceBesideMic: between the space cursor's left
+    // arrow and the mic).
+    property bool _spaceBesideMic: false
+    property Item _spaceLabel: null
+    property real _spaceLabelX: 0   // Jolla's
+    readonly property bool _besideMic: _voice && _spaceBesideMic
+    readonly property real _besideX: Math.max(_spaceLabelX, spaceCursor.arrowRoom + Theme.paddingSmall)
+    readonly property real _spaceTextWidth: !_spaceLabel ? 0
+                                            : _voice ? space.width - 2 * (Theme.paddingLarge + mic.width + Theme.paddingSmall)
+                                            : space.width - 2 * _spaceLabelX
+    readonly property real _spaceTextWidthBeside: _spaceLabel && _voice ? mic.x - Theme.paddingSmall - _besideX
+                                                                        : _spaceTextWidth
+    // Other scripts: the spacebar's label, the layout's rowsLabel or a
+    // shorter form of it (rowsShortLabels, shortest last).
+    readonly property var _spaceForms: {
+        var layout = parent
+        if (!layout || typeof layout.rowsLabel !== "string" || layout.rowsLabel === "")
+            return []
+        var forms = [layout.rowsLabel], shorter = layout.rowsShortLabels || []
+        for (var i = 0; i < shorter.length; i++)
+            forms.push(shorter[i])
+        return forms
+    }
+    on_SpaceFormsChanged: _fitSpaceLabel()
+    on_SpaceTextWidthChanged: _fitSpaceLabel()
+    on_SpaceTextWidthBesideChanged: _fitSpaceLabel()
+    Connections {
+        target: bottomRow._spaceLabel
+        onHeightChanged: bottomRow._fitSpaceLabel()
+    }
+    TextMetrics { id: spaceMetrics }
+
+    // The form shown largest (the first on a tie); the shortest if none is
+    // readable. Centred unless only the room beside the mic shows it that large.
+    function _fitSpaceLabel() {
+        var forms = _spaceForms
+        if (!_spaceLabel || forms.length === 0)
+            return
+        var beside = _spaceTextWidthBeside
+        var best = 0, size = _spaceTextSize(forms[0], beside)
+        for (var i = 1; i < forms.length - 1; i++) {
+            var s = _spaceTextSize(forms[i], beside)
+            if (Math.floor(s) > Math.floor(size)) {
+                best = i
+                size = s
+            }
+        }
+        if (size >= 0 && size < Theme.fontSizeExtraSmall && forms.length > 1) {
+            best = forms.length - 1
+            size = _spaceTextSize(forms[best], beside)
+        }
+        _spaceBesideMic = Math.floor(_spaceTextSize(forms[best], _spaceTextWidth)) < Math.floor(size)
+        if (size > 0 && _spaceLabel.font.pixelSize !== Math.floor(size))
+            _spaceLabel.font.pixelSize = Math.floor(size)
+        if (space.languageLabel !== forms[best])
+            space.languageLabel = forms[best]
+    }
+
+    // The pixel size at which text ("<br>" between lines) fits `room` in the
+    // spacebar's label, at most Jolla's; -1 if it can't be measured.
+    function _spaceTextSize(text, room) {
+        var label = _spaceLabel
+        if (room <= 0 || label.height <= 0)
+            return -1
+        var lines = text.split("<br>")
+        var size = Theme.fontSizeSmall   // Jolla's
+        spaceMetrics.font.family = label.font.family
+        spaceMetrics.font.pixelSize = size
+        var widest = 0
+        for (var i = 0; i < lines.length; i++) {
+            spaceMetrics.text = lines[i]
+            widest = Math.max(widest, spaceMetrics.advanceWidth)
+        }
+        return Math.min(size, size * room / Math.max(1, widest),
+                        size * label.height / (lines.length * spaceMetrics.height))
+    }
 
     // Outside split landscape. Set when the layout sizes the rows: bindings
     // may not have followed the setting or the layout's width yet.
@@ -131,9 +208,32 @@ KeyboardRow {
     SpacebarKey {
         id: space
         // Jolla's label is the layout's language code; the Latin handler
-        // sets the language, the Chinese one doesn't.
-        Component.onCompleted: if (bottomRow._chinese) languageLabel = "拼音"
+        // sets the language, the Chinese one doesn't, other scripts' rows
+        // are set here (_fitSpaceLabel).
+        Component.onCompleted: {
+            if (bottomRow._chinese)
+                languageLabel = "拼音"
+            // Jolla's language label (centred, shrunk to its width).
+            for (var i = 0; i < children.length; ++i) {
+                var label = children[i]
+                if (label.fontSizeMode === Text.Fit) {
+                    bottomRow._spaceLabelX = label.x
+                    label.x = Qt.binding(function() {
+                        return bottomRow._besideMic ? bottomRow._besideX : bottomRow._spaceLabelX
+                    })
+                    label.width = Qt.binding(function() {
+                        return bottomRow._besideMic ? mic.x - Theme.paddingSmall - bottomRow._besideX
+                                                    : space.width - 2 * bottomRow._spaceLabelX
+                    })
+                    label.textFormat = Text.StyledText   // "<br>", the handler's "<i>"
+                    bottomRow._spaceLabel = label
+                    bottomRow._fitSpaceLabel()
+                    break
+                }
+            }
+        }
         Icon {
+            id: mic
             visible: bottomRow._voice
             anchors { right: parent.right; rightMargin: Theme.paddingLarge; verticalCenter: parent.verticalCenter }
             width: Math.round(parent.height * 0.42)
@@ -143,7 +243,7 @@ KeyboardRow {
             source: "image://theme/icon-m-mic"
             opacity: 0.6
         }
-        SpaceCursor { layout: bottomRow.parent }
+        SpaceCursor { id: spaceCursor; layout: bottomRow.parent }
     }
     // The numpad's bottom keys.
     LetterKey {

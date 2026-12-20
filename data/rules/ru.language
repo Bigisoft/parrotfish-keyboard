@@ -2,6 +2,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 name Русский
 script Cyrl
-layout parrotfish_jcuken.qml
 menu-letters ёыэъ
 comma-extra —

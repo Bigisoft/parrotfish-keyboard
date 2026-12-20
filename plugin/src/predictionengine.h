@@ -40,9 +40,10 @@ class PredictionEngine : public QAbstractListModel
                NOTIFY rememberedLanguageChanged)
     // The language the text seems to be in (en, it, de), and how sure.
     Q_PROPERTY(QString leadingLanguage READ leadingLanguage NOTIFY leadingLanguageChanged)
-    // "none": no dictionary installed; "unusable": a typing language's
-    // dictionaries were all refused (downloaded before a format change);
-    // else "".
+    // "none": no dictionary installed; "off": none of the script's installed
+    // languages is chosen (and the script isn't turned off: then ""),
+    // "unusable": a typing language's dictionaries were all refused
+    // (downloaded before a format change); else "".
     Q_PROPERTY(QString dictionaryProblem READ dictionaryProblem NOTIFY dictionaryProblemChanged)
     Q_PROPERTY(double confidence READ confidence NOTIFY leadingLanguageChanged)
     // Autocorrect strength: "off", "gentle", "normal" or "strong".

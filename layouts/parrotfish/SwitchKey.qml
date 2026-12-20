@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ccontino84
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
-// The key that shows the next typing language's keys (ЙЦУКЕН: Russian,
-// Ukrainian), a language icon with the look of a function key; the spacebar
+// The key that shows the next typing language's keys (Cyrillic: Russian,
+// Ukrainian, Bulgarian), a language icon with the look of a function key; the spacebar
 // shows the language. Types nothing; symView makes Jolla's KeyboardRow size
 // it as a letter.
 import QtQuick 2.0

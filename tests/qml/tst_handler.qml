@@ -1015,29 +1015,15 @@ Item {
             compare(Languages.selected("en ru el", "Cyrl").join(" "), "ru")
             compare(Languages.selected("en ru el").join(" "), "en")
             compare(Languages.selectedAll("en ru el").join(" "), "en el ru")   // by name: English, Ελληνικά, Русский
-            // Other scripts, none chosen: every installed one, the system language's first.
+            // Other scripts, none chosen: the system language's, else the
+            // script's only one, else none (the others by hand).
             Languages.setSystemLocale("uk_UA")
-            compare(Languages.selected("", "Cyrl").join(" "), "uk bg ru", "the system language first")
+            compare(Languages.selected("", "Cyrl").join(" "), "uk", "the system language")
             compare(Languages.selected("", "Latn").join(" "), "en", "else the fallback")
             compare(Languages.selected("", "Grek").join(" "), "el", "the only Greek one")
+            compare(Languages.selected("bg ru", "Cyrl").join(" "), "bg ru", "a choice stays")
             Languages.setSystemLocale("en_GB")
-            compare(Languages.selected("", "Cyrl").join(" "), "bg ru uk", "no layouts known: all")
-            // ... whose usual layout is on (bg: ЯВЕРТЪ), else all.
-            try {
-                Languages.enabledLayouts = ["parrotfish.qml", "parrotfish_jcuken.qml"]
-                compare(Languages.selected("", "Cyrl").join(" "), "ru uk")
-                Languages.setSystemLocale("uk_UA")
-                compare(Languages.selected("", "Cyrl").join(" "), "uk ru", "the system language first")
-                Languages.setSystemLocale("en_GB")
-                Languages.enabledLayouts = ["parrotfish_yavert.qml"]
-                compare(Languages.selected("", "Cyrl").join(" "), "bg")
-                Languages.enabledLayouts = ["parrotfish.qml"]
-                compare(Languages.selected("", "Cyrl").join(" "), "bg ru uk", "none on: all")
-                compare(Languages.selected("bg ru", "Cyrl").join(" "), "bg ru", "a choice stays")
-            } finally {
-                Languages.enabledLayouts = []
-                Languages.setSystemLocale("en_GB")
-            }
+            compare(Languages.selected("", "Cyrl").join(" "), "", "none")
 
             var e = Qt.createQmlObject('import Parrotfish.Keyboard 1.0; PredictionEngine { languages: "en ru el" }', root)
             e.setContext("Я думаю, что ")
@@ -1055,12 +1041,27 @@ Item {
             e.destroy()
 
             // The switch key's language is the only one loaded: no automatic switching.
-            var c = Qt.createQmlObject('import Parrotfish.Keyboard 1.0; PredictionEngine { languages: ""; script: "Cyrl"; language: "uk" }', root)
+            var c = Qt.createQmlObject('import Parrotfish.Keyboard 1.0; PredictionEngine { languages: "ru uk"; script: "Cyrl"; language: "uk" }', root)
             c.setContext("Я думаю, что ")
             compare(c.leadingLanguage, "uk", "Russian text, Ukrainian keys")
             c.language = "ru"
             compare(c.leadingLanguage, "ru", "switched")
             c.destroy()
+
+            // None chosen: a hint; turned off: a plain keyboard, no hint.
+            Languages.setSystemLocale("en_GB")
+            var none = Qt.createQmlObject('import Parrotfish.Keyboard 1.0; PredictionEngine { languages: ""; script: "Cyrl" }', root)
+            compare(none.dictionaryProblem, "off")
+            none.destroy()
+            var off = Qt.createQmlObject('import Parrotfish.Keyboard 1.0; PredictionEngine { languages: "-Latn" }', root)
+            compare(off.dictionaryProblem, "")
+            compare(off.leadingLanguage, "")
+            off.setContext("Hello ")
+            off.preedit = "teh"
+            off.flush()
+            compare(off.autocorrection, "", "no corrections")
+            off.preedit = ""
+            off.destroy()
         }
 
         // Types `before`, closes the keyboard (the word is committed as it

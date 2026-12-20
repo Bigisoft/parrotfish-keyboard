@@ -167,7 +167,7 @@ Page {
             // the other scripts' layouts, which keep Jolla's keys.
             ComboBox {
                 readonly property bool on: stickyConfig.value !== false && stickyConfig.value !== "false"
-                readonly property bool otherScript: /parrotfish_(jcuken|yavert|greek)/.test(String(activeLayoutConfig.value))
+                readonly property bool otherScript: /parrotfish_(jcuken|greek)/.test(String(activeLayoutConfig.value))
 
                 width: parent.width
                 enabled: !otherScript

@@ -86,12 +86,11 @@ void LanguageDownloads::cancel(const QString &code)
 void LanguageDownloads::remove(const QString &code)
 {
     cancel(code);
-    const QStringList typed = typedLanguages();
     const QString base = Languages::downloadDir() + QLatin1Char('/') + code + QStringLiteral(".pfd");
     QFile::remove(base + QStringLiteral(".sha256"));   // first: not counted from now on
     for (const char *suffix : {"", ".part", ".gz", ".gz.part"})
         QFile::remove(base + QLatin1String(suffix));
-    changedFiles(code, true, typed);
+    changedFiles(code, true);
 }
 
 void LanguageDownloads::next()
@@ -109,31 +108,22 @@ void LanguageDownloads::done(bool ok)
     const QString code = m_current;
     m_current.clear();
     if (ok)
-        changedFiles(code, Languages::instance().isInstalled(code), typedLanguages());
+        changedFiles(code, Languages::instance().isInstalled(code));
     else
         m_failed.insert(code, m_job.error());
     next();
 }
 
-QStringList LanguageDownloads::typedLanguages() const
-{
-    const Languages &languages = Languages::instance();
-    QStringList out;
-    for (const QString &code : languages.selectedAll(readString(LanguagesKey)))
-        if (languages.isInstalled(code))
-            out << code;
-    return out;
-}
-
-void LanguageDownloads::changedFiles(const QString &code, bool wasInstalled, const QStringList &typed)
+void LanguageDownloads::changedFiles(const QString &code, bool wasInstalled)
 {
     Languages &languages = Languages::instance();
     languages.refresh();
     const bool installed = languages.isInstalled(code);
-    if (installed && !wasInstalled && !typed.contains(code))
-        writeDconfString(LanguagesKey, languages.toggled(typed, code));   // a new language: on
-    else if (!installed && wasInstalled && typed.contains(code))
-        writeDconfString(LanguagesKey, languages.toggled(typed, code));   // gone: off
+    const QString value = readString(LanguagesKey);
+    if (installed && !wasInstalled)
+        writeDconfString(LanguagesKey, languages.switched(value, code, true));   // a new language: on
+    else if (!installed && wasInstalled)
+        writeDconfString(LanguagesKey, languages.without(value, code));
     tellKeyboardDictionariesChanged();
     emit changed();
 }

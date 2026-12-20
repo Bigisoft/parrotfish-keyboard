@@ -33,7 +33,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 | `data/aosp/` | AOSP wordlists (Apache-2.0), unchanged |
 | `data/rules/` | per-language rules and reviewed generated lists (below) |
 | `tests/data/` | held-out test sentences per language (`README.md` there) |
-| `data/layouts/` | the keys of Parrotfish's four arrangements as on the phone, for the PC tests and benchmarks (`pitch`: keys taller than wide; QWERTY logged on a phone, the others by the same geometry); the phone gets `phone-qwerty.layout`, for the moment before the handler passes the real keys |
+| `data/layouts/` | the keys of Parrotfish's arrangements as on the phone, for the PC tests and benchmarks (`pitch`: keys taller than wide; QWERTY logged on a phone, the others by the same geometry); the phone gets `phone-qwerty.layout`, for the moment before the handler passes the real keys |
 | `tests/unit/` | unit tests (ctest) |
 | `tests/qml/` | the two handlers on the PC with the plugin, Sailfish OS's modules replaced by stand-ins, and a clock the tests move on in place of `plugin/qml/clock.js` (ctest `qml` and `qml-cjk`); the layout's pure parts, `arrangements.js` and `handlerchoice.js` (ctest `qml-layout`, no plugin); needs `qmltestrunner` |
 | `tests/settings/` | every settings page on the PC with the plugin and stand-ins for Silica; any QML warning fails it (ctest `settings`, needs `qmltestrunner`, `dbus-run-session` and `dconf`) |

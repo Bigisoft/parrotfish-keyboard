@@ -164,6 +164,44 @@ int main()
     check(l.dictionaryFiles(QStringLiteral("en")) == QStringList{data + QStringLiteral("/en.pfd")},
           "deleted download", l.dictionaryFiles(QStringLiteral("en")).join(QLatin1Char(' ')));
 
+    // Other scripts: a package brings every language of its script; the
+    // default is the system language's, else the script's only one, else none.
+    {
+        const QString cyrlData = tmp.path() + QStringLiteral("/cyrl");
+        const QString cyrlHome = tmp.path() + QStringLiteral("/cyrl-home");
+        QDir().mkpath(cyrlData);
+        qputenv("PARROTFISH_DATA_DIR", cyrlData.toLocal8Bit());
+        qputenv("HOME", cyrlHome.toLocal8Bit());
+        write(cyrlData + QStringLiteral("/languages.json"),
+              "{\"en\": {\"name\": \"English\", \"fallback\": true},"
+              " \"bg\": {\"name\": \"Bulgarian\", \"script\": \"Cyrl\"},"
+              " \"ru\": {\"name\": \"Russian\", \"script\": \"Cyrl\"},"
+              " \"uk\": {\"name\": \"Ukrainian\", \"script\": \"Cyrl\"},"
+              " \"el\": {\"name\": \"Greek\", \"script\": \"Grek\"}}");
+        for (const char *code : {"bg", "ru", "uk"})
+            dictionary(cyrlData, code, code);
+        Languages c;
+        const auto cyrillic = [&c] { return c.defaultLanguages(QStringLiteral("Cyrl")).join(QLatin1Char(' ')); };
+        c.setSystemLocale(QStringLiteral("ru_RU"));
+        check(cyrillic() == QLatin1String("ru"), "package: the system language only", cyrillic());
+        c.setSystemLocale(QStringLiteral("en_GB"));
+        check(cyrillic().isEmpty(), "system language not Cyrillic: none", cyrillic());
+        dictionary(Languages::downloadDir(), "uk", "uk");
+        c.refresh();
+        check(cyrillic().isEmpty(), "a download isn't a default (LanguageDownloads turns it on)", cyrillic());
+        c.setSystemLocale(QStringLiteral("bg_BG"));
+        check(cyrillic() == QLatin1String("bg"), "the system language", cyrillic());
+        const auto greek = [&c] { return c.defaultLanguages(QStringLiteral("Grek")).join(QLatin1Char(' ')); };
+        check(greek().isEmpty(), "Greek not installed: none", greek());
+        dictionary(cyrlData, "el", "el");
+        c.refresh();
+        check(greek() == QLatin1String("el"), "the script's only language", greek());
+        check(c.without(QStringLiteral("uk ru -Latn"), QStringLiteral("uk")) == QLatin1String("ru -Latn"), "without");
+        check(c.without(QStringLiteral("uk"), QStringLiteral("uk")).isEmpty(), "without: back to the default");
+        qputenv("PARROTFISH_DATA_DIR", data.toLocal8Bit());
+        qputenv("HOME", home.toLocal8Bit());
+    }
+
     // The pinyin data: this release's (the pins' tag) first, the download
     // before the package's; a package of unknown version counts as this
     // release's.

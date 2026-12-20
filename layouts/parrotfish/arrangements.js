@@ -24,7 +24,8 @@
 // on L. ЙЦУКЕН: the sticky key in place of the bottom row's - (ru) or '
 // (uk), the other language's letters on long press (ы: і, і: ы; э є, ъ ї,
 // г ґ, е ё; и ѝ), a key switching between the languages (a 12th in row 2; ґ
-// then on г's long press). ЯВЕРТЪ: ѝ also on и's long press, Ь on ь's.
+// then on г's long press); ЯВЕРТЪ as its Bulgarian rows, ѝ also on и's
+// long press, Ь on ь's.
 // Greek: ; types ; also shifted (: on its long press, with ' and ·).
 
 /*
@@ -231,11 +232,12 @@ var arrangements = {
     ] },
     // Other scripts: Jolla's rows as they are, with the bottom row's extra
     // key (`bottomKey`; not a sticky key: ' is part of Ukrainian words).
-    // `languages`: the rows of the typing
-    // language's own layout (uk.qml); `switchLabels`: the languages the
-    // switch key cycles through, with a name for each (other()).
+    // `languages`: the rows (and name) of the typing
+    // language's own layout (uk.qml, bg.qml); `switchKeys`: the languages the
+    // switch key cycles through, in order, with its label for each (other()).
     "jcuken": { "name": "ЙЦУКЕН", "script": "Cyrl", "bottomKey": "-", "narrowEnds": true, "symbolCaption": "АБВ",
-                "switchLabels": {"ru": "РУС", "uk": "УКР", "bg": "БЪЛ"}, "rows": [
+                "switchKeys": [{"language": "ru", "label": "РУС"}, {"language": "uk", "label": "УКР"},
+                               {"language": "bg", "label": "БЪЛ"}], "rows": [
         { "split": 6, "keys": [
             {"c": "й", "s": "Й", "y": "1", "y2": "€"},
             {"c": "ц", "s": "Ц", "y": "2", "y2": "£"},
@@ -314,10 +316,9 @@ var arrangements = {
             {"c": "б", "s": "Б", "y": "^", "y2": "®"},
             {"c": "ю", "s": "Ю", "y": "|", "y2": "§"}
         ] }
-    ] } } },
-    // Bulgarian phonetic: Shift on ь types ѝ (bg.qml).
-    "yavert": { "name": "ЯВЕРТЪ", "script": "Cyrl", "bottomKey": "-", "narrowEnds": true, "symbolCaption": "АБВ",
-                "rows": [
+    ] },
+    // Bulgarian phonetic (bg.qml): Shift on ь types ѝ.
+    "bg": { "name": "ЯВЕРТЪ", "rows": [
         { "split": 5, "keys": [
             {"c": "я", "s": "Я", "y": "1", "y2": "€"},
             {"c": "в", "s": "В", "y": "2", "y2": "£"},
@@ -354,7 +355,7 @@ var arrangements = {
             {"c": "м", "s": "М", "y": ":", "y2": "√"},
             {"c": "ю", "s": "Ю", "y": "≈", "y2": "±"}
         ] }
-    ] },
+    ] } } },
     // d, D: the letter after Jolla's tonos dead key (`dead`).
     "greek": { "name": "Ελληνικά", "script": "Grek", "symbolCaption": "ΑΒΓ", "rows": [
         { "split": 5, "keys": [
@@ -667,14 +668,48 @@ function scriptOf(name) {
     return a && a.script ? a.script : "Latn"
 }
 
+// The switch key's label for `language` in arrangement `a`, or "".
+function switchLabel(a, language) {
+    for (var i = 0; a && a.switchKeys && i < a.switchKeys.length; ++i)
+        if (a.switchKeys[i].language === language)
+            return a.switchKeys[i].label
+    return ""
+}
+
 // The languages of `codes` the arrangement called `name` has a switch key
 // label for (ЙЦУКЕН: ru, uk, bg), in the order of `codes`.
 function switchable(name, codes) {
     var a = arrangements[name], out = []
-    for (var i = 0; a && a.switchLabels && i < codes.length; ++i)
-        if (a.switchLabels[codes[i]])
+    for (var i = 0; i < codes.length; ++i)
+        if (switchLabel(a, codes[i]) !== "")
             out.push(codes[i])
     return out
+}
+
+// The languages the arrangement called `name` has a switch key label for (ЙЦУКЕН: ru, uk, bg).
+function keySets(name) {
+    var a = arrangements[name], out = []
+    for (var i = 0; a && a.switchKeys && i < a.switchKeys.length; ++i)
+        out.push(a.switchKeys[i].language)
+    return out
+}
+
+// The rows another script's layout shows: {"language": whose rows, or "";
+// "switchTo": the switch key's next language, or "" for no key}.
+// `fixed`: the settings' choice (no key); else the key's last tap
+// (`chosen`), the last text's language (`remembered`), the first typing
+// language. With no typing language the key goes through all the rows.
+function keysShown(name, codes, fixed, chosen, remembered) {
+    var all = keySets(name)
+    if (all.indexOf(fixed) >= 0)
+        return {"language": fixed, "switchTo": ""}
+    var cycle = codes.length > 0 ? switchable(name, codes) : all
+    var language = cycle.indexOf(chosen) >= 0 ? chosen
+                 : codes.indexOf(remembered) >= 0 ? remembered
+                 : codes.length > 0 ? codes[0]
+                 : cycle.length > 0 ? cycle[0] : ""
+    var at = cycle.indexOf(language)
+    return {"language": language, "switchTo": cycle.length > 1 && at >= 0 ? cycle[(at + 1) % cycle.length] : ""}
 }
 
 // `language` if the arrangement called `name` has rows of its own for it, else "".
@@ -686,23 +721,24 @@ function variantOf(name, language) {
 // An arrangement of another script: its rows (or `variant`'s), the bottom
 // row's extra key (`bottomSign`; none without one: Greek),
 // the number row; `switchTo`: the language a key at the end of row 2 shows
-// the keys of (ЙЦУКЕН with Russian and Ukrainian), in place of a
+// the keys of (ЙЦУКЕН with two of Russian, Ukrainian, Bulgarian), in place of a
 // `switchSlot` key (ґ, then on г's long press);
 // `narrowEnds`: Shift and Backspace at Jolla's narrow width (ru.qml);
 // `symbolCaption`: the symbol key's label back to the letters (АБВ).
 function other(a, variant, numberRow, switchTo) {
     var v = variant !== "" && a.languages ? a.languages[variant] : null
     var rows = v ? v.rows : a.rows
-    if (switchTo && a.switchLabels && a.switchLabels[switchTo]) {
+    var label = switchTo ? switchLabel(a, switchTo) : ""
+    if (label !== "") {
         var keys = []
         for (var i = 0; i < rows[1].keys.length; ++i)
             if (!rows[1].keys[i].switchSlot)
                 keys.push(rows[1].keys[i])
-        keys.push({"c": a.switchLabels[switchTo], "s": a.switchLabels[switchTo], "switchTo": switchTo, "fit": true})
+        keys.push({"c": label, "s": label, "switchTo": switchTo, "fit": true})
         rows = [rows[0], {"split": rows[1].split, "keys": keys}].concat(rows.slice(2))
     }
     var sign = v && v.bottomKey ? v.bottomKey : a.bottomKey
-    var b = {"name": a.name, "script": a.script, "rows": rows, "bottomSign": sign,
+    var b = {"name": v && v.name ? v.name : a.name, "script": a.script, "rows": rows, "bottomSign": sign,
              "narrowEnds": a.narrowEnds === true,
              "symbolCaption": a.symbolCaption}
     return numberRow ? carry(b, withNumberRow(b)) : b
@@ -761,9 +797,9 @@ function digitMenu(c) {
     return {"a": m[0] + (m[1] !== "" ? more : ""), "more": m[1]}
 }
 
-// A numpad key's menus: the arrangement's own, else the digit's.
-function numpadMenu(arrangementKey, c) {
-    var own = (numpadMore[arrangementKey] || {})[c]
+// A numpad key's menus: the arrangement's own (`variant`'s rows' first), else the digit's.
+function numpadMenu(arrangementKey, c, variant) {
+    var own = (numpadMore[arrangementKey + "/" + variant] || numpadMore[arrangementKey] || {})[c]
     return own ? {"a": own, "more": ""} : digitMenu(c)
 }
 
@@ -776,11 +812,12 @@ var freeRow = "¹ ² ³ ½ ¼ ¾ ± ≈ – … ≠"
 // Jolla's signs keep their row where they can.
 var numpad = {"rows": ["()~;:123!", "*#+-=456?", "@&/\\789"], "bottom": "'0"}
 
-// Signs of an arrangement's 123 page the numpad has no key for: on the
-// long press of a numpad key (key: its menu, the key's own sign first).
+// Signs of an arrangement's 123 page (or of its rows for a language,
+// "jcuken/bg") the numpad has no key for: on the long press of a numpad
+// key (key: its menu, the key's own sign first).
 var numpadMore = {
     "jcuken": {"#": "#\u2116", "*": "*\u00d7", "+": "+%", "~": "~^", "\\": "\\|", "'": "'\""},
-    "yavert": {"*": "*\u00d7", "+": "+%", "=": "=\u2248", "'": "'\""}
+    "jcuken/bg": {"*": "*\u00d7", "+": "+%", "=": "=\u2248", "'": "'\""}
 }
 
 // `a` with a number row: the first symbol page's digits, in every view;

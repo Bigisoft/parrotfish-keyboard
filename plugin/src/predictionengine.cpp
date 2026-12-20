@@ -311,14 +311,10 @@ void PredictionEngine::loadLanguages()
     // (another script's layout): the spacebar shows it.
     const QString lead = leadingLanguage();
     const Languages &languages = Languages::instance();
-    // The layout's script's languages, else its default (the system
-    // language's; Latin: else English).
-    QStringList codes = languages.selected(m_languages, m_script);
-    // Other scripts: one installed language, the keys' (the switch key's).
-    if (m_script != QLatin1String("Latn")) {
-        codes = languages.typing(m_languages, m_script);
+    QStringList codes = languages.typing(m_languages, m_script);
+    // Other scripts: one language, the keys' (the switch key's).
+    if (m_script != QLatin1String("Latn"))
         codes = codes.contains(m_language) ? QStringList{m_language} : codes.mid(0, 1);
-    }
     m_engine.clearLanguages();
     m_results.clear();
     bool refused = false;
@@ -335,11 +331,13 @@ void PredictionEngine::loadLanguages()
     };
     for (const QString &code : codes)
         add(code);
-    if (m_engine.languageCount() == 0)   // none of the codes installed
-        for (const QString &code : languages.defaultLanguages(m_script))
+    if (m_engine.languageCount() == 0 && refused)   // until it is updated
+        for (const QString &code : languages.installedOf(languages.defaultLanguages(m_script)))
             add(code);
+    const bool none = m_engine.languageCount() == 0 && !languages.isOff(m_languages, m_script);
     const QString problem = refused ? QStringLiteral("unusable")
-                          : m_engine.languageCount() == 0 ? QStringLiteral("none") : QString();
+                          : none && languages.anyInstalled(m_script) ? QStringLiteral("off")
+                          : none ? QStringLiteral("none") : QString();
     if (problem != m_dictionaryProblem) {
         m_dictionaryProblem = problem;
         emit dictionaryProblemChanged();

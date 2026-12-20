@@ -22,7 +22,6 @@ ListItem {
     }
 
     contentHeight: Theme.itemSizeMedium
-    onClicked: languagesPage.keepOn(code)
     menu: ChineseData.downloaded ? deleteMenu : packageMenu
 
     Component {
@@ -51,7 +50,6 @@ ListItem {
         automaticCheck: false
         checked: true
         opacity: item.languagesPage.pinyinOn ? 1 : 0.4
-        onClicked: item.languagesPage.keepOn(item.code)
     }
 
     Column {
@@ -74,8 +72,7 @@ ListItem {
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeExtraSmall
             color: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
-            text: item.languagesPage.keptOn === item.code ? qsTr("The keyboard needs one language")
-                  : (ChineseData.downloaded ? qsTr("Downloaded") : qsTr("Package")) + " · " + qsTr("For the 拼音 keyboard")
+            text: (ChineseData.downloaded ? qsTr("Downloaded") : qsTr("Package")) + " · " + qsTr("For the 拼音 keyboard")
         }
     }
 }

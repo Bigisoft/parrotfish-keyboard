@@ -49,7 +49,6 @@ Languages::Languages(QObject *parent)
         l.commaExtra = o.value(QStringLiteral("commaExtra")).toString();
         l.periodBefore = o.value(QStringLiteral("periodBefore")).toString();
         l.periodAfter = o.value(QStringLiteral("periodAfter")).toString();
-        l.layout = o.value(QStringLiteral("layout")).toString();
         l.systemLanguages = o.value(QStringLiteral("systemLanguages")).toVariant().toStringList();
         const QJsonObject download = o.value(QStringLiteral("download")).toObject();
         l.downloadSize = static_cast<qint64>(download.value(QStringLiteral("size")).toDouble());
@@ -116,7 +115,6 @@ void Languages::updateAll()
                                                                        : QStringLiteral("package");
         m_all << QVariantMap{{QStringLiteral("code"), l.code}, {QStringLiteral("name"), l.name},
                              {QStringLiteral("script"), l.script},
-                             {QStringLiteral("layout"), l.layout},
                              {QStringLiteral("source"), source},
                              {QStringLiteral("experimental"), l.experimental},
                              {QStringLiteral("packaged"), l.packaged}, {QStringLiteral("downloaded"), l.downloaded},
@@ -153,8 +151,15 @@ bool Languages::updatesAvailable() const
 
 QStringList Languages::typing(const QString &value, const QString &script) const
 {
+    if (isOff(value, script))
+        return {};
     const QStringList codes = installedOf(selected(value, script));
     return codes.isEmpty() ? installedOf(defaultLanguages(script)) : codes;
+}
+
+bool Languages::isOff(const QString &value, const QString &script) const
+{
+    return value.split(QLatin1Char(' ')).contains(QLatin1Char('-') + script);
 }
 
 QStringList Languages::scriptsOn(const QVariant &layouts) const
@@ -164,7 +169,6 @@ QStringList Languages::scriptsOn(const QVariant &layouts) const
         {QStringLiteral("parrotfish_qwertz.qml"), QStringLiteral("Latn")},
         {QStringLiteral("parrotfish_azerty.qml"), QStringLiteral("Latn")},
         {QStringLiteral("parrotfish_jcuken.qml"), QStringLiteral("Cyrl")},
-        {QStringLiteral("parrotfish_yavert.qml"), QStringLiteral("Cyrl")},
         {QStringLiteral("parrotfish_greek.qml"), QStringLiteral("Grek")},
         {QStringLiteral("parrotfish_pinyin.qml"), QStringLiteral("Hans")}};   // Chinese: not a Languages script
     QStringList scripts;
@@ -208,6 +212,14 @@ bool Languages::isInstalled(const QString &code) const
     return l && (l->packaged || l->downloaded);
 }
 
+bool Languages::anyInstalled(const QString &script) const
+{
+    for (const Language &l : m_languages)
+        if (l.script == script && isInstalled(l.code))
+            return true;
+    return false;
+}
+
 QString Languages::systemLanguage() const
 {
     // The locale itself (pt_BR), its language (it_IT: it), or the language
@@ -231,16 +243,6 @@ const Languages::Language *Languages::find(const QString &code) const
     return nullptr;
 }
 
-void Languages::setEnabledLayouts(const QVariant &layouts)
-{
-    const QStringList list = layouts.toStringList();
-    if (list != m_enabledLayouts) {
-        m_enabledLayouts = list;
-        ++m_revision;
-        emit changed();
-    }
-}
-
 void Languages::setSystemLocale(const QString &name)
 {
     m_locale = name;
@@ -249,6 +251,8 @@ void Languages::setSystemLocale(const QString &name)
 
 QStringList Languages::selected(const QString &value, const QString &script) const
 {
+    if (isOff(value, script))
+        return {};
     const QStringList parts = value.split(QLatin1Char(' '));   // (Qt 5.6: no Qt::SkipEmptyParts)
     QStringList codes;
     for (const Language &l : m_languages)
@@ -277,21 +281,15 @@ QStringList Languages::defaultLanguages(const QString &script) const
     const QString system = systemLanguage();
     const bool systemHere = !system.isEmpty() && find(system) && find(system)->script == script;
     if (script != QLatin1String("Latn")) {
-        // The installed ones, the system language first: the layout's
-        // switch key picks among them. Those whose usual layout is off only
-        // when none has its layout on.
-        QStringList on, off;
-        for (const Language &l : m_languages) {
-            if (l.script != script || !isInstalled(l.code))
-                continue;
-            QStringList &into = m_enabledLayouts.isEmpty() || l.layout.isEmpty()
-                                || m_enabledLayouts.contains(l.layout) ? on : off;
-            if (l.code == system)
-                into.prepend(l.code);
-            else
-                into.append(l.code);
-        }
-        return on.isEmpty() ? off : on;
+        // Only the system language's, or the script's only language (Greek):
+        // the others are turned on by hand (a download turns its language on).
+        if (systemHere && isInstalled(system))
+            return {system};
+        QStringList ofScript;
+        for (const Language &l : m_languages)
+            if (l.script == script)
+                ofScript << l.code;
+        return ofScript.size() == 1 && isInstalled(ofScript.first()) ? ofScript : QStringList();
     }
     if (systemHere && isInstalled(system))
         return {system};
@@ -324,13 +322,35 @@ QString Languages::names(const QStringList &codes, const QString &separator) con
     return out.join(separator);
 }
 
-QString Languages::toggled(const QStringList &codes, const QString &code) const
+QString Languages::switched(const QString &value, const QString &code, bool on) const
 {
+    const QString of = script(code);
+    const QString mark = QLatin1Char('-') + of;
+    QStringList codes = typing(value, of);
+    codes.removeAll(code);
+    if (on)
+        codes << code;
+    // The other scripts' parts stay as they are (also the choice of a
+    // script whose layouts are off).
+    const QStringList parts = value.split(QLatin1Char(' '));
     QStringList out;
     for (const Language &l : m_languages)
-        if (codes.contains(l.code) != (l.code == code))
+        if (l.script == of ? codes.contains(l.code) : parts.contains(l.code))
             out << l.code;
+    for (const QString &part : parts)
+        if (part.startsWith(QLatin1Char('-')) && part != mark)
+            out << part;
+    if (codes.isEmpty())
+        out << mark;
     return out.join(QLatin1Char(' '));
+}
+
+QString Languages::without(const QString &value, const QString &code) const
+{
+    QStringList parts = value.split(QLatin1Char(' '));
+    parts.removeAll(code);
+    parts.removeAll(QString());
+    return parts.join(QLatin1Char(' '));
 }
 
 QString Languages::menuLetters(const QStringList &codes) const

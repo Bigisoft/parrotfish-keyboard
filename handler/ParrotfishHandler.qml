@@ -146,7 +146,7 @@ InputHandler {
 
     PredictionEngine {
         id: predictionEngine
-        // Other scripts: the language of the keys shown (ЙЦУКЕН: ru or uk).
+        // Other scripts: the language of the keys shown (Cyrillic: ru, uk or bg).
         language: keyboard.layout && keyboard.layout.keysLanguage ? keyboard.layout.keysLanguage : inputHandler.language
         languages: languagesConfig.value
         script: inputHandler._script
@@ -398,6 +398,7 @@ InputHandler {
     // No dictionary, or one to update ("" neither).
     readonly property string _dictionaryHint: predictionEngine.dictionaryProblem === "" ? ""
             : predictionEngine.dictionaryProblem === "none" ? qsTr("Add a language in Settings")
+            : predictionEngine.dictionaryProblem === "off" ? qsTr("Turn on a language in Settings")
                                                              : qsTr("Update languages in Settings")
     DeleteDrag {
         id: deleteDrag
@@ -1414,9 +1415,11 @@ InputHandler {
     }
 
     // The typing language on the spacebar (italics while unsure: Jolla's
-    // label switched to styled text, if found).
+    // label switched to styled text, if found). Other scripts: BottomRow
+    // shows the layout's rowsLabel.
     function _updateSpacebar() {
-        if (!_spacebar || !keyboard.layout)
+        if (!_spacebar || !keyboard.layout
+                || (typeof keyboard.layout.rowsLabel === "string" && keyboard.layout.rowsLabel !== ""))
             return
         var lead = predictionEngine.leadingLanguage
         var unsure = predictionEngine.confidence < 0.7
@@ -1488,7 +1491,7 @@ InputHandler {
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || predictionList.count === 0)
                          && !deleteBar.covering
-                warning: predictionEngine.dictionaryProblem !== "none"
+                warning: predictionEngine.dictionaryProblem === "unusable"
                 text: inputHandler._dictionaryHint
             }
 
@@ -1548,7 +1551,7 @@ InputHandler {
                          && (inputHandler._emptyField || verticalList.count === 0)
                          && !deleteColumn.covering
                 stacked: true
-                warning: predictionEngine.dictionaryProblem !== "none"
+                warning: predictionEngine.dictionaryProblem === "unusable"
                 text: inputHandler._dictionaryHint
             }
 

@@ -34,21 +34,12 @@ Page {
                 return true
         return false
     }
-    readonly property var layoutNames: ({ "Latn": "Auto (QWERTY)", "Cyrl": "Auto (ЙЦУКЕН)", "Grek": "Auto (Ελληνικά)",
-                                          "parrotfish_yavert.qml": "Auto (ЯВЕРТЪ)" })
-    // The installed languages' usual layout if they share one (Bulgarian
-    // alone: ЯВЕРТЪ), else the script's.
-    function layoutName(script) {
-        var file = null
-        for (var i = 0; i < Languages.all.length; ++i) {
-            var l = Languages.all[i]
-            if (l.script !== script || !l.installed)
-                continue
-            if (file !== null && l.layout !== file)
-                return layoutNames[script]
-            file = l.layout
-        }
-        return layoutNames[file] || layoutNames[script]
+    readonly property var layoutNames: ({ "Latn": "Auto (QWERTY)", "Cyrl": "Auto (Кириллица)", "Grek": "Auto (Ελληνικά)" })
+    // An alphabet with rows for more than one language: its layout's
+    // arrangement and those languages (as arrangements.js keySets: tst_settings).
+    readonly property var keySets: ({ "Cyrl": { "layout": "jcuken", "codes": ["ru", "uk", "bg"] } })
+    function languageName(code) {
+        return Languages.names([code]) || code
     }
     function count(script) {
         var n = 0
@@ -58,14 +49,6 @@ Page {
     }
     function scriptName(script) {
         return script === "Cyrl" ? qsTr("Cyrillic") : script === "Grek" ? qsTr("Greek") : qsTr("Latin")
-    }
-    // The dconf value's languages of the alphabets with no layout on: kept
-    // for when one is turned on again.
-    function keptOff() {
-        var parts = String(languagesConfig.value).split(" ")
-        return parts.filter(function(code) {
-            return code !== "" && scriptsOn.indexOf(Languages.script(code)) < 0
-        })
     }
     function countIn(script, key) {
         var n = 0
@@ -89,11 +72,6 @@ Page {
     // The pinyin data (Chinese input installed), not part of Languages.
     readonly property bool chineseToGet: ChineseData.installed && !ChineseData.ready
     readonly property bool pinyinOn: scriptsOn.indexOf("Hans") >= 0 || !layoutsKnown
-    // The last language on, tapped: why it stays on (also the 中文 row).
-    function keepOn(code) {
-        keptOn = code
-        keptOnTimer.restart()
-    }
     readonly property int updateCount: _count("update", true) + (ChineseData.update ? 1 : 0)
     readonly property real updateBytes: {
         var n = ChineseData.update ? ChineseData.downloadSize : 0
@@ -111,8 +89,6 @@ Page {
     readonly property bool mobileData: mobileDataLoader.item ? mobileDataLoader.item.mobileData : false
     // Tapped once on mobile data: the next tap downloads it.
     property string armed: ""
-    // The last language on in its alphabet, tapped: told why it stays on.
-    property string keptOn: ""
 
     function _count(key, value) {
         var n = 0
@@ -202,11 +178,6 @@ Page {
 
     Component.onCompleted: Languages.refresh()
 
-    Timer {
-        id: keptOnTimer
-        interval: 3000
-        onTriggered: page.keptOn = ""
-    }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -292,6 +263,39 @@ Page {
                         text: page.scriptName(scriptSection.script)
                     }
 
+                    // Its rows: automatic (one language on: its own; else the
+                    // switch key's) or one language's, without the key.
+                    Loader {
+                        width: parent.width
+                        active: page.keySets[scriptSection.script] !== undefined
+                        sourceComponent: SettingCombo {
+                            readonly property var keySet: page.keySets[scriptSection.script]
+                            key: "fixed-keys-" + keySet.layout
+                            label: qsTr("Keys")
+                            values: [""].concat(keySet.codes)
+                            texts: {
+                                var out = [qsTr("Automatic")]
+                                for (var i = 0; i < keySet.codes.length; ++i)
+                                    out.push(page.languageName(keySet.codes[i]))
+                                return out
+                            }
+                            // Automatic: one language on, its keys; else a key switches.
+                            descriptions: {
+                                var on = []
+                                for (var i = 0; i < page.typed.length; ++i)
+                                    if (Languages.script(page.typed[i]) === scriptSection.script)
+                                        on.push(page.typed[i])
+                                //: %1: a language's name in that language, e.g. Български
+                                var line = on.length === 1 ? qsTr("%1 keys").arg(page.languageName(on[0]))
+                                                           : qsTr("A key on the keyboard switches between them")
+                                var out = [line]
+                                for (var j = 0; j < keySet.codes.length; ++j)
+                                    out.push("")
+                                return out
+                            }
+                        }
+                    }
+
                     Label {
                         x: Theme.horizontalPageMargin
                         width: parent.width - 2 * x
@@ -300,8 +304,10 @@ Page {
                         color: Theme.secondaryHighlightColor
                         font.pixelSize: Theme.fontSizeSmall
                         text: scriptSection.installed === 0 ? qsTr("No languages yet: download one below.")
-                              : !scriptSection.layoutOn ? qsTr("Turn on %1 in Keyboards to type these.").arg(page.layoutName(scriptSection.script))
-                              : ""
+                              : !scriptSection.layoutOn ? qsTr("Turn on %1 in Keyboards to type these.").arg(page.layoutNames[scriptSection.script])
+                              : page.count(scriptSection.script) > 0 ? ""
+                              : Languages.isOff(languagesConfig.value, scriptSection.script) ? ""
+                              : qsTr("Tap a language to turn it on.")
                     }
 
                     Repeater {
@@ -312,17 +318,10 @@ Page {
 
                             readonly property var language: Languages.all[index]
                             readonly property bool on: page.typed.indexOf(language.code) >= 0
-                            // Each alphabet keeps one language on.
-                            readonly property bool canSwitch: !on || page.count(language.script) > 1
 
                             function toggle() {
-                                if (!scriptSection.layoutOn)
-                                    return
-                                if (canSwitch) {
-                                    languagesConfig.value = Languages.toggled(page.typed.concat(page.keptOff()), language.code)
-                                } else {
-                                    page.keepOn(language.code)
-                                }
+                                if (scriptSection.layoutOn)
+                                    languagesConfig.value = Languages.switched(languagesConfig.value, language.code, !on)
                             }
 
                             visible: language.installed && language.script === scriptSection.script
@@ -377,8 +376,7 @@ Page {
                                     truncationMode: TruncationMode.Fade
                                     font.pixelSize: Theme.fontSizeExtraSmall
                                     color: installedItem.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
-                                    text: page.keptOn === installedItem.language.code ? qsTr("The keyboard needs one language")
-                                          : page.source(installedItem.language)
+                                    text: page.source(installedItem.language)
                                 }
                             }
                         }

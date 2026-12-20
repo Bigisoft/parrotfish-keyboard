@@ -38,9 +38,9 @@ signals:
 private:
     void next();
     void done(bool ok);
-    // Installed before the download: the languages typed with.
-    void changedFiles(const QString &code, bool wasInstalled, const QStringList &typed);
-    QStringList typedLanguages() const;
+    // A download or deletion of `code` done: a new language on, a gone one
+    // out of the value.
+    void changedFiles(const QString &code, bool wasInstalled);
 
     DownloadJob m_job;
     QString m_current;

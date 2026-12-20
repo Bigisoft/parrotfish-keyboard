@@ -38,13 +38,28 @@ KeyboardLayout {
     // Its script (Latn, Cyrl, Grek; Hans: Chinese, converted by the CJK
     // handler): the typing languages of this layout.
     readonly property string script: Arrangements.scriptOf(arrangementKey)
-    // The typing language whose own rows are shown (uk.qml's on ЙЦУКЕН), or "".
+    // The typing language whose own rows are shown (uk.qml's, bg.qml's on the Cyrillic layout), or "".
     readonly property string _variant: script !== "Latn" ? Arrangements.variantOf(arrangementKey, groupLanguage) : ""
-    // The language the switch key shows the keys of (Russian and Ukrainian
-    // both typing languages), or "". The keys change only by that key.
+    on_VariantChanged: if (_numpadKeys.length > 0) _buildNumpad()   // its numpad menus (numpadMenu)
+    // The language the switch key shows the keys of, or "" for no key
+    // (Arrangements.keysShown). The keys change only by that key.
     property string _switchTo: ""
-    // Other scripts: the language of the keys shown, a hint for the engine.
-    readonly property string keysLanguage: script !== "Latn" ? groupLanguage : ""
+    // Other scripts: the language of the keys shown, a hint for the engine
+    // (none for rows of a language not typed in).
+    readonly property string keysLanguage: script !== "Latn" ? _keysLanguage : ""
+    // Other scripts: the spacebar's label (BottomRow), the rows' language (ru, uk, bg; el); with
+    // none of the script typed in, the rows' name (as Latin's), with the language
+    // where the name doesn't tell the rows apart: ЙЦУКЕН (uk).
+    readonly property string rowsLabel: script === "Latn" ? ""
+                                        : _scriptTyped ? groupLanguage
+                                        : Arrangements.keySets(arrangementKey).length > 1 && groupLanguage !== ""
+                                          ? arrangementName + " (" + groupLanguage + ")" : arrangementName
+    // Shorter forms of rowsLabel for a narrow spacebar, shortest last.
+    readonly property var rowsShortLabels: script === "Latn" || groupLanguage === "" || rowsLabel === groupLanguage ? []
+                                           : rowsLabel === arrangementName ? [groupLanguage]
+                                           : [arrangementName + "<br>" + groupLanguage, groupLanguage]
+    property bool _scriptTyped: false
+    property string _keysLanguage: ""
     readonly property var arrangement: Arrangements.get(arrangementKey, numberRowOn,
                                                         stickySideConfig.value, stickyOn,
                                                         languageKeysOn, languageKeysSideConfig.value,
@@ -306,15 +321,12 @@ KeyboardLayout {
         var codes = Languages.selected(languagesConfig.value, script)
         if (script !== "Latn") {
             codes = Languages.typing(languagesConfig.value, script)   // installed ones only
-            // The keys chosen with the switch key, else the last text's
-            // language, else the first.
-            var switchable = Arrangements.switchable(arrangementKey, codes)
-            var chosen = String(keysConfig.value), remembered = String(lastLanguageConfig.value)
-            groupLanguage = switchable.indexOf(chosen) >= 0 ? chosen
-                          : codes.indexOf(remembered) >= 0 ? remembered
-                          : codes.length > 0 ? codes[0] : ""
-            var at = switchable.indexOf(groupLanguage)
-            _switchTo = switchable.length > 1 && at >= 0 ? switchable[(at + 1) % switchable.length] : ""
+            var shown = Arrangements.keysShown(arrangementKey, codes, String(fixedKeysConfig.value),
+                                               String(keysConfig.value), String(lastLanguageConfig.value))
+            groupLanguage = shown.language
+            _switchTo = shown.switchTo
+            _keysLanguage = codes.indexOf(shown.language) >= 0 ? shown.language : ""
+            _scriptTyped = codes.length > 0
             _anyGroupLanguage = false
             _anyLastRowLetter = false
             return
@@ -418,13 +430,6 @@ KeyboardLayout {
     }
 
     ConfigurationValue {
-        key: "/sailfish/text_input/enabled_layouts"
-        defaultValue: []
-        onValueChanged: Languages.enabledLayouts = value
-        Component.onCompleted: Languages.enabledLayouts = value
-    }
-
-    ConfigurationValue {
         id: lastLanguageConfig
         // Written by the handler; one per layout (last-language-azerty; QWERTY's has no suffix).
         key: "/apps/parrotfish-keyboard/last-language" + (parrotfishLayout.arrangementKey === "qwerty" ? ""
@@ -437,6 +442,14 @@ KeyboardLayout {
         id: keysConfig
         // The switch key's choice (ru, uk); one per layout (keys-jcuken).
         key: "/apps/parrotfish-keyboard/keys-" + parrotfishLayout.arrangementKey
+        defaultValue: ""
+        onValueChanged: parrotfishLayout._updateGroupLanguage()
+    }
+
+    ConfigurationValue {
+        id: fixedKeysConfig
+        // The settings' Keys choice (ru, uk, bg; "": the switch key); one per layout.
+        key: "/apps/parrotfish-keyboard/fixed-keys-" + parrotfishLayout.arrangementKey
         defaultValue: ""
         onValueChanged: parrotfishLayout._updateGroupLanguage()
     }
@@ -714,6 +727,11 @@ KeyboardLayout {
     property var _numpadKeys: []
 
     function _buildNumpad() {
+        for (var o = 0; o < _numpadKeys.length; ++o)
+            for (var p = 0; p < _numpadKeys[o].length; ++p) {
+                _numpadKeys[o][p].item.parent = null
+                _numpadKeys[o][p].item.destroy()
+            }
         var spec = Arrangements.numpad
         var rows = []
         for (var r = 0; r < spec.rows.length; ++r) {
@@ -723,7 +741,7 @@ KeyboardLayout {
                 keys.push({"item": shiftKeyComponent.createObject(numpadRows), "part": "shift"})
             for (var i = 0; i < spec.rows[r].length; ++i) {
                 var c = spec.rows[r].charAt(i)
-                var menu = Arrangements.numpadMenu(arrangementKey, c)
+                var menu = Arrangements.numpadMenu(arrangementKey, c, _variant)
                 keys.push({"item": letterKeyComponent.createObject(numpadRows, {
                     "caption": c, "captionShifted": c, "accents": menu.a, "accentsShifted": menu.a,
                     "moreAccents": menu.more, "moreAccentsShifted": menu.more,

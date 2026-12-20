@@ -9,10 +9,14 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 ### New
 
-- **Bulgarian** (experimental): the *Auto (ЯВЕРТЪ)* layout with the keys
-  of Jolla's phonetic Bulgarian layout (Shift on ь types ѝ), and on *Auto
-  (ЙЦУКЕН)*; ѝ is also on и's long press. Download it in the settings, or
-  install `parrotfish-keyboard-languages-cyrillic`.
+- **Bulgarian** (experimental), with the keys of Jolla's phonetic
+  Bulgarian layout (ЯВЕРТЪ; Shift on ь types ѝ); ѝ is also on и's long
+  press. Download it in the settings, or install
+  `parrotfish-keyboard-languages-cyrillic`.
+- **One Cyrillic layout,** *Auto (Кириллица)* in place of *Auto (ЙЦУКЕН)*:
+  it shows the keys of the Cyrillic language you type in, and with more
+  than one a key on the keyboard switches between them; *Keys* in Typing
+  languages keeps one set. The spacebar shows which keys are on.
 - Catalan, as an experimental language, on QWERTY with its accented letters
   on the language keys. For l·l, long-press L for the dot, or leave it out:
   collegi becomes col·legi.
@@ -27,6 +31,9 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   `parrotfish-keyboard-languages-latin`.
 - A word of another of your typing languages keeps the accents you typed
   (está is no longer changed to està in Catalan text).
+- Cyrillic and Greek type only the phone's language (or Greek, the only
+  one) until you turn on others; with all of an alphabet's languages off,
+  its layout is a plain keyboard, without suggestions.
 
 ## 1.5.3 (2026-12-16)
 

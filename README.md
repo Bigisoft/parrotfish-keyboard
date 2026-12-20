@@ -53,9 +53,10 @@ What it adds to Jolla's keyboard:
   Experimental, off by default: a slide sideways on the spacebar moves the
   cursor (not in Android apps).
 - **Seven arrangements,** with Jolla's keys: QWERTY, QWERTZ and AZERTY for
-  any Latin-script language, ЙЦУКЕН for Russian, Ukrainian and Bulgarian
-  (with Russian and Ukrainian, a globe key switches between their keys),
-  ЯВЕРТЪ (phonetic) for Bulgarian, Greek, and pinyin for Chinese.
+  any Latin-script language; one Cyrillic layout, ЙЦУКЕН for Russian and
+  Ukrainian and ЯВЕРТЪ (phonetic) for Bulgarian (a globe key switches
+  between them, or *Keys* in Typing languages keeps one); Greek; and pinyin
+  for Chinese.
   Optional language keys put the most used accented letters of the
   language you are typing on keys of their own (å ö ä for Swedish, ł ę ż
   for Polish), and change with it. A dot marks the keys with more
@@ -90,8 +91,8 @@ the 32-bit build (armv7hl) is untested, reports are welcome.
 3. Open the downloaded file (from the browser's downloads or the Files app)
    and install it. The keyboard restarts by itself.
 4. In **Settings > Text input > Keyboards**, turn on the Parrotfish layout
-   for your arrangement, for example *Auto (QWERTY)*, and *Auto (ЙЦУКЕН)*,
-   *Auto (ЯВЕРТЪ)* or *Auto (Ελληνικά)* for Cyrillic or Greek, *Auto (拼音)* for Chinese
+   for your arrangement, for example *Auto (QWERTY)*, and *Auto (Кириллица)*
+   or *Auto (Ελληνικά)* for Cyrillic or Greek, *Auto (拼音)* for Chinese
    (aarch64). The *Auto* layouts are at the
    top of the list. Each one types the languages of its alphabet. Switch
    to it as to any other keyboard: long-press the spacebar, or swipe.

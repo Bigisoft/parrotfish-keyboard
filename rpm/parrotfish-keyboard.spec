@@ -108,7 +108,7 @@ Provides:   %{name}-voice = %{version}-%{release}
 Word suggestions, autocorrect with undo, learning and next-word prediction
 for the Sailfish OS keyboard, in several languages at once: the typing
 language follows the text, and emoji. Adds layouts (QWERTY, QWERTZ,
-AZERTY, ЙЦУКЕН, ЯВЕРТЪ, Greek, and 拼音 for Chinese on aarch64) to the stock keyboard, with a prediction handler and
+AZERTY, Cyrillic with ЙЦУКЕН and ЯВЕРТЪ, Greek, and 拼音 for Chinese on aarch64) to the stock keyboard, with a prediction handler and
 a settings section in Text input; no system files are modified, and Jolla's
 own layouts are left as they are.
 
@@ -215,8 +215,8 @@ Provides:   parrotfish-dictionaries
 %description languages-cyrillic
 Dictionaries and word-pair data for Parrotfish Keyboard, for languages
 written in the Cyrillic script: Russian, and Bulgarian and Ukrainian
-(experimental). They are typed on the Auto (ЙЦУКЕН) layout, Bulgarian
-also on Auto (ЯВЕРТЪ). Installs Parrotfish Keyboard too.
+(experimental). They are typed on the Auto (Кириллица) layout: ЙЦУКЕН
+for Russian and Ukrainian, ЯВЕРТЪ for Bulgarian. Installs Parrotfish Keyboard too.
 
 %if 0%{?_chum}
 Title: Parrotfish Cyrillic

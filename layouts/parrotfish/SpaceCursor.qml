@@ -109,16 +109,26 @@ Item {
         effect: ThemeEffect.PressStrong
     }
 
+    // The room an arrow takes at each end of the spacebar.
+    readonly property real arrowRoom: _inset + arrowMetrics.advanceWidth
+    readonly property real _inset: (keyboard.layout && keyboard.layout.keyGap !== undefined
+                                    ? keyboard.layout.keyGap : Theme.paddingMedium) + Theme.paddingSmall
+    TextMetrics {
+        id: arrowMetrics
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSizeLarge
+        font.bold: true
+        text: "‹"
+    }
+
     Repeater {
         model: [-1, 1]
 
         Label {
             readonly property bool repeating: spaceCursor._dir === modelData
-            readonly property real inset: (keyboard.layout && keyboard.layout.keyGap !== undefined
-                                           ? keyboard.layout.keyGap : Theme.paddingMedium) + Theme.paddingSmall
 
             text: modelData < 0 ? "‹" : "›"
-            x: modelData < 0 ? inset : spaceCursor.width - inset - width
+            x: modelData < 0 ? spaceCursor._inset : spaceCursor.width - spaceCursor._inset - width
             anchors.verticalCenter: parent.verticalCenter
             font.pixelSize: Theme.fontSizeLarge
             font.bold: repeating

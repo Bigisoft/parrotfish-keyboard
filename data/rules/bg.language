@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 name Български
 script Cyrl
-layout parrotfish_yavert.qml
 experimental
 menu-letters ѝ
 comma-extra —
