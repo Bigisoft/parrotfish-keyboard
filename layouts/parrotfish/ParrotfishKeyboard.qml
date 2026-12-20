@@ -135,9 +135,10 @@ KeyboardLayout {
                                                      portraitMode ? 85 : 100)
 
     // The spacebar's width in percent of Jolla's (BottomRow.qml): 82-118.
+    readonly property int spaceWidthMaxPercent: 118
     readonly property int spaceWidthPercent: {
         var p = parseInt(spaceWidthConfig.value)
-        return p >= 82 && p <= 118 ? p : 100
+        return p >= 82 && p <= spaceWidthMaxPercent ? p : 100
     }
 
     // The space around each key background, a share of the row height
@@ -168,7 +169,7 @@ KeyboardLayout {
     // Keys in the bottom letter row: in split landscape, with six on a half,
     // Shift and Backspace are as wide as a letter.
     property int _row3Count: 0
-    function _endWidth() {
+    function endWidth() {
         return splitActive && _row3Count >= 11 ? (width - avoidanceWidth) / 12
                                                : _narrowEnds ? shiftKeyWidthNarrow : shiftKeyWidth
     }
@@ -575,7 +576,7 @@ KeyboardLayout {
         // KeyboardRow's, with Shift's and Backspace's widths set first (a
         // binding could still have the previous width).
         function maximumBasicButtonWidth(shareableWidth) {
-            var end = parrotfishLayout._endWidth()
+            var end = parrotfishLayout.endWidth()
             if (children[0].implicitWidth !== end)
                 children[0].implicitWidth = end
             var last = children[children.length - 1]
@@ -877,7 +878,7 @@ KeyboardLayout {
                 if (emojiAt === spec.keys.length + 1)
                     keys.push(emojiKeyComponent.createObject(row3))
                 var backspace = backspaceKeyComponent.createObject(row3)
-                backspace.implicitWidth = _endWidth()
+                backspace.implicitWidth = endWidth()
                 keys.push(backspace)
             }
             rows[r].splitIndex = split

@@ -125,6 +125,8 @@ KeyboardRow {
         return Math.min(size, size * room / Math.max(1, widest),
                         size * label.height / (lines.length * spaceMetrics.height))
     }
+    // The letters' width, from the layout's last relayout().
+    property real _letterWidth: 0
 
     // Outside split landscape. Set when the layout sizes the rows: bindings
     // may not have followed the setting or the layout's width yet.
@@ -135,16 +137,23 @@ KeyboardRow {
         // The numpad's 0 under its 8: the ends 1.5 keys wide, as 1/2 and Backspace.
         var end = splitActive ? functionKeyWidth : _numpad ? width / 10 * 1.5
                                                  : Math.max(shiftKeyWidth, (width - space) / 2 - punctuation)
+        // The extra key (more letters a row): signs as wide as the letters;
+        // ?123 and Enter as on the ten-key rows up to 100 %, from there down to
+        // Shift and Backspace at the widest spacebar; the spacebar takes the rest.
+        if (extra.active && !splitActive && _letterWidth > 0) {
+            punctuation = _letterWidth
+            var widest = parent.spaceWidthMaxPercent
+            if (percent > 100 && widest > 100)
+                end -= (end - Math.min(end, parent.endWidth())) * (percent - 100) / (widest - 100)
+        }
         if (comma.implicitWidth !== punctuation)
             comma.implicitWidth = punctuation
         if (period.implicitWidth !== punctuation)
             period.implicitWidth = punctuation
         if (extra.implicitWidth !== punctuation)
             extra.implicitWidth = punctuation
-        // With the extra key, ?123 is narrow, as on Jolla's ru.qml.
-        var symbolWidth = extra.active && !splitActive ? symbolKeyWidthNarrow : end
-        if (symbol.implicitWidth !== symbolWidth)
-            symbol.implicitWidth = symbolWidth
+        if (symbol.implicitWidth !== end)
+            symbol.implicitWidth = end
         if (enter.implicitWidth !== end)
             enter.implicitWidth = end
         var keys = [afterSpace1, afterSpace2]
@@ -165,6 +174,7 @@ KeyboardRow {
         return _maximumButtonWidthPart(shareableWidth, 0, children.length)
     }
     function relayout(basicButtonWidth) {
+        _letterWidth = basicButtonWidth
         _setWidths()
         if (avoidanceWidth > 1) {
             var shareableWidth = width - avoidanceWidth

@@ -34,6 +34,9 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 - Cyrillic and Greek type only the phone's language (or Greek, the only
   one) until you turn on others; with all of an alphabet's languages off,
   its layout is a plain keyboard, without suggestions.
+- On the Cyrillic layout the bottom row's signs are as wide as the
+  letters, which leaves a wider spacebar, and ?123 and Enter follow the
+  space key width setting too.
 
 ## 1.5.3 (2026-12-16)
 
