@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tipkovnica potrebuje en jezik</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Paket</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Posodobite jezike v Nastavitvah</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Vklopite jezik v Nastavitvah</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Latinične tipkovnice sledijo jeziku, v katerem pišete.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tipkovnica potrebuje en jezik</translation>
+        <source>Keys</source>
+        <translation>Tipke</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Samodejno</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Tipke: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Tipka na tipkovnici preklaplja med njimi</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Tapnite jezik, da ga vklopite.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Preklopite lahko tudi z dolgim pritiskom preslednice</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Izklopljeno, dokler je vklopljeno pisanje s podrsavanjem (stran Pisanje)</translation>
     </message>
 </context>
 <context>
@@ -758,6 +779,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Zakasnitev menijev dolgega pritiska</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Pišite s podrsavanjem po črkah</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Potreben je jezik pisanja; podrsaj potem ne preklaplja več tipkovnice</translation>
     </message>
 </context>
 <context>

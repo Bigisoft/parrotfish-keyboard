@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tastatura are nevoie de o limbă</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Pachet</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Actualizează limbile în Setări</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Activează o limbă în Setări</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Tastaturile latine urmează limba în care scrii.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tastatura are nevoie de o limbă</translation>
+        <source>Keys</source>
+        <translation>Taste</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automat</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Taste: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>O tastă de pe tastatură comută între ele</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Atinge o limbă pentru a o activa.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Și apăsarea lungă pe bara de spațiu schimbă tastatura</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Dezactivat cât timp tastarea prin glisare este activată (pagina Tastare)</translation>
     </message>
 </context>
 <context>
@@ -756,6 +777,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Întârzierea meniurilor la apăsare lungă</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Glisează peste litere pentru a tasta</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Necesită o limbă de tastare; glisarea nu mai schimbă tastatura</translation>
     </message>
 </context>
 <context>

@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>键盘至少需要一种语言</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>安装包</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>请在设置中更新语言</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>请在设置中开启一种语言</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>拉丁字母键盘会跟随你正在输入的语言。</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>键盘至少需要一种语言</translation>
+        <source>Keys</source>
+        <translation>按键</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>自动</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>%1 按键</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>键盘上的一个按键可在它们之间切换</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>轻触一种语言即可开启。</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>也可以长按空格键切换</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>滑动输入开启时关闭（输入页面）</translation>
     </message>
 </context>
 <context>
@@ -750,6 +771,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>长按菜单延迟</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>在字母上滑动输入</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>需要一种输入语言；滑动将不再切换键盘</translation>
     </message>
 </context>
 <context>

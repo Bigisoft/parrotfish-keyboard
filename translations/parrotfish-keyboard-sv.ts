@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tangentbordet behöver ett språk</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Paket</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Uppdatera språk i Inställningar</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Slå på ett språk i Inställningar</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Latinska tangentbord följer språket du skriver på.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tangentbordet behöver ett språk</translation>
+        <source>Keys</source>
+        <translation>Tangenter</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatiskt</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Tangenter: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>En tangent på tangentbordet växlar mellan dem</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Tryck på ett språk för att slå på det.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Långt tryck på mellanslag byter också</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Av medan svepskrivning är på (sidan Skrivande)</translation>
     </message>
 </context>
 <context>
@@ -754,6 +775,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Fördröjning för långtrycksmenyer</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Svep över bokstäverna för att skriva</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Kräver ett skrivspråk; svep byter då inte längre tangentbord</translation>
     </message>
 </context>
 <context>

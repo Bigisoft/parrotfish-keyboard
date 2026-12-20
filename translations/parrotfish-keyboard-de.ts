@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Die Tastatur braucht eine Sprache</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Paket</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Sprachen in den Einstellungen aktualisieren</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Sprache in den Einstellungen einschalten</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Lateinische Tastaturen folgen der Sprache, in der du schreibst.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Die Tastatur braucht eine Sprache</translation>
+        <source>Keys</source>
+        <translation>Tasten</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Tasten: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Eine Taste auf der Tastatur wechselt zwischen ihnen</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Tippe auf eine Sprache, um sie einzuschalten.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Auch langes Drücken der Leertaste wechselt</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Aus, solange Wischen zum Schreiben an ist (Seite Eingabe)</translation>
     </message>
 </context>
 <context>
@@ -754,6 +775,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Verzögerung der Lang-Drücken-Menüs</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Über die Buchstaben wischen, um zu schreiben</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Braucht eine Eingabesprache; Wischen wechselt dann nicht mehr die Tastatur</translation>
     </message>
 </context>
 <context>

@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Näppäimistö tarvitsee yhden kielen</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Paketti</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Päivitä kielet asetuksissa</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Ota kieli käyttöön asetuksissa</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Latinalaiset näppäimistöt seuraavat kieltä, jolla kirjoitat.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Näppäimistö tarvitsee yhden kielen</translation>
+        <source>Keys</source>
+        <translation>Näppäimet</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automaattinen</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Näppäimet: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Näppäimistön näppäin vaihtaa niiden välillä</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Ota kieli käyttöön napauttamalla sitä.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Myös välilyöntinäppäimen pitkä painallus vaihtaa</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Pois päältä, kun pyyhkäisykirjoitus on käytössä (Kirjoittaminen-sivu)</translation>
     </message>
 </context>
 <context>
@@ -754,6 +775,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Pitkän painalluksen valikon viive</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Kirjoita pyyhkäisemällä kirjainten yli</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Vaatii kirjoituskielen; pyyhkäisy ei sitten enää vaihda näppäimistöä</translation>
     </message>
 </context>
 <context>

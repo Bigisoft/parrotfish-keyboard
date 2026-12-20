@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Le clavier a besoin d'une langue</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Paquet</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Mettez à jour les langues dans les Paramètres</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Activez une langue dans les Paramètres</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Les claviers latins suivent la langue dans laquelle vous écrivez.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Le clavier a besoin d'une langue</translation>
+        <source>Keys</source>
+        <translation>Touches</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatique</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Touches : %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Une touche du clavier passe de l'une à l'autre</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Touchez une langue pour l'activer.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Un appui long sur la barre d'espace change aussi de clavier</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Désactivé tant que la saisie par glissement est activée (page Saisie)</translation>
     </message>
 </context>
 <context>
@@ -754,6 +775,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Délai des menus d'appui long</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Glisser sur les lettres pour écrire</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Nécessite une langue de saisie ; balayer ne change alors plus de clavier</translation>
     </message>
 </context>
 <context>

@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tastaturet trenger ett språk</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Pakke</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Oppdater språk i Innstillinger</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Slå på et språk i Innstillinger</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Latinske tastaturer følger språket du skriver på.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tastaturet trenger ett språk</translation>
+        <source>Keys</source>
+        <translation>Taster</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisk</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Taster: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>En tast på tastaturet bytter mellom dem</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Trykk på et språk for å slå det på.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Langt trykk på mellomromstasten bytter også</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Av mens sveipeskriving er på (siden Skriving)</translation>
     </message>
 </context>
 <context>
@@ -754,6 +775,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Forsinkelse for langt trykk-menyer</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Sveip over bokstavene for å skrive</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Trenger et skrivespråk; sveip bytter da ikke lenger tastatur</translation>
     </message>
 </context>
 <context>

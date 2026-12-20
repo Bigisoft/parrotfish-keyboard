@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>La tastiera ha bisogno di una lingua</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Pacchetto</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Aggiorna le lingue nelle Impostazioni</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Attiva una lingua nelle Impostazioni</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Le tastiere latine seguono la lingua in cui scrivi.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>La tastiera ha bisogno di una lingua</translation>
+        <source>Keys</source>
+        <translation>Tasti</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatici</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Tasti: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Un tasto sulla tastiera passa dall'una all'altra</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Tocca una lingua per attivarla.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Puoi cambiarla anche tenendo premuta la barra spaziatrice</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Disattivato finché la scrittura a scorrimento è attiva (pagina Scrittura)</translation>
     </message>
 </context>
 <context>
@@ -754,6 +775,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Ritardo dei menu a pressione prolungata</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Scorri sulle lettere per scrivere</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Serve una lingua di scrittura; scorrere non cambia più tastiera</translation>
     </message>
 </context>
 <context>

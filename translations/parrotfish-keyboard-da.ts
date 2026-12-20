@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tastaturet skal have ét sprog</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Pakke</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Opdater sprog i Indstillinger</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Slå et sprog til i Indstillinger</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Latinske tastaturer følger det sprog, du skriver på.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tastaturet skal have ét sprog</translation>
+        <source>Keys</source>
+        <translation>Taster</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisk</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Taster: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>En tast på tastaturet skifter mellem dem</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Tryk på et sprog for at slå det til.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Langt tryk på mellemrumstasten skifter også</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Slået fra, mens strygeskrivning er slået til (siden Skrivning)</translation>
     </message>
 </context>
 <context>
@@ -754,6 +775,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Forsinkelse for langt tryk-menuer</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Stryg hen over bogstaverne for at skrive</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Kræver et skrivesprog; et stryg skifter så ikke længere tastatur</translation>
     </message>
 </context>
 <context>

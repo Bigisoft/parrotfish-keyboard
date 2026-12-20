@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Клавиатуре нужен один язык</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Пакет</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Обновите языки в Настройках</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Включите язык в Настройках</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -348,8 +348,25 @@
         <translation>%1: удалён</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Клавиатуре нужен один язык</translation>
+        <source>Keys</source>
+        <translation>Клавиши</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Автоматически</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Клавиши: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Клавиша на клавиатуре переключает между ними</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Нажмите на язык, чтобы включить его.</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Клавиатуру можно сменить и долгим нажатием на пробел</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Выключено, пока включён ввод скольжением (страница «Ввод»)</translation>
     </message>
 </context>
 <context>
@@ -756,6 +777,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Задержка меню долгого нажатия</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Ввод скольжением по буквам</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Нужен язык ввода; смахивание тогда больше не меняет клавиатуру</translation>
     </message>
 </context>
 <context>

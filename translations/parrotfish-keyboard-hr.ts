@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tipkovnica treba jedan jezik</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Paket</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Ažurirajte jezike u Postavkama</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Uključite jezik u Postavkama</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Latinične tipkovnice prate jezik kojim pišete.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Tipkovnica treba jedan jezik</translation>
+        <source>Keys</source>
+        <translation>Tipke</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatski</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Tipke: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Tipka na tipkovnici prebacuje između njih</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Dodirnite jezik da biste ga uključili.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Promjena i dugim pritiskom razmaknice</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Isključeno dok je uključeno pisanje povlačenjem (stranica Pisanje)</translation>
     </message>
 </context>
 <context>
@@ -756,6 +777,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Odgoda izbornika dugog pritiska</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Pišite povlačenjem preko slova</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Treba jezik pisanja; povlačenje tada više ne mijenja tipkovnicu</translation>
     </message>
 </context>
 <context>

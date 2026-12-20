@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Klávesnice potřebuje jeden jazyk</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Balíček</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Aktualizujte jazyky v Nastavení</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Zapněte jazyk v Nastavení</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Latinkové klávesnice se řídí jazykem, kterým píšete.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Klávesnice potřebuje jeden jazyk</translation>
+        <source>Keys</source>
+        <translation>Klávesy</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automaticky</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Klávesy: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Mezi nimi přepíná klávesa na klávesnici</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Klepnutím na jazyk ho zapnete.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Přepnout lze i dlouhým stiskem mezerníku</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Vypnuto, dokud je zapnuté psaní přejetím (stránka Psaní)</translation>
     </message>
 </context>
 <context>
@@ -756,6 +777,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Prodleva nabídky dlouhého stisku</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Psaní přejetím přes písmena</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Vyžaduje jazyk psaní; přejetí pak už nepřepíná klávesnici</translation>
     </message>
 </context>
 <context>

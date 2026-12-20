@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Het toetsenbord heeft één taal nodig</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Pakket</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Werk talen bij in Instellingen</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Zet een taal aan in Instellingen</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -360,8 +360,25 @@
         <translation>Latijnse toetsenborden volgen de taal waarin je typt.</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Het toetsenbord heeft één taal nodig</translation>
+        <source>Keys</source>
+        <translation>Toetsen</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Toetsen: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Een toets op het toetsenbord wisselt ertussen</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Tik op een taal om die aan te zetten.</translation>
     </message>
 </context>
 <context>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Lang drukken op de spatiebalk wisselt ook</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Uit zolang veegtypen aan staat (pagina Typen)</translation>
     </message>
 </context>
 <context>
@@ -754,6 +775,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Vertraging van menu's bij lang drukken</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Veeg over de letters om te typen</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Heeft een typtaal nodig; vegen wisselt dan niet meer van toetsenbord</translation>
     </message>
 </context>
 <context>

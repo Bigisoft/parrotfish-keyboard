@@ -6,10 +6,6 @@
 <context>
     <name>ChineseDataItem</name>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Το πληκτρολόγιο χρειάζεται μία γλώσσα</translation>
-    </message>
-    <message>
         <source>Package</source>
         <translation>Πακέτο</translation>
     </message>
@@ -240,6 +236,10 @@
         <source>Update languages in Settings</source>
         <translation>Ενημερώστε τις γλώσσες στις Ρυθμίσεις</translation>
     </message>
+    <message>
+        <source>Turn on a language in Settings</source>
+        <translation>Ενεργοποιήστε μια γλώσσα στις Ρυθμίσεις</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishLanguages</name>
@@ -348,8 +348,25 @@
         <translation>Διαγράφηκε: %1</translation>
     </message>
     <message>
-        <source>The keyboard needs one language</source>
-        <translation>Το πληκτρολόγιο χρειάζεται μία γλώσσα</translation>
+        <source>Keys</source>
+        <translation>Πλήκτρα</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Αυτόματα</translation>
+    </message>
+    <message>
+        <source>%1 keys</source>
+        <extracomment>%1: a language&apos;s name in that language, e.g. Български</extracomment>
+        <translation>Πλήκτρα: %1</translation>
+    </message>
+    <message>
+        <source>A key on the keyboard switches between them</source>
+        <translation>Ένα πλήκτρο στο πληκτρολόγιο εναλλάσσει μεταξύ τους</translation>
+    </message>
+    <message>
+        <source>Tap a language to turn it on.</source>
+        <translation>Πατήστε μια γλώσσα για να την ενεργοποιήσετε.</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -401,6 +418,10 @@
     <message>
         <source>Long-press the spacebar to switch too</source>
         <translation>Αλλάζει και με παρατεταμένο πάτημα του διαστήματος</translation>
+    </message>
+    <message>
+        <source>Off while swipe typing is on (Typing page)</source>
+        <translation>Ανενεργό όσο είναι ενεργή η πληκτρολόγηση με σύρσιμο (σελίδα Πληκτρολόγηση)</translation>
     </message>
 </context>
 <context>
@@ -754,6 +775,14 @@
     <message>
         <source>Long-press menu delay</source>
         <translation>Καθυστέρηση μενού παρατεταμένου πατήματος</translation>
+    </message>
+    <message>
+        <source>Swipe over the letters to type</source>
+        <translation>Σύρετε πάνω από τα γράμματα για πληκτρολόγηση</translation>
+    </message>
+    <message>
+        <source>Needs a typing language; swiping then no longer switches keyboards</source>
+        <translation>Χρειάζεται γλώσσα πληκτρολόγησης· το σύρσιμο τότε δεν αλλάζει πια πληκτρολόγιο</translation>
     </message>
 </context>
 <context>
