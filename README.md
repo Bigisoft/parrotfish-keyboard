@@ -80,7 +80,7 @@ public text to build or test the experimental ones as well as the others;
 feedback from native speakers is welcome. The settings are translated into
 all of them but Bulgarian and Catalan.
 
-**Status:** 1.5. Tested on Sailfish OS 5.2 (aarch64);
+**Status:** 1.6. Tested on Sailfish OS 5.2 (aarch64);
 the 32-bit build (armv7hl) is untested, reports are welcome.
 
 ## Install

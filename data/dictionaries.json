@@ -1,6 +1,20 @@
 {
  "base": "https://github.com/ccontino84/parrotfish-keyboard/releases/download",
  "languages": {
+  "bg": {
+   "tag": "languages-4",
+   "size": 2874899,
+   "sha256": "f1e5bb0c432cbeab7b6527404e9a83b4d1a812a00aa6e20da2007eb0a6af0d2e",
+   "pfdSize": 5378920,
+   "pfdSha256": "c1c33b56c9a98d60dcb858cf69b9883ceae6ccf539f750215ddbdd1abce142a5"
+  },
+  "ca": {
+   "tag": "languages-4",
+   "size": 3986479,
+   "sha256": "7c1d6e81310916cecb98ab508a77ac12e6bb1c8c7076e1bc35fa00be43646f2e",
+   "pfdSize": 6605184,
+   "pfdSha256": "565e44c5b8a7b4c6be6b895fa51c2f6a6f5c89d200a1bfcf8158391a94a255a4"
+  },
   "cs": {
    "tag": "languages-1",
    "size": 2370513,
@@ -23,11 +37,11 @@
    "pfdSha256": "de9e55958129759e984fbc35ae75a486e4f12402be2477d87d4b275762bb282c"
   },
   "el": {
-   "tag": "languages-1",
-   "size": 2326931,
-   "sha256": "8bd30da93758abd920e060740c1e4ce8a77ca001751f7bb619e280b16b1c27f2",
-   "pfdSize": 4647032,
-   "pfdSha256": "19d58089b9ecdf58a42b93e78df30bce490654d07c78273d3fc55e5a0084f829"
+   "tag": "languages-4",
+   "size": 3793398,
+   "sha256": "514dc2ca9772dec696867ed5781497bede8652e853e6fb88c2dd9c70d9937f70",
+   "pfdSize": 7285584,
+   "pfdSha256": "ccb359de7a96eff0bb41867cc9b49a6e31c4d26e5b54d5d1bfbead9f9efe1ab0"
   },
   "en": {
    "tag": "languages-1",
@@ -58,11 +72,11 @@
    "pfdSha256": "7d0e04d0b327adfeec487d86ed95c65f93004329398739ce274abec9d239898d"
   },
   "hr": {
-   "tag": "languages-2",
-   "size": 1692563,
-   "sha256": "b9806d254093d6d1213d623fb2f63f8c8399e243aac7896d7fb8c19e18aa29c9",
-   "pfdSize": 3566720,
-   "pfdSha256": "5f5ab5442b7db89646a31ffc6b679dcb574fa78d2fad0aebf6a0a72c626acbd6"
+   "tag": "languages-4",
+   "size": 2691299,
+   "sha256": "5cfc100d828a12fa9228df373ec28382d6fa3bd4e59920c9ade8743e610dd3a9",
+   "pfdSize": 5262536,
+   "pfdSha256": "227f29d82d3bb0bd5a4d1952dc36ea93fb958ed311ef238ba77a3e781cc68d4b"
   },
   "it": {
    "tag": "languages-1",
@@ -72,11 +86,11 @@
    "pfdSha256": "0bd35674913c06ad12ff3306833405564b0a6c6359102df6f897ba499cf95c7f"
   },
   "nb": {
-   "tag": "languages-1",
-   "size": 2417660,
-   "sha256": "cd0a11b363603ad16521730dc101fa0bea7ab5ebb83da846e48b46bbce3354b7",
-   "pfdSize": 4512864,
-   "pfdSha256": "f4576b5f77c9c1007fe32b4c579341aba49b8cd0ecb22dcf2fed5cb693cfc76a"
+   "tag": "languages-4",
+   "size": 3429656,
+   "sha256": "34a8b5b2263752e50bbea92fce765b5b65a2de0d299782f84213fedd5cac16d1",
+   "pfdSize": 6239680,
+   "pfdSha256": "bb6c635fc90662ab0c0a62523c77c2bdf85a51d12eed6aa8330432d8cd8c6431"
   },
   "nl": {
    "tag": "languages-1",
@@ -107,18 +121,18 @@
    "pfdSha256": "26a09e54fac7fdbbe43ec5b7ac01a076cb27bddb55064962b427d132b623072c"
   },
   "ro": {
-   "tag": "languages-1",
-   "size": 3179603,
-   "sha256": "b5842c49c22fe904aedc41cd680d035ad98108317e2014f1a6e9cb8cc1aa724c",
-   "pfdSize": 9183544,
-   "pfdSha256": "3bc23ac8d7f5ae00d44b0a70058aa1a99b311e0e8f930ece84d533085c765631"
+   "tag": "languages-4",
+   "size": 3626402,
+   "sha256": "e18d02b1752344c26b4eeb123f86f214b5651150336990fea38f9498170b13f3",
+   "pfdSize": 9918552,
+   "pfdSha256": "5fe3bd120115a5d59b4e535f332477df9d38c95562ea89c0b3efa34f0d233ec2"
   },
   "ru": {
-   "tag": "languages-1",
-   "size": 3025910,
-   "sha256": "419fd118869bff126918f16a71ef63304c7a63de226fa1093ba93fa3c667f9f3",
-   "pfdSize": 5651048,
-   "pfdSha256": "0189b2a344e3bf0652889c752cf52ee91da9e3ab48b4d4cb65d7650ffd6ffa98"
+   "tag": "languages-4",
+   "size": 3016682,
+   "sha256": "8229899068c9ef37d5a26287bcae69e229fb5fc09f49b4d4642e1bdb206cfb52",
+   "pfdSize": 5639808,
+   "pfdSha256": "1bf904b58c2519b1df1d549d309540ff3015d92fd72ae4508aa90d08f9f98ebe"
   },
   "sl": {
    "tag": "languages-2",
@@ -128,18 +142,18 @@
    "pfdSha256": "6f8b822db86ba2f890c573d4105abd9ce95b5102d1959be8d90000ea45f04f06"
   },
   "sv": {
-   "tag": "languages-1",
-   "size": 2884221,
-   "sha256": "5146a2585f67d45e8b4ff45e4f56499149b03da23a21c541ada0385cf9fba57a",
-   "pfdSize": 5279840,
-   "pfdSha256": "0d8b15ba79348733428f9555d89bf9b2d7bb4bd3d46d8958b1150f46916f273d"
+   "tag": "languages-4",
+   "size": 5264861,
+   "sha256": "7e177374b6326232cbd34058cb279a28c23d1cb341a509314d37c6478a08884d",
+   "pfdSize": 9447448,
+   "pfdSha256": "56adc159892e60f803345a0a236ed72b150dc7c4aaceeffc05300d026659fc04"
   },
   "uk": {
-   "tag": "languages-1",
-   "size": 2938458,
-   "sha256": "6ead03e465813346c7b1f2a142312548488829b5a2fb373a4436e1bf6cf929cd",
-   "pfdSize": 5592720,
-   "pfdSha256": "4cd071a767e498c1b7b6aa5e2afe7920cd518a4b628429a581824d30f4f2a18d"
+   "tag": "languages-4",
+   "size": 2931779,
+   "sha256": "93075d4285f40423aef69803665382a13771abfbc2523c67082eb8f88ea1e8af",
+   "pfdSize": 5586520,
+   "pfdSha256": "08cf908b1b926c614d7fc28474d2c1a3e9fafcb6c1a6caac2d43927aee07b807"
   }
  }
 }

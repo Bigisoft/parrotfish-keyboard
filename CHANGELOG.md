@@ -5,7 +5,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
-## 1.6.0 (unreleased)
+## 1.6.0 (2026-12-20)
 
 ### New
 
