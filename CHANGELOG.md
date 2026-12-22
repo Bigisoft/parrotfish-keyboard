@@ -51,6 +51,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 ### Fixed
 
+- The sticky key missed a pick from its long press when the long press
+  just before, on any key, had typed the same character.
 - AZERTY: the bottom letter row no longer shifts a little when the sticky
   key is turned on or off.
 - Terminal apps such as Termux with character input (no suggestions):

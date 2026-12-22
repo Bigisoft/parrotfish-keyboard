@@ -215,6 +215,9 @@ Item {
         }
         onExpandedChanged: {
             if (menu._popper.expanded) {
+                // Release sets this text: a pick typing what the last one did must change it too (picked).
+                if (menu._popupKey)
+                    menu._popupKey.text = ""
                 menu._drawArrows(menu._popper)
                 menu._startOnAccent()
             }
