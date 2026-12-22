@@ -9,7 +9,8 @@
 // child index where a split row's right half starts (row 3 counts Shift).
 // Keys: c caption, s shifted, y and y2 the two symbol pages, a and A
 // accents (not "as": a keyword for Qt 5.6's QML), fit = shrink the caption,
-// sticky = the sticky key (stickySigns).
+// sticky = the sticky key (stickySigns), added = a key not on Jolla's
+// layout (a language key). get()'s Latin arrangements carry their `numpad`.
 //
 // From en.qml (QWERTY), de.qml (QWERTZ) and fr.qml (AZERTY) of
 // jolla-keyboard 0.10.4 (Jolla Ltd., BSD-3-Clause, notice below); ЙЦУКЕН
@@ -159,7 +160,7 @@ var arrangements = {
         { "split": 5, "keys": [
             {"c": "q", "s": "Q", "y": "1", "y2": "€"},
             {"c": "w", "s": "W", "y": "2", "y2": "£"},
-            {"c": "e", "s": "E", "y": "3", "y2": "$", "a": "èeéëê€ęě", "A": "ÈEÉÊË€ĘĚ"},
+            {"c": "e", "s": "E", "y": "3", "y2": "$", "a": "èeéëê€ęě", "A": "ÈEÉËÊ€ĘĚ"},
             {"c": "r", "s": "R", "y": "4", "y2": "¥", "a": "rř", "A": "RŘ"},
             {"c": "t", "s": "T", "y": "5", "y2": "₹", "a": "tțť", "A": "TȚŤ"},
             {"c": "z", "s": "Z", "y": "6", "y2": "¤", "a": "zżźž", "A": "ZŻŹŽ"},
@@ -425,38 +426,37 @@ function signsAfter(sign) {
     return sign + stickySigns.replace(sign, "")
 }
 
-// The sticky key on the `side` of its row. Without an apostrophe key
-// (QWERTZ, QWERTY with the language keys) it goes in the bottom letter row,
-// typing its sign in the symbol view too. Symbol-view signs stay in place.
-function placeSticky(a, side) {
-    var left = side === "left"
-    if (!left && !a.stickyInLastRow)
+// The sticky key at the end of its row. Without an apostrophe key (QWERTZ,
+// QWERTY with the language keys) it goes in the bottom letter row.
+function placeSticky(a) {
+    if (!a.stickyInLastRow)
         return a
+    var rows = a.rows.slice()
+    var last = rows.length - 1
+    rows[last] = {"split": rows[last].split,
+                  "keys": rows[last].keys.concat([{"c": "'", "s": "'", "sticky": true}])}
+    return {"name": a.name, "rows": rows}
+}
+
+// The sticky key at the start of its row instead; symbol-view signs stay in place.
+function stickyLeft(a) {
     var rows = []
     for (var r = 0; r < a.rows.length; ++r) {
-        var keys = a.rows[r].keys.slice()
+        var keys = a.rows[r].keys
         var split = a.rows[r].split
         var at = -1
         for (var i = 0; i < keys.length; ++i)
             if (keys[i].sticky)
                 at = i
-        if (a.stickyInLastRow && r === a.rows.length - 1) {
-            var key = {"c": "'", "s": "'", "sticky": true}
-            if (left) {
-                keys.unshift(key)
-                split += 1   // the same letters on each half
-            } else {
-                keys.push(key)
-            }
-        } else if (left && at > 0) {
+        if (at > 0) {
             var moved = keys.slice()
             moved.unshift(moved.splice(at, 1)[0])
             keys = keepSigns(keys, moved)
-            split += 1
+            split += 1   // the same letters on each half
         }
         rows.push({"split": split, "keys": keys})
     }
-    return {"name": a.name, "rows": rows}
+    return copyWithRows(a, rows)
 }
 
 // `a` without the sticky key: Jolla's rows (noSticky: caption → [y, y2];
@@ -504,7 +504,8 @@ function withLanguageKeys(a) {
         }
         for (i = 0; i < a.slots.length; ++i)
             if (a.slots[i].row === r)
-                keys.push({"c": "", "s": "", "y": a.slots[i].y, "y2": a.slots[i].y2, "fit": true, "slot": i})
+                keys.push({"c": "", "s": "", "y": a.slots[i].y, "y2": a.slots[i].y2, "fit": true, "slot": i,
+                           "added": true})
         // The sticky key stays the outermost; the signs keep their places.
         if (sticky !== null) {
             var outer = keys.slice()
@@ -554,7 +555,7 @@ function withLanguageKeyInLastRow(a, withLetter) {
     var rows = a.rows.slice()
     var last = rows.length - 1
     var keys = rows[last].keys.slice()
-    var key = {"c": "'", "s": "'", "fit": true, "slot": 4, "fb": "'"}
+    var key = {"c": "'", "s": "'", "fit": true, "slot": 4, "fb": "'", "added": true}
     var at = -1
     for (var i = 0; i < keys.length; ++i)
         if (keys[i].sticky)
@@ -599,25 +600,27 @@ function placeLanguageKeys(a, side) {
     var result = {"name": a.name, "rows": rows}
     if (a.numbers) {
         var numbers = toLeft(a.numbers, Math.floor(a.numbers.length / 2))
-        result.numbers = numbers.keys
+        result.numbers = keepSigns(a.numbers, numbers.keys)
         result.numbersSplit = numbers.split
     }
     return result
 }
 
 // `keys` in a new order (`moved`), each place keeping its symbol-view signs
-// (only if every key has signs).
+// (only if every key has signs); `fit` belongs to the sign, not the key.
 function keepSigns(keys, moved) {
     for (var i = 0; i < keys.length; ++i)
         if (keys[i].y === undefined)
             return moved
     var result = []
     for (i = 0; i < moved.length; ++i) {
-        var copy = {}
-        for (var p in moved[i])
-            copy[p] = moved[i][p]
+        var copy = copyOf(moved[i])
         copy.y = keys[i].y
         copy.y2 = keys[i].y2
+        if (keys[i].fit)
+            copy.fit = true
+        else
+            delete copy.fit
         result.push(copy)
     }
     return result
@@ -766,10 +769,17 @@ function get(name, numberRow, stickySide, stickyOn, languageKeys, languageSide, 
     a = languageKeys ? withLanguageKeys(a) : withoutLanguageKeys(name, a)
     if (languageKeys && stickyOn === false)
         a = withLanguageKeyInLastRow(a, lastRowLetter === true)
-    a = stickyOn === false ? withoutSticky(a) : placeSticky(a, stickySide)
+    a = stickyOn === false ? withoutSticky(a) : placeSticky(a)
     if (numberRow)
         a = withNumberRow(a)
-    return languageKeys ? placeLanguageKeys(a, languageSide) : a
+    a = signsOnce(quotesTogether(marksLast(a)))
+    if (stickyOn !== false && stickySide === "left")
+        a = stickyLeft(a)
+    if (languageKeys)
+        a = placeLanguageKeys(a, languageSide)
+    if (!numberRow)
+        a.numpad = latinNumpad(a)
+    return a
 }
 
 // Where a row of `count` keys splits in landscape: as many on each half, or
@@ -809,8 +819,8 @@ var freeRow = "¹ ² ³ ½ ¼ ¾ ± ≈ – … ≠"
 // The symbol view's first page with the numpad: rows 1-2 nine keys (the
 // ends padded to the edges), row 3 seven between 1/2 and Backspace, the
 // digits next to Backspace; `bottom`, after the spacebar, puts 0 under 8.
-// Jolla's signs keep their row where they can.
-var numpad = {"rows": ["()~;:123!", "*#+-=456?", "@&/\\789"], "bottom": "'0"}
+// Jolla's signs keep their row where they can. `units`: keys across.
+var numpad = {"rows": ["()~;:123!", "*#+-=456?", "@&/\\789"], "bottom": "'0", "units": 10}
 
 // Signs of an arrangement's 123 page (or of its rows for a language,
 // "jcuken/bg") the numpad has no key for: on the long press of a numpad
@@ -818,6 +828,154 @@ var numpad = {"rows": ["()~;:123!", "*#+-=456?", "@&/\\789"], "bottom": "'0"}
 var numpadMore = {
     "jcuken": {"#": "#\u2116", "*": "*\u00d7", "+": "+%", "~": "~^", "\\": "\\|", "'": "'\""},
     "jcuken/bg": {"*": "*\u00d7", "+": "+%", "=": "=\u2248", "'": "'\""}
+}
+
+// A key whose sign is shown already shows the first of these not on the
+// symbol pages yet.
+var spareSigns = "%\"\u2026\u2030\u00b7\u2013~\u00a4\u00f7\u00d7\u00b0\u00b9\u00b2\u00b3\u00bd\u00bc\u00be\u00b1\u2248\u2260\u00a2\u00a9\u00ae\u00b6\u2020"
+
+function copyOf(k) {
+    var copy = {}
+    for (var p in k)
+        copy[p] = k[p]
+    return copy
+}
+
+function copyWithRows(a, rows) {
+    var b = copyOf(a)
+    b.rows = rows
+    return b
+}
+
+// `a` with ! and ? at the end of the symbol view's second row: the signs
+// after them (a language key's) go in front, each with its second-page sign.
+function marksLast(a) {
+    var keys = a.rows[1].keys
+    var at = -1, i
+    for (i = 0; i + 1 < keys.length; ++i)
+        if (keys[i].y === "!" && keys[i + 1].y === "?")
+            at = i
+    if (at < 0 || at + 2 === keys.length)
+        return a
+    var tail = keys.slice(at + 2)
+    for (i = 0; i < tail.length; ++i)
+        if (!tail[i].y)
+            return a
+    var order = keys.slice(0, at).concat(tail, keys.slice(at, at + 2))
+    var row = []
+    for (i = 0; i < keys.length; ++i) {
+        var copy = copyOf(keys[i])
+        copy.y = order[i].y
+        copy.y2 = order[i].y2
+        row.push(copy)
+    }
+    var rows = a.rows.slice()
+    rows[1] = {"split": a.rows[1].split, "keys": row}
+    return copyWithRows(a, rows)
+}
+
+// The last row's signs on Jolla's page 1: by sign, as keepSigns moves signs
+// off the keys they came with (an `added` key can hold one of these).
+var jollaLastRow = "@&/\\';:"
+
+// `a` (from marksLast) with " after ' and ; : ending the last row (in the
+// sticky key's place, or of a language key's sign), and ÷ after *: the
+// second row's " (a language key's) gives way to ÷. Page 2 stays in place.
+function quotesTogether(a) {
+    if (a.rows.length < 3)
+        return a
+    var mid = [], low = [], i
+    for (i = 0; i < a.rows[1].keys.length; ++i)
+        mid.push(a.rows[1].keys[i].y)
+    for (i = 0; i < a.rows[2].keys.length; ++i)
+        if (!a.rows[2].keys[i].sticky && a.rows[2].keys[i].y)
+            low.push(a.rows[2].keys[i].y)
+    if (low.length === a.rows[2].keys.length && jollaLastRow.indexOf(low[low.length - 1]) < 0)
+        low.pop()   // a language key's sign gives way
+    var quote = mid.indexOf("\""), star = mid.indexOf("*"), apostrophe = low.indexOf("'")
+    if (quote < 0 || star < 0 || apostrophe < 0 || low.length + 1 !== a.rows[2].keys.length)
+        return a
+    mid.splice(quote, 1)
+    mid.splice(mid.indexOf("*") + 1, 0, "\u00f7")
+    low.splice(apostrophe + 1, 0, "\"")
+    var rows = a.rows.slice(), signs = [mid, low]
+    for (var r = 1; r <= 2; ++r) {
+        var keys = []
+        for (i = 0; i < a.rows[r].keys.length; ++i) {
+            var copy = copyOf(a.rows[r].keys[i])
+            copy.y = signs[r - 1][i]
+            keys.push(copy)
+        }
+        rows[r] = {"split": a.rows[r].split, "keys": keys}
+    }
+    return copyWithRows(a, rows)
+}
+
+function unusedSign(seen) {
+    for (var i = 0; i < spareSigns.length; ++i)
+        if (!seen[spareSigns.charAt(i)])
+            return spareSigns.charAt(i)
+    return ""
+}
+
+// `a` with each sign once on the symbol pages: the first page's before the
+// second's, Jolla's keys before the ones we added; a sign shown already
+// gives way to one the pages don't have at all, so no other key changes.
+function signsOnce(a) {
+    var seen = {}, present = {}, rows = [], added = [], r, i
+    var numbers = a.numbers || []
+    for (i = 0; i < numbers.length; ++i)
+        seen[numbers[i].y] = present[numbers[i].y] = true
+    for (r = 0; r < a.rows.length; ++r) {
+        var keys = [], flags = []
+        for (i = 0; i < a.rows[r].keys.length; ++i) {
+            var k = a.rows[r].keys[i]
+            keys.push(copyOf(k))
+            flags.push(k.sticky === true || k.added === true || !k.y)
+            present[k.y] = true
+            if (k.y2)
+                present[k.y2] = true
+        }
+        rows.push({"split": a.rows[r].split, "keys": keys})
+        added.push(flags)
+    }
+    var passes = [[false, "y"], [true, "y"], [false, "y2"], [true, "y2"]]
+    for (var p = 0; p < passes.length; ++p)
+        for (r = 0; r < rows.length; ++r)
+            for (i = 0; i < rows[r].keys.length; ++i) {
+                if (added[r][i] !== passes[p][0])
+                    continue
+                var key = rows[r].keys[i], field = passes[p][1]
+                if (!key[field] || seen[key[field]])
+                    key[field] = unusedSign(present)
+                seen[key[field]] = present[key[field]] = true
+            }
+    return copyWithRows(a, rows)
+}
+
+// The numpad of a Latin arrangement: the base `numpad`, and the signs of its
+// first symbol page the base lacks (a language key's) at the start of rows
+// 1-2 and before the 7, one more key wide (units); a row without one gets a
+// spare sign.
+function latinNumpad(a) {
+    var base = numpad.rows.join("") + numpad.bottom, extra = [], seen = {}, r, i
+    for (r = 0; r < a.rows.length; ++r)
+        for (i = 0; i < a.rows[r].keys.length; ++i) {
+            var k = a.rows[r].keys[i]
+            if (k.y && base.indexOf(k.y) < 0 && extra.indexOf(k.y) < 0)
+                extra.push(k.y)
+            seen[k.y] = seen[k.y2] = true
+        }
+    if (extra.length === 0)
+        return numpad
+    var rows = numpad.rows.slice()
+    for (r = 0; r < rows.length; ++r) {
+        var sign = r < extra.length ? extra[r] : unusedSign(seen)
+        seen[sign] = true
+        var at = r === rows.length - 1 ? rows[r].indexOf("7") : 0   // the last row starts with @ &
+        rows[r] = rows[r].slice(0, at) + sign + rows[r].slice(at)
+    }
+    return {"rows": rows, "bottom": numpad.bottom, "units": numpad.units + 1}
 }
 
 // `a` with a number row: the first symbol page's digits, in every view;

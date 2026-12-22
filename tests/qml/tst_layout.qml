@@ -98,12 +98,109 @@ TestCase {
                 "a key above the top row's language key")
     }
 
+    // The symbol pages' signs: "y" (first page) or "y2" per row, joined.
+    function signs(a, field) {
+        var rows = []
+        for (var r = 0; r < a.rows.length; ++r) {
+            var s = ""
+            for (var i = 0; i < a.rows[r].keys.length; ++i)
+                s += a.rows[r].keys[i][field] || "_"
+            rows.push(s)
+        }
+        return rows.join(" ")
+    }
+
+    // Each place's signs on both pages and their shrinking, number row first.
+    function places(a) {
+        var rows = [a.numbers || []], out = []
+        for (var r = 0; r < a.rows.length; ++r)
+            rows.push(a.rows[r].keys)
+        for (r = 0; r < rows.length; ++r) {
+            var s = ""
+            for (var i = 0; i < rows[r].length; ++i)
+                s += (rows[r][i].y || "_") + (rows[r][i].y2 || "_") + (rows[r][i].fit ? "*" : "")
+            out.push(s)
+        }
+        return out.join(" ")
+    }
+
+    function test_symbolPages_data() {
+        var data = []
+        var names = ["qwerty", "qwertz", "azerty"], sides = ["right", "left"]
+        for (var n = 0; n < names.length; ++n)
+            for (var m = 0; m < 16; ++m)
+                for (var s = 0; s < 4; ++s)
+                    data.push({"tag": names[n] + " " + m + " " + sides[s % 2] + "/" + sides[s >> 1], "name": names[n],
+                               "changes": {"languageKeys": (m & 1) !== 0, "stickyOn": (m & 2) !== 0,
+                                           "numberRow": (m & 4) !== 0, "lastRowLetter": (m & 8) !== 0,
+                                           "stickySide": sides[s % 2], "languageSide": sides[s >> 1]}})
+        return data
+    }
+
+    function test_symbolPages(data) {
+        var a = arrangement(data.name, data.changes)
+        var shown = {}, all = []
+        var numbers = a.numbers || []
+        for (var i = 0; i < numbers.length; ++i)
+            all.push(numbers[i].y)
+        var fields = ["y", "y2"]
+        for (var f = 0; f < 2; ++f)
+            for (var r = 0; r < a.rows.length; ++r)
+                for (i = 0; i < a.rows[r].keys.length; ++i)
+                    all.push(a.rows[r].keys[i][fields[f]])
+        for (i = 0; i < all.length; ++i) {
+            verify(!!all[i], "every key a sign")
+            verify(!shown[all[i]], all[i] + " shown once")
+            shown[all[i]] = true
+        }
+        var page = signs(a, "y").split(" ")
+        compare(page[1].slice(-2), "!?", "! ? end the second row")
+        if (a.rows[2].keys.length === 8 && data.changes.languageKeys)
+            verify(page[1].indexOf("*\u00f7") === 0 && page[2].slice(-4) === "'\";:", "quotes together")
+        var right = {}
+        for (var p in data.changes)
+            right[p] = data.changes[p]
+        right.stickySide = right.languageSide = "right"
+        compare(places(a), places(arrangement(data.name, right)), "the same pages on either side")
+        if (data.changes.numberRow)
+            return
+        var pad = a.numpad.rows.join("") + a.numpad.bottom
+        var first = page.join("")
+        for (i = 0; i < first.length; ++i)
+            verify(pad.indexOf(first.charAt(i)) >= 0, first.charAt(i) + " on the numpad")
+        compare(a.numpad.rows[0].slice(-1) + a.numpad.rows[1].slice(-1), "!?", "right of the digits")
+        if (!data.changes.languageKeys)
+            compare(a.numpad, Arr.numpad, "without language keys: as before")
+    }
+
+    function test_symbolPagesWithLanguageKeys() {
+        var qwertz = arrangement("qwertz", {"languageKeys": true})
+        compare(signs(qwertz, "y"), "1234567890% *\u00f7#+-=()~!? @&/\\'\";:", "\" after ', \u00f7 after *")
+        compare(qwertz.numpad, {"rows": ["%()~;:123!", "\u00f7*#+-=456?", "@&/\\\"789"], "bottom": "'0", "units": 11})
+        var qwerty = arrangement("qwerty", {"languageKeys": true})
+        compare(signs(qwerty, "y"), signs(qwertz, "y"))
+        compare(signs(qwerty, "y2"), "€£$¥₹…<>[]‰ \u0060^|_§{}°·¡¿ «»–“”„×¤", "Y, C and the sticky key give way")
+        compare(signs(arrangement("azerty", {"languageKeys": true, "stickyOn": false}), "y"), signs(qwertz, "y"),
+                "a language key's sign gives way in the last row")
+        var noRoom = arrangement("qwerty", {"languageKeys": true, "stickyOn": false})
+        compare(signs(noRoom, "y"), "1234567890% *#+-=()~\"!? @&/\\';:", "no room in the last row: as before")
+        compare(noRoom.numpad.rows, ["%()~;:123!", "\"*#+-=456?", "@&/\\\u00a4789"], "a spare sign fills row 3")
+    }
+
     function test_otherScripts() {
         var uk = arrangement("jcuken", {"variant": "uk", "switchTo": "ru"})
         compare(show(uk), "6:й ц у к е н г ш щ з х ї | 6:ф і в а п р о л д ж є РУС | 6:я ч с м и т ь б ю")
         compare(uk.bottomSign, "'", "the bottom row's extra key")
         compare(uk.rows[1].keys[11].switchTo, "ru")
         compare(uk.script, "Cyrl")
+        compare(uk.name, "ЙЦУКЕН")
+        var bg = arrangement("jcuken", {"variant": "bg", "switchTo": "ru"})
+        compare(show(bg), "5:я в е р т ъ у и о п ч | 5:а с д ф г х й к л ш щ РУС | 5:з ь ц ж б н м ю",
+                "Bulgarian: ЯВЕРТЪ, the switch key a 12th in row 2")
+        compare(bg.name, "ЯВЕРТЪ", "its own name: own learned slips, the spacebar's label")
+        compare(bg.bottomSign, "-")
+        compare(show(arrangement("jcuken", {"variant": "bg"})), "5:я в е р т ъ у и о п ч | 5:а с д ф г х й к л ш щ | 5:з ь ц ж б н м ю",
+                "Bulgarian alone: no switch key")
         var greek = arrangement("greek", {"numberRow": true})
         compare(greek.bottomSign, undefined, "Greek: no extra bottom key")
         compare(greek.numbers.length, 10)

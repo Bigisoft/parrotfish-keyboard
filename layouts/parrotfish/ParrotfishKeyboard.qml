@@ -25,6 +25,9 @@ KeyboardLayout {
                                         && attributes.inSymView && !attributes.inSymView2
     // Later: the bottom row's numpad keys follow it by binding.
     onNumpadShownChanged: _relayoutLater.restart()
+    // Its keys (Arrangements.latinNumpad; other scripts: Arrangements.numpad).
+    readonly property var numpad: arrangement.numpad ? arrangement.numpad : Arrangements.numpad
+    onNumpadChanged: if (_numpadKeys.length > 0) _buildNumpad()
     // The number row, number-row-height percent as tall as the other rows.
     readonly property bool numberRowOn: !numpadOn && (numberRowConfig.value === true || numberRowConfig.value === "true")
     readonly property int numberRowPercent: {
@@ -156,7 +159,7 @@ KeyboardLayout {
 
     // A sticky or language key in the bottom letter row: Shift and Backspace
     // take Jolla's narrow width (as in its tr.qml, uk.qml).
-    readonly property bool _narrowEnds: {
+    readonly property bool narrowEnds: {
         if (arrangement.narrowEnds)
             return true
         var last = arrangement.rows[arrangement.rows.length - 1].keys
@@ -169,9 +172,13 @@ KeyboardLayout {
     // Keys in the bottom letter row: in split landscape, with six on a half,
     // Shift and Backspace are as wide as a letter.
     property int _row3Count: 0
+    // The letter keys of the bottom letter row (language and sticky keys too).
+    function row3Letters() {
+        return arrangement.rows[arrangement.rows.length - 1].keys.length
+    }
     function endWidth() {
         return splitActive && _row3Count >= 11 ? (width - avoidanceWidth) / 12
-                                               : _narrowEnds ? shiftKeyWidthNarrow : shiftKeyWidth
+                                               : narrowEnds ? shiftKeyWidthNarrow : shiftKeyWidth
     }
 
     // The emoji panel (emoji/EmojiPanel.qml) instead of the rows.
@@ -750,7 +757,7 @@ KeyboardLayout {
                 _numpadKeys[o][p].item.parent = null
                 _numpadKeys[o][p].item.destroy()
             }
-        var spec = Arrangements.numpad
+        var spec = numpad
         var rows = []
         for (var r = 0; r < spec.rows.length; ++r) {
             var last = r === spec.rows.length - 1
@@ -774,14 +781,15 @@ KeyboardLayout {
         _placeNumpad()
     }
 
-    // Keys a tenth of the width; rows 1-2 start half a key in, their end
-    // keys padded to the edges (as Jolla's a-l row), so that row 3, between
-    // 1/2 and Backspace 1.5 keys wide, lines up with them.
+    // Keys a tenth (or with a language key's column an eleventh) of the
+    // width; rows 1-2 start half a key in, their end keys padded to the edges
+    // (as Jolla's a-l row), so that row 3, between 1/2 and Backspace 1.5 keys
+    // wide, lines up with them.
     function _placeNumpad() {
         var width = numpadRows.width
         if (width <= 0 || _numpadKeys.length === 0)
             return
-        var w = width / 10
+        var w = width / numpad.units
         for (var r = 0; r < _numpadKeys.length; ++r) {
             var keys = _numpadKeys[r]
             var ended = keys[0].part === "shift"

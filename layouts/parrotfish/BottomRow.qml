@@ -44,7 +44,8 @@ KeyboardRow {
     // Chinese full-width signs (the pinyin layout), not in e-mail and URL fields.
     readonly property bool _chinese: parent && parent.script === "Hans"
     readonly property bool _numpad: !!parent && parent.numpadShown === true
-    readonly property string _numpadBottom: Arrangements.numpad.bottom
+    readonly property var _numpadSpec: parent && parent.numpad !== undefined ? parent.numpad : Arrangements.numpad
+    readonly property string _numpadBottom: _numpadSpec.bottom
     readonly property var _numpadMore: parent && parent.arrangementKey !== undefined
                                        ? Arrangements.numpadMore[parent.arrangementKey] || {} : {}
     readonly property bool _voice: !!parent && parent.voiceEnabled === true
@@ -132,17 +133,26 @@ KeyboardRow {
     // may not have followed the setting or the layout's width yet.
     function _setWidths() {
         var percent = parent && parent.spaceWidthPercent !== undefined ? parent.spaceWidthPercent : 100
-        var punctuation = splitActive ? punctuationKeyWidth : width / 10
+        var widest = parent && parent.spaceWidthMaxPercent !== undefined ? parent.spaceWidthMaxPercent : 100
+        var unit = _numpad ? width / _numpadSpec.units : width / 10
+        // Narrow Shift and Backspace (a key more in the last row): comma and period as wide
+        // as the letters; at the widest spacebar, comma and period under the
+        // first and last letter of the row above, narrower from there.
+        var narrow = !_numpad && !extra.active && !!parent && parent.narrowEnds === true
+        var punctuation = splitActive ? punctuationKeyWidth
+                        : narrow && _letterWidth > 0 ? Math.min(unit, _letterWidth) : unit
         var space = (width - 2 * (functionKeyWidth + punctuationKeyWidth)) * percent / 100
+        var letters = narrow ? parent.row3Letters() : 0
+        var under = letters > 2 ? (width - letters * punctuation) / 2 : narrow ? parent.endWidth() : 0
         // The numpad's 0 under its 8: the ends 1.5 keys wide, as 1/2 and Backspace.
-        var end = splitActive ? functionKeyWidth : _numpad ? width / 10 * 1.5
-                                                 : Math.max(shiftKeyWidth, (width - space) / 2 - punctuation)
+        var end = splitActive ? functionKeyWidth : _numpad ? unit * 1.5
+                : narrow ? under + Math.max(0, (width - 2 * (under + punctuation)) * (widest - percent) / (2 * widest))
+                : Math.max(shiftKeyWidth, (width - space) / 2 - punctuation)
         // The extra key (more letters a row): signs as wide as the letters;
         // ?123 and Enter as on the ten-key rows up to 100 %, from there down to
         // Shift and Backspace at the widest spacebar; the spacebar takes the rest.
         if (extra.active && !splitActive && _letterWidth > 0) {
             punctuation = _letterWidth
-            var widest = parent.spaceWidthMaxPercent
             if (percent > 100 && widest > 100)
                 end -= (end - Math.min(end, parent.endWidth())) * (percent - 100) / (widest - 100)
         }

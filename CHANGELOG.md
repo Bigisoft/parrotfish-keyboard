@@ -5,6 +5,18 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.1 (unreleased)
+
+### Improved
+
+- With the language keys on, the symbol pages show each sign once and
+  none goes missing (% is back with the numpad): ! and ? end the second
+  row, " is next to ', and the pages stay the same wherever the keys are.
+  The numpad shows the first page's other signs in a column of its own.
+- With a language key or the sticky key in the bottom letter row, comma
+  and period are as wide as the letters, and ?123 and Enter follow the
+  space key width setting.
+
 ## 1.6.0 (2026-12-20)
 
 ### New
