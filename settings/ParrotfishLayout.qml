@@ -30,7 +30,7 @@ Page {
 
     ConfigurationValue {
         id: languageKeysConfig
-        key: "/apps/parrotfish-keyboard/language-keys"   // "": the keyboard's _languageKeys
+        key: "/apps/parrotfish-keyboard/language-keys"   // read with KeySettings
         defaultValue: ""
     }
 
@@ -60,7 +60,7 @@ Page {
 
     ConfigurationValue {
         id: sideConfig
-        key: "/apps/parrotfish-keyboard/added-keys-side"   // right, left; "": 1.6.0's two (as the keyboard)
+        key: "/apps/parrotfish-keyboard/added-keys-side"   // read with KeySettings
         defaultValue: ""
     }
 
@@ -140,9 +140,7 @@ Page {
             ComboBox {
                 id: languageKeys
 
-                readonly property string setting: String(languageKeysConfig.value) !== "" ? String(languageKeysConfig.value)
-                                                  : sticky.on ? "single" : "false"
-                readonly property string mode: setting === "true" ? "full" : setting === "single" ? "single" : ""
+                readonly property string mode: KeySettings.languageKeys(languageKeysConfig.value, sticky.on)
                 readonly property var codes: Languages.selected(languagesConfig.value)
                 readonly property bool anyLetters: {
                     for (var i = 0; i < codes.length; ++i)
@@ -198,7 +196,7 @@ Page {
             // Not for the other scripts' layouts, which keep Jolla's keys.
             ComboBox {
                 id: sticky
-                readonly property bool on: stickyConfig.value !== false && stickyConfig.value !== "false"
+                readonly property bool on: KeySettings.stickyOn(stickyConfig.value)
                 readonly property bool otherScript: /parrotfish_(jcuken|greek)/.test(String(activeLayoutConfig.value))
 
                 width: parent.width
@@ -224,13 +222,8 @@ Page {
             }
 
             ComboBox {
-                readonly property bool keysLeft: {
-                    var v = String(sideConfig.value)
-                    if (v !== "")
-                        return v === "left"
-                    return sticky.on && String(oldStickySideConfig.value) === "left"
-                           || languageKeys.mode === "full" && String(oldLanguageSideConfig.value) === "left"
-                }
+                readonly property bool keysLeft: KeySettings.keysLeft(sideConfig.value, sticky.on, languageKeysConfig.value,
+                                                                      oldStickySideConfig.value, oldLanguageSideConfig.value)
 
                 width: parent.width
                 visible: !sticky.otherScript && (sticky.on || languageKeys.mode !== "")

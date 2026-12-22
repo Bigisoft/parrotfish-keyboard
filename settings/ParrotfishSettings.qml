@@ -53,7 +53,7 @@ Column {
 
     ConfigurationValue {
         id: languageKeysConfig
-        key: "/apps/parrotfish-keyboard/language-keys"   // "": the keyboard's _languageKeys
+        key: "/apps/parrotfish-keyboard/language-keys"   // read with KeySettings
         defaultValue: ""
     }
 
@@ -139,10 +139,9 @@ Column {
                 on.push(qsTr("numpad", "in a list"))
             else if (numberRowConfig.value !== false && numberRowConfig.value !== "false")
                 on.push(qsTr("number row", "in a list"))
-            var sticky = stickyConfig.value !== false && stickyConfig.value !== "false"
-            var keys = String(languageKeysConfig.value) !== "" ? String(languageKeysConfig.value)
-                       : sticky ? "single" : "false"
-            if (keys === "true")
+            var sticky = KeySettings.stickyOn(stickyConfig.value)
+            var keys = KeySettings.languageKeys(languageKeysConfig.value, sticky)
+            if (keys === "full")
                 on.push(qsTr("language keys", "in a list"))
             else if (keys === "single")
                 on.push(qsTr("single key", "in a list"))

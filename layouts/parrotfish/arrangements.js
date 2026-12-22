@@ -10,7 +10,10 @@
 // Keys: c caption, s shifted, y and y2 the two symbol pages, a and A
 // accents (not "as": a keyword for Qt 5.6's QML), fit = shrink the caption,
 // sticky = the sticky key (stickySigns), added = a key not on Jolla's
-// layout (a language key). get()'s Latin arrangements carry their `numpad`.
+// layout (a language key), slot = a language key's index in the language's
+// letters, fb = its caption for no letter, tinted = the language key's look
+// even then (the Single key), letterSlot = the slot whose letter the sticky
+// key offers. get()'s Latin arrangements carry their `numpad`.
 //
 // From en.qml (QWERTY), de.qml (QWERTZ) and fr.qml (AZERTY) of
 // jolla-keyboard 0.10.4 (Jolla Ltd., BSD-3-Clause, notice below); ЙЦУКЕН
@@ -820,6 +823,7 @@ function carry(from, to) {
 }
 
 // The arrangement called `name` (else QWERTY) with the layout's settings;
+// `languageKeys`: "full", "single" (the Single key) or "";
 // `lastRowLetter`: a typing language has a letter for the sticky key's place;
 // `variant`: the typing language whose own rows to show (variantOf());
 // `switchTo`: other(); `left`: the sticky key and the language keys on the left.

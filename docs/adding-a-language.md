@@ -27,7 +27,8 @@ know the language. Building and testing are described in
 - The letters on a keyboard: one of the arrangements in
   `layouts/parrotfish/arrangements.js`, with the language's letters on long
   press (`menu-letters`, below) and on its language keys (`extra-keys`:
-  the most frequent ones, in the places of the language's own keyboard), or a new arrangement taken from Jolla's
+  the most frequent ones, in the places of the language's own keyboard;
+  `single-key`: the one letter for the Single key setting), or a new arrangement taken from Jolla's
   layout for it (BSD-3-Clause, as the others; note the source in the
   file's header comment).
 - Other data sources (Hunspell, Wiktionary, UniMorph) depend on their
@@ -50,7 +51,7 @@ know the language. Building and testing are described in
 | File | What to put in it |
 |---|---|
 | `data/aosp/xx_wordlist.combined.gz` | the AOSP list, from the commit in `data/README.md`'s sources table (or a newer one, noted there) |
-| `data/rules/xx.language` | name, `script`, `experimental`, `menu-letters`, `extra-keys`, punctuation, `system-languages` (format: `tools/data/language-list.py`) |
+| `data/rules/xx.language` | name, `script`, `experimental`, `menu-letters`, `extra-keys`, `single-key`, punctuation, `system-languages` (format: `tools/data/language-list.py`) |
 | `data/rules/xx.rules` | spelling rules and generator settings (`data/README.md`); for languages with many forms per word, `suffix` and `compound` rules |
 | `data/rules/xx.keep`, `.lowercase`, `.shorthands`, `.paradigms` | optional, by hand (same table) |
 | `data/CMakeLists.txt` | `xx:<AOSP name>` in `PARROTFISH_LANGUAGES` (`xx:<folder>/xx` for a list outside `data/aosp/`) |

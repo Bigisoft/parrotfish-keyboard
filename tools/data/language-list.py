@@ -28,9 +28,9 @@ LANG.language, one setting a line (# comments):
                              the sticky key is off. "-" or left out: that
                              key keeps its sign (% or '). No line: the
                              language leaves the keys as they are (en, nl).
+                             In languages.json: 5 characters, "-" for none.
   single-key L               the letter of the Single key setting's one key
                              (es ñ); no line: an apostrophe (en, it)
-                             In languages.json: 5 characters, "-" for none.
 
 With PINNED (data/dictionaries.json, tools/data/languages-release.py),
 each language also gets "download": {url, size, sha256, pfdSize,

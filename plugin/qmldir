@@ -4,6 +4,7 @@ EmojiUtil 1.0 emojiutil.js
 Emoticons 1.0 emoticons.js
 Clock 1.0 clock.js
 FieldText 1.0 fieldtext.js
+KeySettings 1.0 keysettings.js
 EmojiBarButton 1.0 EmojiBarButton.qml
 BarHint 1.0 BarHint.qml
 CandidateGrid 1.0 CandidateGrid.qml

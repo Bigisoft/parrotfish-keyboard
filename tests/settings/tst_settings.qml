@@ -292,6 +292,24 @@ Item {
             p.destroy()
         }
 
+        // The rules the keyboard and the settings pages share.
+        function test_keySettings() {
+            verify(KeySettings.stickyOn(undefined) && KeySettings.stickyOn(true) && KeySettings.stickyOn("true"))
+            verify(!KeySettings.stickyOn(false) && !KeySettings.stickyOn("false"))
+            compare(KeySettings.languageKeys("", true), "single", "unset, sticky key on: the Single key")
+            compare(KeySettings.languageKeys(undefined, false), "", "unset, sticky key off: none")
+            compare(KeySettings.languageKeys(true, false), "full")
+            compare(KeySettings.languageKeys("true", true), "full")
+            compare(KeySettings.languageKeys("single", false), "single")
+            compare(KeySettings.languageKeys(false, true), "", "chosen off")
+            verify(KeySettings.keysLeft("left", false, "", "right", "right"))
+            verify(!KeySettings.keysLeft("right", true, true, "left", "left"), "chosen: the old ones don't count")
+            verify(KeySettings.keysLeft("", true, "", "left", "right"), "1.6.0's sticky key on the left")
+            verify(!KeySettings.keysLeft("", false, "", "left", "right"), "... unless it was off")
+            verify(KeySettings.keysLeft("", false, true, "right", "left"), "1.6.0's language keys on the left")
+            verify(!KeySettings.keysLeft("", true, "", "right", "left"), "... unless they were off")
+        }
+
         function test_layout() {
             var p = load("ParrotfishLayout.qml")
             var digits = byLabel(p, "Digits")

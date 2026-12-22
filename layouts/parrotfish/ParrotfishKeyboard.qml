@@ -35,7 +35,7 @@ KeyboardLayout {
         return p >= 40 && p <= 100 ? p : 75
     }
     // Off: Jolla's rows (arrangements.js).
-    readonly property bool stickyOn: stickyOnConfig.value !== false && stickyOnConfig.value !== "false"
+    readonly property bool stickyOn: KeySettings.stickyOn(stickyOnConfig.value)
     // The keys: set by each entry's file.
     property string arrangementKey: "qwerty"
     // Its script (Latn, Cyrl, Grek; Hans: Chinese, converted by the CJK
@@ -64,30 +64,30 @@ KeyboardLayout {
     property bool _scriptTyped: false
     property string _keysLanguage: ""
     readonly property var arrangement: Arrangements.get(arrangementKey, numberRowOn, stickyOn,
-                                                        languageKeysOn ? "full" : singleKeyOn ? "single" : "",
-                                                        _anyLastRowLetter, _variant, _switchTo,
-                                                        String(keysSideConfig.value) === "left")
+                                                        languageKeysOn ? "full" : _singleKeyOn ? "single" : "",
+                                                        _anyLastRowLetter, _variant, _switchTo, _keysLeft)
+    readonly property bool _keysLeft: KeySettings.keysLeft(keysSideConfig.value, stickyOn, languageKeysConfig.value,
+                                                           oldStickySideConfig.value, oldLanguageSideConfig.value)
 
-    // The language keys' language (LANG.language's extra-keys): the one the
+    // The language keys' language (LANG.language's extra-keys, or single-key
+    // for the Single key): the one the
     // handler remembers (last-language), so that they change between words.
     property string groupLanguage: ""
     readonly property string groupLetters: groupLanguage === "" ? ""
-                                           : singleKeyOn ? Languages.singleKey(groupLanguage)
+                                           : _singleKeyOn ? Languages.singleKey(groupLanguage)
                                            : Languages.extraKeys(groupLanguage)
     property bool _anyGroupLanguage: false
     // A typing language has a letter for the sticky key's place (the 5th of
     // its extra-keys).
     property bool _anyLastRowLetter: false
-    // Unset: the Single key while the sticky key is on, else none.
-    readonly property string _languageKeys: String(languageKeysConfig.value) !== "" ? String(languageKeysConfig.value)
-                                            : stickyOn ? "single" : "false"
-    readonly property bool languageKeysOn: _languageKeys === "true"
+    readonly property string _languageKeys: KeySettings.languageKeys(languageKeysConfig.value, stickyOn)
+    readonly property bool languageKeysOn: _languageKeys === "full"
                                            && _anyGroupLanguage && script === "Latn"
     // The Single key setting: one language key in the sticky key's place, an
     // apostrophe for a language without a letter for it; with the sticky key
     // on, the letter is on the sticky key's long press.
-    readonly property bool singleKeyOn: _languageKeys === "single" && script === "Latn"
-    onSingleKeyOnChanged: _updateGroupLanguage()
+    readonly property bool _singleKeyOn: _languageKeys === "single" && script === "Latn"
+    on_SingleKeyOnChanged: _updateGroupLanguage()
     // Bumped when letters change in place: the handler's check compares places only.
     property int keysRevision: 0
     onGroupLettersChanged: keysRevision++
@@ -144,7 +144,7 @@ KeyboardLayout {
     }
 
     // The language letter the sticky key offers besides its signs (letterSlot), or "".
-    readonly property string stickyLetter: {
+    readonly property string _stickyLetter: {
         var rows = arrangement.rows
         for (var r = 0; r < rows.length; ++r)
             for (var i = 0; i < rows[r].keys.length; ++i)
@@ -157,7 +157,7 @@ KeyboardLayout {
     readonly property string stickySign: {
         var v = String(stickyConfig.value)
         if (v === "letter")
-            return stickyLetter !== "" ? stickyLetter : "'"
+            return _stickyLetter !== "" ? _stickyLetter : "'"
         return v.length === 1 && Arrangements.stickySigns.indexOf(v) >= 0 ? v : "'"
     }
     onStickySignChanged: keysRevision++
@@ -344,13 +344,7 @@ KeyboardLayout {
             keyboard.autocaps = false
         _applyDragThreshold()
         if (String(keysSideConfig.value) === "")
-            keysSideConfig.value = _oldKeysLeft() ? "left" : "right"
-    }
-
-    // 1.6.0 had a side for each: left if a key shown then was on the left.
-    function _oldKeysLeft() {
-        return String(stickyOnConfig.value) !== "false" && String(oldStickySideConfig.value) === "left"
-               || String(languageKeysConfig.value) === "true" && String(oldLanguageSideConfig.value) === "left"
+            keysSideConfig.value = _keysLeft ? "left" : "right"   // 1.6.0's sides, kept once
     }
 
     function _updateGroupLanguage() {
@@ -369,8 +363,8 @@ KeyboardLayout {
         }
         var claim = [], lastRow = false
         for (var i = 0; i < codes.length; ++i) {
-            var letters = singleKeyOn ? Languages.singleKey(codes[i]) : Languages.extraKeys(codes[i])
-            if (letters !== "" || singleKeyOn)   // the Single key: ' for a language without a letter
+            var letters = _singleKeyOn ? Languages.singleKey(codes[i]) : Languages.extraKeys(codes[i])
+            if (letters !== "" || _singleKeyOn)   // the Single key: ' for a language without a letter
                 claim.push(codes[i])
             if (letters.length > 4 && letters.charAt(4) !== "-")
                 lastRow = true
@@ -385,8 +379,8 @@ KeyboardLayout {
     }
 
     // The letter of a language key at `slot` of the language's letters (0-2
-    // the group, 3 the number row's last key, 4 the sticky key's place), or
-    // `fallback` for "-".
+    // the group, 3 the number row's last key, 4 the sticky key's place; the
+    // Single key's at 0), or `fallback` for "-".
     function _slotLetter(slot, fallback) {
         var c = groupLetters.charAt(slot)
         return c !== "" && c !== "-" ? c : fallback
@@ -396,6 +390,7 @@ KeyboardLayout {
         return upper.length === 1 ? upper : c   // ß stays ß
     }
     // `tinted`: the language key's look also with the fallback (the Single key).
+    // A ' in the sticky key's place (the Single key's, the full set's) offers its signs.
     function _bindSlot(key, slot, fallback, tinted) {
         key.group = Qt.binding(function() { return tinted || parrotfishLayout._slotLetter(slot, "") !== "" })
         key.caption = Qt.binding(function() { return parrotfishLayout._slotLetter(slot, fallback) })
@@ -504,7 +499,7 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: languageKeysConfig
-        key: "/apps/parrotfish-keyboard/language-keys"   // false, true (full set), single; "": _languageKeys
+        key: "/apps/parrotfish-keyboard/language-keys"   // read with KeySettings
         defaultValue: ""
     }
 
@@ -522,19 +517,19 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: keysSideConfig
-        key: "/apps/parrotfish-keyboard/added-keys-side"   // right, left: the sticky key's and the language keys'
+        key: "/apps/parrotfish-keyboard/added-keys-side"   // right, left; read with KeySettings
         defaultValue: ""
     }
 
     ConfigurationValue {
         id: oldStickySideConfig
-        key: "/apps/parrotfish-keyboard/sticky-side"   // 1.6.0's, read once (_oldKeysLeft)
+        key: "/apps/parrotfish-keyboard/sticky-side"   // 1.6.0's (KeySettings.keysLeft)
         defaultValue: "right"
     }
 
     ConfigurationValue {
         id: oldLanguageSideConfig
-        key: "/apps/parrotfish-keyboard/language-keys-side"   // 1.6.0's, read once (_oldKeysLeft)
+        key: "/apps/parrotfish-keyboard/language-keys-side"   // 1.6.0's (KeySettings.keysLeft)
         defaultValue: "right"
     }
 
@@ -738,7 +733,7 @@ KeyboardLayout {
         onPicked: {
             if (Arrangements.stickySigns.indexOf(sign) >= 0)
                 stickyConfig.value = sign
-            else if (sign !== "" && sign.toLowerCase() === parrotfishLayout.stickyLetter)
+            else if (sign !== "" && sign.toLowerCase() === parrotfishLayout._stickyLetter)
                 stickyConfig.value = "letter"
         }
     }
@@ -935,9 +930,9 @@ KeyboardLayout {
                     key.sticky = true
                     key.caption = Qt.binding(function() { return parrotfishLayout.stickySign })
                     key.captionShifted = Qt.binding(function() { return parrotfishLayout._upper(parrotfishLayout.stickySign) })
-                    key.accents = Qt.binding(function() { return Arrangements.stickyMenu(parrotfishLayout.stickyLetter) })
+                    key.accents = Qt.binding(function() { return Arrangements.stickyMenu(parrotfishLayout._stickyLetter) })
                     key.accentsShifted = Qt.binding(function() {
-                        return Arrangements.stickyMenu(parrotfishLayout._upper(parrotfishLayout.stickyLetter))
+                        return Arrangements.stickyMenu(parrotfishLayout._upper(parrotfishLayout._stickyLetter))
                     })
                 }
                 keys.push(key)
