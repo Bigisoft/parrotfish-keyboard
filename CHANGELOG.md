@@ -20,6 +20,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   letter, the language's own first and the rest behind ›, without the
   plain letter and the signs. With *Accent on long press* it starts on the
   language's next letter, not on the key's own.
+- Long-press menus open after 400 ms by default (was 500); a delay you
+  set stays as it is.
 
 ## 1.6.0 (2026-12-20)
 

@@ -87,7 +87,7 @@ KeyboardLayout {
     // Until a long press opens a menu, in ms (Jolla's: 500).
     readonly property int longPressDelay: {
         var ms = parseInt(longPressDelayConfig.value)
-        return ms >= 250 && ms <= 800 ? ms : 500
+        return ms >= 250 && ms <= 800 ? ms : 400
     }
 
     // Key backgrounds (parrotfish/KeyBackground.qml).
@@ -527,7 +527,7 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: longPressDelayConfig
-        key: "/apps/parrotfish-keyboard/long-press-delay"   // ms, 250-800 (default 500)
+        key: "/apps/parrotfish-keyboard/long-press-delay"   // ms, 250-800 (default 400)
         defaultValue: ""
     }
 

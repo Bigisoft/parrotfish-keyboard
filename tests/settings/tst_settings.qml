@@ -223,11 +223,11 @@ Item {
             compare(byLabel(p, "Typing aids").value, "2 on", "disabled without French: not counted")
             verify(byLabel(p, "Drag Backspace to delete words") === null, "on the Gestures page")
             var delay = byLabel(p, "Long-press menu delay")
-            compare(delay.value, 500, "Jolla's")
+            compare(delay.value, 400, "the default")
             Dconf.values = {"/apps/parrotfish-keyboard/long-press-delay": "300"}
             compare(delay.value, 300)
             Dconf.values = {"/apps/parrotfish-keyboard/long-press-delay": "100"}
-            compare(delay.value, 500, "out of range")
+            compare(delay.value, 400, "out of range: the default")
             p.destroy()
         }
 

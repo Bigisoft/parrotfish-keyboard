@@ -115,7 +115,7 @@ Page {
                 minimumValue: 250
                 maximumValue: 800
                 stepSize: 50
-                defaultValue: 500
+                defaultValue: 400
                 suffix: " ms"
             }
         }
