@@ -878,10 +878,6 @@
         <translation>V francoskem besedilu ohrani presledek po izbranem predlogu</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Samo s francoščino med jeziki pisanja</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Presledek spremeni :-) v 🙂. Sicer ga ponudi gumb za emojije</translation>
     </message>

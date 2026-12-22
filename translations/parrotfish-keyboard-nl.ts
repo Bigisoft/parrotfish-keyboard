@@ -874,10 +874,6 @@
         <translation>Houdt in Franse tekst de spatie na een gekozen suggestie</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Alleen met Frans als typtaal</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Spatie maakt van :-) 🙂. Anders biedt de emojiknop het aan</translation>
     </message>

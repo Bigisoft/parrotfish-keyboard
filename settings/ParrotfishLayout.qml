@@ -193,14 +193,13 @@ Page {
                 }
             }
 
-            // Not for the other scripts' layouts, which keep Jolla's keys.
+            // Not for the other scripts' layouts, which keep Jolla's keys: said, not disabled.
             ComboBox {
                 id: sticky
                 readonly property bool on: KeySettings.stickyOn(stickyConfig.value)
                 readonly property bool otherScript: /parrotfish_(jcuken|greek)/.test(String(activeLayoutConfig.value))
 
                 width: parent.width
-                enabled: !otherScript
                 label: qsTr("Sticky key")
                 description: otherScript ? qsTr("Only for the Latin layouts")
                              : qsTr("Keeps the last sign picked from its long press")
@@ -226,7 +225,7 @@ Page {
                                                                       oldStickySideConfig.value, oldLanguageSideConfig.value)
 
                 width: parent.width
-                visible: !sticky.otherScript && (sticky.on || languageKeys.mode !== "")
+                visible: sticky.on || languageKeys.mode !== ""
                 label: qsTr("Side")
                 description: languageKeys.mode === "full" && sticky.on ? qsTr("For the language keys and the sticky key")
                              : sticky.on ? qsTr("For the sticky key")

@@ -872,10 +872,6 @@
         <translation>Во французском тексте сохраняет пробел после выбранной подсказки</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Только если французский — язык ввода</translation>
-    </message>
-    <message>
         <source>Replace emoticons</source>
         <translation>Заменять смайлики</translation>
     </message>

@@ -870,10 +870,6 @@
         <translation>Σε γαλλικό κείμενο, κρατά το διάστημα μετά από μια επιλεγμένη πρόταση</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Μόνο με τα γαλλικά ως γλώσσα πληκτρολόγησης</translation>
-    </message>
-    <message>
         <source>Replace emoticons</source>
         <translation>Αντικατάσταση emoticon</translation>
     </message>

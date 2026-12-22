@@ -870,10 +870,6 @@
         <translation>在法语文本中，保留所选建议后的空格</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>仅当法语为输入语言时</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>空格会把 :-) 变成 🙂，否则由表情按钮提供</translation>
     </message>

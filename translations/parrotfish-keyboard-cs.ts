@@ -876,10 +876,6 @@
         <translation>V francouzském textu ponechá mezeru po vybraném návrhu</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Jen s francouzštinou mezi jazyky psaní</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Mezera změní :-) na 🙂. Jinak ho nabídne tlačítko emoji</translation>
     </message>

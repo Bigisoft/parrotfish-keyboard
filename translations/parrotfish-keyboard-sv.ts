@@ -874,10 +874,6 @@
         <translation>Behåller i fransk text blanksteget efter ett valt förslag</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Bara med franska som skrivspråk</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Mellanslag gör :-) till 🙂. Annars erbjuder emojiknappen den</translation>
     </message>

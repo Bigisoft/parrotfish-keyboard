@@ -223,13 +223,16 @@ Item {
             byLabel(a, "Accent on long press").clicked(null)
             compare(Dconf.values["/apps/parrotfish-keyboard/long-press-accent"], true)
             verify(byLabel(a, "Long-press menu delay") === null, "on the Typing page")
+            var french = byLabel(a, "Space before ! ? : ;")
+            verify(french.enabled, "also without French: the description says where it applies")
+            compare(french.description, "In French text, keeps the space after a picked suggestion")
             a.destroy()
             Dconf.values = {"/apps/parrotfish-keyboard/long-press-accent": true}
             p = load("ParrotfishTyping.qml")
             compare(byLabel(p, "Typing aids").value, "3 on")
             Dconf.values = {"/apps/parrotfish-keyboard/space-before-punctuation": true,
                             "/apps/parrotfish-keyboard/languages": "en"}
-            compare(byLabel(p, "Typing aids").value, "2 on", "disabled without French: not counted")
+            compare(byLabel(p, "Typing aids").value, "2 on", "without French it does nothing: not counted")
             verify(byLabel(p, "Drag Backspace to delete words") === null, "on the Gestures page")
             var delay = byLabel(p, "Long-press menu delay")
             compare(delay.value, 400, "the default")
@@ -384,8 +387,8 @@ Item {
             verify(byLabel(p, "Language keys").description !== none, "German has some")
             Dconf.values = {"/sailfish/text_input/active_layout": "parrotfish_greek.qml"}
             compare(byLabel(p, "Sticky key").description, "Only for the Latin layouts")
-            verify(!byLabel(p, "Sticky key").enabled)
-            verify(!side.visible, "Jolla's keys")
+            verify(byLabel(p, "Sticky key").enabled, "enabled: the description says where it applies")
+            verify(side.visible)
             p.destroy()
         }
 

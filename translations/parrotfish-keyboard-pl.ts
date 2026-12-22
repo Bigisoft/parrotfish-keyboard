@@ -876,10 +876,6 @@
         <translation>W tekście francuskim zostawia spację po wybranej podpowiedzi</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Tylko z francuskim wśród języków pisania</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Spacja zamienia :-) na 🙂. W przeciwnym razie proponuje je przycisk emoji</translation>
     </message>

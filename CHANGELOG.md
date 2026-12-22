@@ -27,7 +27,9 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   language's letter (ñ for Spanish, ' where there is none). A sign you
   picked on the sticky key and a *Language keys* choice stay as they are;
   with the sticky key off, the keyboard doesn't change.
-- *Key highlight* can always be set.
+- *Key highlight*, *Sticky key* (also with a Cyrillic or Greek keyboard
+  in use) and *Space before ! ? : ;* (also without French) can always be
+  set; their descriptions say where they apply.
 - With the language keys on, the symbol pages show each sign once and
   none goes missing (% is back with the numpad): ! and ? end the second
   row, " is next to ', and the pages stay the same wherever the keys are.

@@ -876,10 +876,6 @@
         <translation>În textul francez, păstrează spațiul după o sugestie aleasă</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Doar cu franceza printre limbile de tastare</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Spațiul transformă :-) în 🙂. Altfel, butonul de emoji îl oferă</translation>
     </message>

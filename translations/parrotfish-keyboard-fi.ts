@@ -874,10 +874,6 @@
         <translation>Säilyttää ranskankielisessä tekstissä välilyönnin valitun ehdotuksen jälkeen</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Vain kun ranska on kirjoituskielenä</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Välilyönti muuttaa :-) muotoon 🙂. Muuten emojipainike tarjoaa sitä</translation>
     </message>

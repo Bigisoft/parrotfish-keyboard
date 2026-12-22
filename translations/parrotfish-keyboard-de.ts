@@ -874,10 +874,6 @@
         <translation>Behält in französischem Text das Leerzeichen nach einem gewählten Vorschlag</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Nur mit Französisch als Eingabesprache</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Leertaste macht aus :-) 🙂. Sonst bietet die Emoji-Taste es an</translation>
     </message>

@@ -876,10 +876,6 @@
         <translation>U francuskom tekstu zadržava razmak nakon odabranog prijedloga</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Samo s francuskim među jezicima pisanja</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Razmak pretvara :-) u 🙂. Inače ga nudi gumb za emojije</translation>
     </message>

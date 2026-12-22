@@ -874,10 +874,6 @@
         <translation>Em texto francês, mantém o espaço após uma sugestão escolhida</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Somente com o francês entre os idiomas de digitação</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>O espaço transforma :-) em 🙂. Senão, o botão de emoji o oferece</translation>
     </message>

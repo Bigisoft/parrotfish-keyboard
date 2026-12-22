@@ -874,10 +874,6 @@
         <translation>Beholder i fransk tekst mellomrommet etter et valgt forslag</translation>
     </message>
     <message>
-        <source>Only with French as a typing language</source>
-        <translation>Bare med fransk som skrivespråk</translation>
-    </message>
-    <message>
         <source>Space turns :-) into 🙂. Otherwise the emoji button offers it</source>
         <translation>Mellomrom gjør :-) til 🙂. Ellers tilbyr emojiknappen det</translation>
     </message>
