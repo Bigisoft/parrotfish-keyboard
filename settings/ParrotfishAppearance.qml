@@ -10,10 +10,6 @@ import Nemo.Configuration 1.0
 Page {
     id: page
 
-    SettingFlag { id: languageKeys; name: "language-keys" }
-    SettingFlag { id: numpad; name: "numpad" }
-    SettingFlag { id: sticky; name: "sticky"; byDefault: true }
-
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
@@ -47,13 +43,11 @@ Page {
 
             SettingCombo {
                 key: "accent-tint"
-                enabled: languageKeys.on || (languageKeys.value === "single" && !sticky.on) || numpad.on
                 label: qsTr("Key highlight")
                 values: ["0", "15", "25"]
                 defaultValue: "15"
                 texts: [qsTr("Off", "key highlight"), qsTr("Subtle"), qsTr("Strong")]
-                description: enabled ? qsTr("Language keys and numpad digits")
-                                     : qsTr("Only with language keys or the numpad")
+                description: qsTr("Language keys and numpad digits")
             }
 
             SettingSlider {

@@ -30,8 +30,8 @@ Page {
 
     ConfigurationValue {
         id: languageKeysConfig
-        key: "/apps/parrotfish-keyboard/language-keys"
-        defaultValue: false
+        key: "/apps/parrotfish-keyboard/language-keys"   // "": the keyboard's _languageKeys
+        defaultValue: ""
     }
 
     ConfigurationValue {
@@ -55,7 +55,7 @@ Page {
     ConfigurationValue {
         id: stickySignConfig
         key: "/apps/parrotfish-keyboard/sticky-key"   // the keyboard's stickySign
-        defaultValue: "'"
+        defaultValue: "letter"
     }
 
     ConfigurationValue {
@@ -140,8 +140,9 @@ Page {
             ComboBox {
                 id: languageKeys
 
-                readonly property string mode: String(languageKeysConfig.value) === "true" ? "full"
-                                               : String(languageKeysConfig.value) === "single" ? "single" : ""
+                readonly property string setting: String(languageKeysConfig.value) !== "" ? String(languageKeysConfig.value)
+                                                  : sticky.on ? "single" : "false"
+                readonly property string mode: setting === "true" ? "full" : setting === "single" ? "single" : ""
                 readonly property var codes: Languages.selected(languagesConfig.value)
                 readonly property bool anyLetters: {
                     for (var i = 0; i < codes.length; ++i)

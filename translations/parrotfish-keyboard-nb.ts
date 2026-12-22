@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Språktaster og sifrene på talltastaturet</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Bare med språktaster eller talltastatur</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

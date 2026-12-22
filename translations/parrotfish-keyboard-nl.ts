@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Taaltoetsen en cijfers van het cijferblok</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Alleen met taaltoetsen of het cijferblok</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

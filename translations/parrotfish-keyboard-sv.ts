@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Språktangenter och sifferknappsatsens siffror</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Bara med språktangenter eller sifferknappsats</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

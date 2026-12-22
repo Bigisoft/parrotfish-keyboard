@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Jezikovne tipke in števke številčnice</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Samo z jezikovnimi tipkami ali številčnico</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

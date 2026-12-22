@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Πλήκτρα γλώσσας και ψηφία αριθμητικού πληκτρολογίου</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Μόνο με πλήκτρα γλώσσας ή αριθμητικό πληκτρολόγιο</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

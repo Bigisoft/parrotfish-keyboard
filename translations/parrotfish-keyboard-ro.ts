@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Tastele de limbă și cifrele tastaturii numerice</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Doar cu tastele de limbă sau tastatura numerică</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>语言按键和数字键盘的数字</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>仅在启用语言按键或数字键盘时</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

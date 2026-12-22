@@ -78,12 +78,15 @@ KeyboardLayout {
     // A typing language has a letter for the sticky key's place (the 5th of
     // its extra-keys).
     property bool _anyLastRowLetter: false
-    readonly property bool languageKeysOn: String(languageKeysConfig.value) === "true"
+    // Unset: the Single key while the sticky key is on, else none.
+    readonly property string _languageKeys: String(languageKeysConfig.value) !== "" ? String(languageKeysConfig.value)
+                                            : stickyOn ? "single" : "false"
+    readonly property bool languageKeysOn: _languageKeys === "true"
                                            && _anyGroupLanguage && script === "Latn"
     // The Single key setting: one language key in the sticky key's place, an
     // apostrophe for a language without a letter for it; with the sticky key
     // on, the letter is on the sticky key's long press.
-    readonly property bool singleKeyOn: String(languageKeysConfig.value) === "single" && script === "Latn"
+    readonly property bool singleKeyOn: _languageKeys === "single" && script === "Latn"
     onSingleKeyOnChanged: _updateGroupLanguage()
     // Bumped when letters change in place: the handler's check compares places only.
     property int keysRevision: 0
@@ -501,14 +504,14 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: languageKeysConfig
-        key: "/apps/parrotfish-keyboard/language-keys"   // false, true (full set), single
-        defaultValue: false
+        key: "/apps/parrotfish-keyboard/language-keys"   // false, true (full set), single; "": _languageKeys
+        defaultValue: ""
     }
 
     ConfigurationValue {
         id: stickyConfig
         key: "/apps/parrotfish-keyboard/sticky-key"   // one of Arrangements.stickySigns, letter
-        defaultValue: "'"
+        defaultValue: "letter"
     }
 
     ConfigurationValue {

@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Sprachtasten und Ziffern des Ziffernblocks</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Nur mit Sprachtasten oder Ziffernblock</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

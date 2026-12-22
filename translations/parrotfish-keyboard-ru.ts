@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Языковые клавиши и цифры цифрового блока</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Только с языковыми клавишами или цифровым блоком</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

@@ -13,8 +13,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   AZERTY) with the letter your language needs most there, such as ñ for
   Spanish, ç for Catalan or é for Portuguese, and an apostrophe for
   languages without one. It follows the language you type. With the
-  sticky key on, the sticky key offers that letter on its long press,
-  and keeps it once picked.
+  sticky key on, the sticky key shows that letter instead, with its signs
+  on the long press.
 - **Side** (*Layout*): the sticky key and the language keys go to the
   right or the left together; if one of them was on the left, both start
   there.
@@ -23,6 +23,11 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 ### Improved
 
+- Untouched settings now give the Single key with the sticky key on the
+  language's letter (ñ for Spanish, ' where there is none). A sign you
+  picked on the sticky key and a *Language keys* choice stay as they are;
+  with the sticky key off, the keyboard doesn't change.
+- *Key highlight* can always be set.
 - With the language keys on, the symbol pages show each sign once and
   none goes missing (% is back with the numpad): ! and ? end the second
   row, " is next to ', and the pages stay the same wherever the keys are.

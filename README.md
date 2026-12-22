@@ -64,7 +64,8 @@ What it adds to Jolla's keyboard:
   language you are typing on keys of their own (å ö ä for Swedish, ł ę ż
   for Polish), and change with it. A dot marks the keys with more
   characters; a long press (its delay can be set) shows your languages'
-  accents first, and the sticky key keeps the last sign you picked. Digits
+  accents first, and the sticky key keeps the last sign you picked (at
+  first your language's own letter, ñ for Spanish or ç for Catalan). Digits
   come in a number row or as a numpad on the ?123 page, with their
   superscripts and fractions on a long press.
 - **Customizable, and at home on Sailfish:** it looks like Jolla's keyboard,

@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Tasti della lingua e cifre del tastierino</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Solo con i tasti della lingua o il tastierino</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

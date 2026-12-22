@@ -110,7 +110,7 @@ Item {
             var s = load("ParrotfishSettings.qml")
             verify(byLabel(s, "Version dev") !== null, "version shown")
             compare(byLabel(s, "Appearance").value, "No fill, no border")
-            compare(byLabel(s, "Layout").value, "Number row, sticky key")
+            compare(byLabel(s, "Layout").value, "Number row, single key, sticky key")
             Dconf.values = {"/apps/parrotfish-keyboard/key-fill": "shaded",
                             "/apps/parrotfish-keyboard/key-border": "line",
                             "/apps/parrotfish-keyboard/languages": "en it ru"}
@@ -123,7 +123,7 @@ Item {
                             "/apps/parrotfish-keyboard/language-keys": true}
             compare(byLabel(s, "Layout").value, "Language keys, sticky key")
             Dconf.values = {"/apps/parrotfish-keyboard/numpad": true}
-            compare(byLabel(s, "Layout").value, "Numpad, sticky key")
+            compare(byLabel(s, "Layout").value, "Numpad, single key, sticky key")
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single"}
             compare(byLabel(s, "Layout").value, "Number row, single key, sticky key")
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
@@ -297,13 +297,14 @@ Item {
             var digits = byLabel(p, "Digits")
             compare(digits.currentIndex, 2)   // Smaller row
             compare(byLabel(p, "Sticky key").currentIndex, 1)   // on
-            compare(byLabel(p, "Language keys").currentIndex, 0)   // off by default
+            compare(byLabel(p, "Language keys").currentIndex, 1, "the Single key by default")
             verify(find(p, function(i) { return i.__inputMethodExtensions !== undefined }) !== null, "preview")
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
                             "/apps/parrotfish-keyboard/sticky": false}
             compare(digits.currentIndex, 0)
             compare(digits.description, "Digits behind the ?123 key")
             compare(byLabel(p, "Sticky key").currentIndex, 0)   // off
+            compare(byLabel(p, "Language keys").currentIndex, 0, "unset, sticky key off: none")
             Dconf.values = {"/apps/parrotfish-keyboard/numpad": true}
             compare(digits.currentIndex, 3)
             compare(digits.description, "A keypad behind the ?123 key")
@@ -343,7 +344,7 @@ Item {
                             "/apps/parrotfish-keyboard/languages": "en"}
             compare(byLabel(p, "Language keys").description, "None of your typing languages has a letter for it")
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single", "/apps/parrotfish-keyboard/sticky": false,
-                            "/apps/parrotfish-keyboard/languages": "es en"}
+                            "/apps/parrotfish-keyboard/languages": "es en", "/apps/parrotfish-keyboard/sticky-key": "@"}
             compare(byLabel(p, "Language keys").description, "One key that follows the language you type: ñ '")
             // Single key and sticky key together: the sticky key starts on the language letter.
             menuItem(byLabel(p, "Sticky key"), "On").clicked()
@@ -387,14 +388,9 @@ Item {
             verify(byLabel(p, "Long-press hint").checked)
             var tint = byLabel(p, "Key highlight")
             compare(tint.currentIndex, 1)   // Subtle
-            verify(!tint.enabled, "neither language keys nor the numpad")
-            compare(tint.description, "Only with language keys or the numpad")
-            Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single"}
-            verify(!tint.enabled, "the Single key's letter on the sticky key")
-            Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single", "/apps/parrotfish-keyboard/sticky": false}
-            verify(tint.enabled, "the Single key is a language key")
+            verify(tint.enabled, "always: it says where it applies")
+            compare(tint.description, "Language keys and numpad digits")
             Dconf.values = {"/apps/parrotfish-keyboard/numpad": true, "/apps/parrotfish-keyboard/accent-tint": "25"}
-            verify(tint.enabled)
             compare(tint.currentIndex, 2)
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": true, "/apps/parrotfish-keyboard/accent-tint": "0"}
             verify(tint.enabled)

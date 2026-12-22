@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Touches de langue et chiffres du pavé numérique</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Seulement avec les touches de langue ou le pavé numérique</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

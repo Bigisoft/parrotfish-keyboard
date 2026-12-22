@@ -183,10 +183,6 @@
         <source>Language keys and numpad digits</source>
         <translation>Kielinäppäimet ja numeronäppäimistön numerot</translation>
     </message>
-    <message>
-        <source>Only with language keys or the numpad</source>
-        <translation>Vain kielinäppäinten tai numeronäppäimistön kanssa</translation>
-    </message>
 </context>
 <context>
     <name>ParrotfishCjkHandler</name>

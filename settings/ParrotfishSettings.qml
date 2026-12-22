@@ -53,8 +53,8 @@ Column {
 
     ConfigurationValue {
         id: languageKeysConfig
-        key: "/apps/parrotfish-keyboard/language-keys"
-        defaultValue: false
+        key: "/apps/parrotfish-keyboard/language-keys"   // "": the keyboard's _languageKeys
+        defaultValue: ""
     }
 
     ConfigurationValue {
@@ -139,12 +139,14 @@ Column {
                 on.push(qsTr("numpad", "in a list"))
             else if (numberRowConfig.value !== false && numberRowConfig.value !== "false")
                 on.push(qsTr("number row", "in a list"))
-            var single = String(languageKeysConfig.value) === "single"
-            if (String(languageKeysConfig.value) === "true")
+            var sticky = stickyConfig.value !== false && stickyConfig.value !== "false"
+            var keys = String(languageKeysConfig.value) !== "" ? String(languageKeysConfig.value)
+                       : sticky ? "single" : "false"
+            if (keys === "true")
                 on.push(qsTr("language keys", "in a list"))
-            else if (single)
+            else if (keys === "single")
                 on.push(qsTr("single key", "in a list"))
-            if (stickyConfig.value !== false && stickyConfig.value !== "false")
+            if (sticky)
                 on.push(qsTr("sticky key", "in a list"))
             var text = on.join(qsTr(", ", "list separator")) || qsTr("Off", "layout")
             return text.charAt(0).toUpperCase() + text.slice(1)
