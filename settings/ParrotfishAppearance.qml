@@ -46,7 +46,7 @@ Page {
 
             SettingCombo {
                 key: "accent-tint"
-                enabled: languageKeys.on || numpad.on
+                enabled: languageKeys.on || languageKeys.value === "single" || numpad.on
                 label: qsTr("Key highlight")
                 values: ["0", "15", "25"]
                 defaultValue: "15"

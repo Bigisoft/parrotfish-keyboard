@@ -43,12 +43,12 @@ TestCase {
 
     // get() with the defaults of the settings, `changes` over them.
     function arrangement(name, changes) {
-        var s = {"numberRow": false, "stickySide": "right", "stickyOn": true, "languageKeys": false,
-                 "languageSide": "right", "lastRowLetter": false, "variant": "", "switchTo": ""}
+        var s = {"numberRow": false, "stickySide": "right", "stickyOn": true, "languageKeys": "",
+                 "lastRowLetter": false, "variant": "", "switchTo": ""}
         for (var p in changes)
             s[p] = changes[p]
-        return Arr.get(name, s.numberRow, s.stickySide, s.stickyOn, s.languageKeys, s.languageSide,
-                       s.lastRowLetter, s.variant, s.switchTo)
+        return Arr.get(name, s.numberRow, s.stickySide, s.stickyOn, s.languageKeys, s.lastRowLetter, s.variant,
+                       s.switchTo)
     }
 
     function test_defaults() {
@@ -75,16 +75,32 @@ TestCase {
     }
 
     function test_languageKeys() {
-        compare(show(arrangement("qwerty", {"languageKeys": true})),
+        compare(show(arrangement("qwerty", {"languageKeys": "full"})),
                 "5:q w e r t y u i o p _#0 | 5:a s d f g h j k l _#1 _#2 | 5:z x c v b n m '*",
                 "the sticky key to the last row")
-        compare(show(arrangement("qwerty", {"languageKeys": true, "languageSide": "left"})),
-                "6:_#0 q w e r t y u i o p | 7:_#1 _#2 a s d f g h j k l | 5:z x c v b n m '*")
-        compare(show(arrangement("qwertz", {"languageKeys": true})),
+        compare(show(arrangement("qwertz", {"languageKeys": "full"})),
                 "5:q w e r t z u i o p ü#0 | 5:a s d f g h j k l ö#1 ä#2 | 5:y x c v b n m '*")
-        compare(show(arrangement("qwertz", {"languageKeys": true, "stickyOn": false, "lastRowLetter": true})),
+        compare(show(arrangement("qwertz", {"languageKeys": "full", "stickyOn": false, "lastRowLetter": true})),
                 "5:q w e r t z u i o p ü#0 | 5:a s d f g h j k l ö#1 ä#2 | 5:y x c v b n m '#4",
                 "a language key in the sticky key's place")
+    }
+
+    // One language key in the sticky key's place, with its signs; no sticky key.
+    function test_singleKey() {
+        var single = {"languageKeys": "single"}
+        compare(show(arrangement("qwerty", single)),
+                "5:q w e r t y u i o p | 5:a s d f g h j k l '#0 | 5:z x c v b n m")
+        compare(show(arrangement("qwertz", single)),
+                "5:q w e r t z u i o p | 5:a s d f g h j k l '#0 | 5:y x c v b n m")
+        compare(show(arrangement("azerty", single)),
+                "5:a z e r t y u i o p | 5:q s d f g h j k l m | 5:w x c v b n '#0", "after N")
+        var names = ["qwerty", "qwertz", "azerty"]
+        for (var n = 0; n < names.length; ++n) {
+            compare(places(arrangement(names[n], single)), places(arrangement(names[n], {})),
+                    names[n] + ": the sticky key's signs")
+            compare(show(arrangement(names[n], {"languageKeys": "single", "stickyOn": false, "stickySide": "left"})),
+                    show(arrangement(names[n], single)), names[n] + ": the sticky key's settings don't count")
+        }
     }
 
     function test_numberRow() {
@@ -93,8 +109,8 @@ TestCase {
         compare(a.rows[0].keys[0].y, arrangement("qwerty", {}).rows[0].keys[0].y2,
                 "the second page's first row moves to the first")
         compare(a.rows[0].keys[0].y2, Arr.freeRow.split(" ")[0])
-        compare(show(arrangement("qwerty", {"numberRow": true, "languageKeys": true, "languageSide": "left"})),
-                "N[%#31234567890] 6:_#0 q w e r t y u i o p | 7:_#1 _#2 a s d f g h j k l | 5:z x c v b n m '*",
+        compare(show(arrangement("qwerty", {"numberRow": true, "languageKeys": "full"})),
+                "N[1234567890%#3] 5:q w e r t y u i o p _#0 | 5:a s d f g h j k l _#1 _#2 | 5:z x c v b n m '*",
                 "a key above the top row's language key")
     }
 
@@ -126,14 +142,15 @@ TestCase {
 
     function test_symbolPages_data() {
         var data = []
-        var names = ["qwerty", "qwertz", "azerty"], sides = ["right", "left"]
+        var names = ["qwerty", "qwertz", "azerty"], sides = ["right", "left"], modes = ["", "full", "single"]
         for (var n = 0; n < names.length; ++n)
-            for (var m = 0; m < 16; ++m)
-                for (var s = 0; s < 4; ++s)
-                    data.push({"tag": names[n] + " " + m + " " + sides[s % 2] + "/" + sides[s >> 1], "name": names[n],
-                               "changes": {"languageKeys": (m & 1) !== 0, "stickyOn": (m & 2) !== 0,
-                                           "numberRow": (m & 4) !== 0, "lastRowLetter": (m & 8) !== 0,
-                                           "stickySide": sides[s % 2], "languageSide": sides[s >> 1]}})
+            for (var k = 0; k < modes.length; ++k)
+                for (var m = 0; m < 8; ++m)
+                    for (var s = 0; s < 2; ++s)
+                        data.push({"tag": names[n] + " " + modes[k] + " " + m + " " + sides[s], "name": names[n],
+                                   "changes": {"languageKeys": modes[k], "stickyOn": (m & 1) !== 0,
+                                               "numberRow": (m & 2) !== 0, "lastRowLetter": (m & 4) !== 0,
+                                               "stickySide": sides[s]}})
         return data
     }
 
@@ -155,12 +172,12 @@ TestCase {
         }
         var page = signs(a, "y").split(" ")
         compare(page[1].slice(-2), "!?", "! ? end the second row")
-        if (a.rows[2].keys.length === 8 && data.changes.languageKeys)
+        if (a.rows[2].keys.length === 8 && data.changes.languageKeys === "full")
             verify(page[1].indexOf("*\u00f7") === 0 && page[2].slice(-4) === "'\";:", "quotes together")
         var right = {}
         for (var p in data.changes)
             right[p] = data.changes[p]
-        right.stickySide = right.languageSide = "right"
+        right.stickySide = "right"
         compare(places(a), places(arrangement(data.name, right)), "the same pages on either side")
         if (data.changes.numberRow)
             return
@@ -169,20 +186,20 @@ TestCase {
         for (i = 0; i < first.length; ++i)
             verify(pad.indexOf(first.charAt(i)) >= 0, first.charAt(i) + " on the numpad")
         compare(a.numpad.rows[0].slice(-1) + a.numpad.rows[1].slice(-1), "!?", "right of the digits")
-        if (!data.changes.languageKeys)
+        if (data.changes.languageKeys !== "full")
             compare(a.numpad, Arr.numpad, "without language keys: as before")
     }
 
     function test_symbolPagesWithLanguageKeys() {
-        var qwertz = arrangement("qwertz", {"languageKeys": true})
+        var qwertz = arrangement("qwertz", {"languageKeys": "full"})
         compare(signs(qwertz, "y"), "1234567890% *\u00f7#+-=()~!? @&/\\'\";:", "\" after ', \u00f7 after *")
         compare(qwertz.numpad, {"rows": ["%()~;:123!", "\u00f7*#+-=456?", "@&/\\\"789"], "bottom": "'0", "units": 11})
-        var qwerty = arrangement("qwerty", {"languageKeys": true})
+        var qwerty = arrangement("qwerty", {"languageKeys": "full"})
         compare(signs(qwerty, "y"), signs(qwertz, "y"))
         compare(signs(qwerty, "y2"), "€£$¥₹…<>[]‰ \u0060^|_§{}°·¡¿ «»–“”„×¤", "Y, C and the sticky key give way")
-        compare(signs(arrangement("azerty", {"languageKeys": true, "stickyOn": false}), "y"), signs(qwertz, "y"),
+        compare(signs(arrangement("azerty", {"languageKeys": "full", "stickyOn": false}), "y"), signs(qwertz, "y"),
                 "a language key's sign gives way in the last row")
-        var noRoom = arrangement("qwerty", {"languageKeys": true, "stickyOn": false})
+        var noRoom = arrangement("qwerty", {"languageKeys": "full", "stickyOn": false})
         compare(signs(noRoom, "y"), "1234567890% *#+-=()~\"!? @&/\\';:", "no room in the last row: as before")
         compare(noRoom.numpad.rows, ["%()~;:123!", "\"*#+-=456?", "@&/\\\u00a4789"], "a spare sign fills row 3")
     }

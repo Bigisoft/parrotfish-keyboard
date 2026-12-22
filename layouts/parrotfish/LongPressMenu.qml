@@ -211,6 +211,7 @@ Item {
             menu._switched = false
             menu._start = null   // its cells are gone
             menu._fixOrder()
+            menu._joinCells()
         }
         onExpandedChanged: {
             if (menu._popper.expanded) {
@@ -303,6 +304,21 @@ Item {
                      + Math.floor((popper.width - 2 * popper.radius - geometry.accentPopperCellWidth) * .5)
     }
 
+    // Cells that type more than one character (Arrangements.popupText).
+    function _joinCells() {
+        var key = _popper ? _popper.target : null
+        if (!key || !_cells || !_inLayout(key) || typeof key.caption !== "string")
+            return
+        for (var i = 0; i < _cells.count; ++i) {
+            var c = _cells.get(i).labelText
+            var text = Arrangements.popupText(key.caption, c, keyboardItem.isShifted)
+            if (text !== c) {
+                _cells.setProperty(i, "labelText", text)
+                _cells.setProperty(i, "inputText", text)
+            }
+        }
+    }
+
     // The Popper's cell item showing `text`.
     function _cellItem(text) {
         var children = _row ? _row.children : []
@@ -325,7 +341,7 @@ Item {
         var text = keyboardItem.isShifted ? key.accentsShifted : key.accents
         if (at < 0 || text.length !== key.accents.length)
             return
-        var letter = text.charAt(at)
+        var letter = Arrangements.popupText(key.caption, text.charAt(at), keyboardItem.isShifted)
         var cell = popper.activeCell, accent = -1
         for (var i = 0; i < _cells.count; ++i)
             if (_cells.get(i).labelText === letter)

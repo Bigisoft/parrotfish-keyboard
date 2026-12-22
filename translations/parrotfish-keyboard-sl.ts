@@ -443,6 +443,22 @@
         <translation>Črke s strešicami jezika, v katerem pišete</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Ena tipka</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Celoten nabor</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>Ena tipka namesto pomnilne tipke: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Izklopljeno pri možnosti Ena tipka</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Izklopljeno</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>jezikovne tipke</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>ena tipka</translation>
     </message>
     <message>
         <source>sticky key</source>

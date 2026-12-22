@@ -471,6 +471,22 @@
         <translation>Літери з діакритикою, що стежать за мовою введення</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Одна клавіша</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Повний набір</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>Одна клавіша замість клавіші-пам'яті: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Вимкнено з «Одна клавіша»</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Вимк.</translation>
@@ -581,6 +597,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>мовні клавіші</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>одна клавіша</translation>
     </message>
     <message>
         <source>sticky key</source>

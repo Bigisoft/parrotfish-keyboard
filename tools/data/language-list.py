@@ -28,6 +28,8 @@ LANG.language, one setting a line (# comments):
                              the sticky key is off. "-" or left out: that
                              key keeps its sign (% or '). No line: the
                              language leaves the keys as they are (en, nl).
+  single-key L               the letter of the Single key setting's one key
+                             (es ñ); no line: an apostrophe (en, it)
                              In languages.json: 5 characters, "-" for none.
 
 With PINNED (data/dictionaries.json, tools/data/languages-release.py),
@@ -42,7 +44,8 @@ import sys
 
 def read(path):
     out = {"name": "", "script": "Latn", "experimental": False, "menuLetters": "", "commaExtra": "", "periodBefore": "",
-           "periodAfter": "", "systemLanguages": [], "fallback": False, "extraKeys": ""}
+           "periodAfter": "", "systemLanguages": [], "fallback": False, "extraKeys": "",
+           "singleKey": ""}
     with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
             line = line.strip()
@@ -66,6 +69,10 @@ def read(path):
                 if len(parts[0]) != 3 or len(parts) > 3 or any(len(p) != 1 for p in parts[1:]):
                     sys.exit(f"{path}:{n}: extra-keys needs 3 letters, then up to 2 single ones")
                 out["extraKeys"] = parts[0] + "".join(parts[1:]).ljust(2, "-")
+            elif key == "single-key":
+                if len(value) != 1:
+                    sys.exit(f"{path}:{n}: single-key needs one letter")
+                out["singleKey"] = value
             elif key == "system-languages":
                 out["systemLanguages"] = value.split()
             else:

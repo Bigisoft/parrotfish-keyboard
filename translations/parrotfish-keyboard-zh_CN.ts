@@ -443,6 +443,22 @@
         <translation>跟随输入语言的带重音字母</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>单键</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>全套</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>用一个键代替粘滞键：%1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>选择单键时关闭</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>关闭</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>语言按键</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>单键</translation>
     </message>
     <message>
         <source>sticky key</source>

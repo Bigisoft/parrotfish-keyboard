@@ -443,6 +443,22 @@
         <translation>Litere cu diacritice care urmează limba în care scrii</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Tastă unică</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Set complet</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>O tastă în locul tastei cu memorie: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Dezactivată cu Tastă unică</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Dezactivate</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>taste de limbă</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>tastă unică</translation>
     </message>
     <message>
         <source>sticky key</source>

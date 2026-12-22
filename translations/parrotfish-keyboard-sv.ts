@@ -443,6 +443,22 @@
         <translation>Bokstäver med accent som följer språket du skriver på</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>En tangent</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Hela uppsättningen</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>En tangent i stället för minnestangenten: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Av med En tangent</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Av</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>språktangenter</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>en tangent</translation>
     </message>
     <message>
         <source>sticky key</source>

@@ -443,6 +443,22 @@
         <translation>Letras acentuadas que acompanham o idioma em que escreve</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Tecla única</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Conjunto completo</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>Uma tecla no lugar da tecla de memória: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Desligada com Tecla única</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Desativadas</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>teclas de idioma</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>tecla única</translation>
     </message>
     <message>
         <source>sticky key</source>

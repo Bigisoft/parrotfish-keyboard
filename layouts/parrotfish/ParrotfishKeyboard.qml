@@ -34,8 +34,8 @@ KeyboardLayout {
         var p = parseInt(numberRowHeightConfig.value)
         return p >= 40 && p <= 100 ? p : 75
     }
-    // Off: Jolla's rows (arrangements.js).
-    readonly property bool stickyOn: stickyOnConfig.value !== false && stickyOnConfig.value !== "false"
+    // Off: Jolla's rows (arrangements.js); always off with the Single key.
+    readonly property bool stickyOn: !singleKeyOn && stickyOnConfig.value !== false && stickyOnConfig.value !== "false"
     // The keys: set by each entry's file.
     property string arrangementKey: "qwerty"
     // Its script (Latn, Cyrl, Grek; Hans: Chinese, converted by the CJK
@@ -65,19 +65,25 @@ KeyboardLayout {
     property string _keysLanguage: ""
     readonly property var arrangement: Arrangements.get(arrangementKey, numberRowOn,
                                                         stickySideConfig.value, stickyOn,
-                                                        languageKeysOn, languageKeysSideConfig.value,
+                                                        languageKeysOn ? "full" : singleKeyOn ? "single" : "",
                                                         _anyLastRowLetter, _variant, _switchTo)
 
     // The language keys' language (LANG.language's extra-keys): the one the
     // handler remembers (last-language), so that they change between words.
     property string groupLanguage: ""
-    readonly property string groupLetters: groupLanguage !== "" ? Languages.extraKeys(groupLanguage) : ""
+    readonly property string groupLetters: groupLanguage === "" ? ""
+                                           : singleKeyOn ? Languages.singleKey(groupLanguage)
+                                           : Languages.extraKeys(groupLanguage)
     property bool _anyGroupLanguage: false
     // A typing language has a letter for the sticky key's place (the 5th of
     // its extra-keys).
     property bool _anyLastRowLetter: false
     readonly property bool languageKeysOn: String(languageKeysConfig.value) === "true"
                                            && _anyGroupLanguage && script === "Latn"
+    // The Single key setting: one language key in the sticky key's place, an
+    // apostrophe for a language without a letter for it.
+    readonly property bool singleKeyOn: String(languageKeysConfig.value) === "single" && script === "Latn"
+    onSingleKeyOnChanged: _updateGroupLanguage()
     // Bumped when letters change in place: the handler's check compares places only.
     property int keysRevision: 0
     onGroupLettersChanged: keysRevision++
@@ -348,8 +354,8 @@ KeyboardLayout {
         }
         var claim = [], lastRow = false
         for (var i = 0; i < codes.length; ++i) {
-            var letters = Languages.extraKeys(codes[i])
-            if (letters !== "")
+            var letters = singleKeyOn ? Languages.singleKey(codes[i]) : Languages.extraKeys(codes[i])
+            if (letters !== "" || singleKeyOn)   // the Single key: ' for a language without a letter
                 claim.push(codes[i])
             if (letters.length > 4 && letters.charAt(4) !== "-")
                 lastRow = true
@@ -480,7 +486,7 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: languageKeysConfig
-        key: "/apps/parrotfish-keyboard/language-keys"   // false, true
+        key: "/apps/parrotfish-keyboard/language-keys"   // false, true (full set), single
         defaultValue: false
     }
 
@@ -496,11 +502,6 @@ KeyboardLayout {
         defaultValue: true
     }
 
-    ConfigurationValue {
-        id: languageKeysSideConfig
-        key: "/apps/parrotfish-keyboard/language-keys-side"   // right, left
-        defaultValue: "right"
-    }
     ConfigurationValue {
         id: stickySideConfig
         key: "/apps/parrotfish-keyboard/sticky-side"   // right, left
@@ -866,15 +867,13 @@ KeyboardLayout {
             var spec = arrangement.rows[r]
             var keys = []
             // The split (Arrangements.evenSplit). Row 3 counts Shift and
-            // Backspace; its emoji key goes to the shorter half, if even to the
-            // language keys' side, so every row's fuller half is on one side.
+            // Backspace; its emoji key goes to the shorter half, so every row's
+            // fuller half is on one side.
             var last = rows[r] === row3
             var count = spec.keys.length + (last ? 2 : 0)
             var split = Arrangements.evenSplit(count, spec.split)
             var emojiAt = last ? split : -1   // its index in the row (Shift is 0)
-            if (last && (split < count - split
-                         || (split === count - split && languageKeysOn
-                             && languageKeysSideConfig.value === "left")))
+            if (last && split < count - split)
                 split += 1
             for (i = 0; i < spec.keys.length; ++i) {
                 if (i + 1 === emojiAt)

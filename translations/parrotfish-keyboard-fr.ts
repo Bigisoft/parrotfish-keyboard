@@ -443,6 +443,22 @@
         <translation>Lettres accentuées qui suivent la langue dans laquelle vous écrivez</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Touche unique</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Jeu complet</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>Une touche à la place de la touche mémoire : %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Désactivée avec Touche unique</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Désactivées</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>touches de langue</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>touche unique</translation>
     </message>
     <message>
         <source>sticky key</source>

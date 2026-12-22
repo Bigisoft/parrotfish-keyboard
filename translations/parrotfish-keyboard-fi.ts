@@ -443,6 +443,22 @@
         <translation>Tarkkeelliset kirjaimet sen kielen mukaan, jolla kirjoitat</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Yksi näppäin</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Koko sarja</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>Yksi näppäin muistinäppäimen paikalla: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Pois päältä, kun Yksi näppäin on valittu</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Pois</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>kielinäppäimet</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>yksi näppäin</translation>
     </message>
     <message>
         <source>sticky key</source>

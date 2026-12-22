@@ -443,6 +443,22 @@
         <translation>Buchstaben mit Akzent, die der Sprache folgen, in der geschrieben wird</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Einzelne Taste</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Voller Satz</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>Eine Taste anstelle der Merktaste: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Aus bei „Einzelne Taste“</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Aus</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>Sprachtasten</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>einzelne Taste</translation>
     </message>
     <message>
         <source>sticky key</source>

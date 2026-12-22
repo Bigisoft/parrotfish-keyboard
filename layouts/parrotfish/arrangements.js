@@ -571,39 +571,19 @@ function withLanguageKeyInLastRow(a, withLetter) {
     return {"name": a.name, "rows": rows, "stickyInLastRow": false}
 }
 
-// The language keys on the `side` of their rows (inside a sticky key there);
-// the symbol-view signs stay in place, the digits move with their keys.
-function placeLanguageKeys(a, side) {
-    if (side !== "left")
-        return a
-    var toLeft = function(keys, split) {
-        var lead = [], slots = [], rest = []
-        for (var i = 0; i < keys.length; ++i) {
-            var k = keys[i]
-            if (i === 0 && k.sticky) {
-                lead.push(k)
-            } else if (k.slot !== undefined) {
-                slots.push(k)
-                if (i >= split)
-                    split += 1   // the same letters on each half
-            } else {
-                rest.push(k)
-            }
-        }
-        return {"split": split, "keys": lead.concat(slots, rest)}
-    }
+// The Single key setting: one language key in the sticky key's place (after
+// L, or after N on AZERTY), keeping its signs; no sticky key.
+function withSingleKey(a) {
     var rows = []
     for (var r = 0; r < a.rows.length; ++r) {
-        var row = toLeft(a.rows[r].keys, a.rows[r].split)
-        rows.push({"split": row.split, "keys": keepSigns(a.rows[r].keys, row.keys)})
+        var keys = []
+        for (var i = 0; i < a.rows[r].keys.length; ++i) {
+            var k = a.rows[r].keys[i]
+            keys.push(k.sticky ? {"c": "'", "s": "'", "y": k.y, "y2": k.y2, "slot": 0, "fb": "'", "added": true} : k)
+        }
+        rows.push({"split": a.rows[r].split, "keys": keys})
     }
-    var result = {"name": a.name, "rows": rows}
-    if (a.numbers) {
-        var numbers = toLeft(a.numbers, Math.floor(a.numbers.length / 2))
-        result.numbers = keepSigns(a.numbers, numbers.keys)
-        result.numbersSplit = numbers.split
-    }
-    return result
+    return copyWithRows(a, rows)
 }
 
 // `keys` in a new order (`moved`), each place keeping its symbol-view signs
@@ -651,6 +631,14 @@ function startAccent(menu, own, letters) {
             return c === own ? -1 : at
     }
     return -1
+}
+
+// What a long-press cell shows and types for the menu's `c` on the key
+// `caption`: L's · is Catalan's whole l·l, as on Android and iOS.
+function popupText(caption, c, shifted) {
+    if (c !== "\u00b7" || caption.toLowerCase() !== "l")
+        return c
+    return shifted ? "L\u00b7L" : "l\u00b7l"
 }
 
 // Letters of their own rather than accented forms of their key's letter.
@@ -797,23 +785,25 @@ function carry(from, to) {
 // `lastRowLetter`: a typing language has a letter for the sticky key's place;
 // `variant`: the typing language whose own rows to show (variantOf());
 // `switchTo`: other().
-function get(name, numberRow, stickySide, stickyOn, languageKeys, languageSide, lastRowLetter, variant, switchTo) {
+function get(name, numberRow, stickySide, stickyOn, languageKeys, lastRowLetter, variant, switchTo) {
     var a = arrangements[name] || arrangements["qwerty"]
     if (!arrangements[name])
         name = "qwerty"
     if (scriptOf(name) !== "Latn")
         return other(a, variant || "", numberRow, switchTo || "")
-    a = languageKeys ? withLanguageKeys(a) : withoutLanguageKeys(name, a)
-    if (languageKeys && stickyOn === false)
+    var full = languageKeys === "full", single = languageKeys === "single"
+    a = full ? withLanguageKeys(a) : withoutLanguageKeys(name, a)
+    if (full && stickyOn === false)
         a = withLanguageKeyInLastRow(a, lastRowLetter === true)
-    a = stickyOn === false ? withoutSticky(a) : placeSticky(a)
+    if (single)
+        a = withSingleKey(placeSticky(a))
+    else
+        a = stickyOn === false ? withoutSticky(a) : placeSticky(a)
     if (numberRow)
         a = withNumberRow(a)
     a = signsOnce(quotesTogether(marksLast(a)))
-    if (stickyOn !== false && stickySide === "left")
+    if (!single && stickyOn !== false && stickySide === "left")
         a = stickyLeft(a)
-    if (languageKeys)
-        a = placeLanguageKeys(a, languageSide)
     if (!numberRow)
         a.numpad = latinNumpad(a)
     return a

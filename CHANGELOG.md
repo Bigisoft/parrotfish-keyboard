@@ -7,6 +7,15 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 ## 1.6.1 (unreleased)
 
+### New
+
+- **Single key** (*Layout*, *Language keys*): one key after L (after N on
+  AZERTY) with the letter your language needs most there, such as ñ for
+  Spanish, ç for Catalan or é for Portuguese, and an apostrophe for
+  languages without one. It follows the language you type.
+- Spanish has language keys, with ñ right after L as on its own
+  keyboards; Catalan has ç there. In Catalan, long-press L for l·l.
+
 ### Improved
 
 - With the language keys on, the symbol pages show each sign once and

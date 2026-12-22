@@ -443,6 +443,22 @@
         <translation>Letters met accent die de taal volgen waarin je typt</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Eén toets</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Volledige set</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>Eén toets in plaats van de geheugentoets: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Uit bij Eén toets</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Uit</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>taaltoetsen</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>één toets</translation>
     </message>
     <message>
         <source>sticky key</source>

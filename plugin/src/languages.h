@@ -103,6 +103,8 @@ public:
     Q_INVOKABLE QString menuLetters(const QStringList &codes) const;
     // The letters of the language's language keys (extra-keys), or "".
     Q_INVOKABLE QString extraKeys(const QString &code) const;
+    // The letter of the language's Single key, or "" (an apostrophe).
+    Q_INVOKABLE QString singleKey(const QString &code) const;
     // The comma's and the period's long-press menus: {comma, period}.
     // Jolla's (: , ; and ! . ?) plus the languages' signs.
     Q_INVOKABLE QVariantMap punctuation(const QStringList &codes) const;
@@ -115,7 +117,7 @@ signals:
 
 private:
     struct Language {
-        QString code, name, script, menuLetters, extraKeys, commaExtra, periodBefore, periodAfter;
+        QString code, name, script, menuLetters, extraKeys, singleKey, commaExtra, periodBefore, periodAfter;
         bool experimental = false, fallback = false;
         QStringList systemLanguages;
         // languages.json's "download": the compressed file's size, and the

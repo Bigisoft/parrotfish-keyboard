@@ -46,6 +46,7 @@ Languages::Languages(QObject *parent)
         l.fallback = o.value(QStringLiteral("fallback")).toBool();
         l.menuLetters = o.value(QStringLiteral("menuLetters")).toString();
         l.extraKeys = o.value(QStringLiteral("extraKeys")).toString();
+        l.singleKey = o.value(QStringLiteral("singleKey")).toString();
         l.commaExtra = o.value(QStringLiteral("commaExtra")).toString();
         l.periodBefore = o.value(QStringLiteral("periodBefore")).toString();
         l.periodAfter = o.value(QStringLiteral("periodAfter")).toString();
@@ -368,6 +369,12 @@ QString Languages::extraKeys(const QString &code) const
 {
     const Language *l = find(code);
     return l ? l->extraKeys : QString();
+}
+
+QString Languages::singleKey(const QString &code) const
+{
+    const Language *l = find(code);
+    return l ? l->singleKey : QString();
 }
 
 QVariantMap Languages::punctuation(const QStringList &codes) const

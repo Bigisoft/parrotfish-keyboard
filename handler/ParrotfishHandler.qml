@@ -623,6 +623,8 @@ InputHandler {
         var text = key.text   // now: Shift can change with the commit
         if (_swiped !== "" && (predictionEngine.isLetter(text) || _isDigit(text)))
             commit(preedit + " ")
+        if (/^[lL]·[lL]$/.test(text))   // L's long press: col + l·l, or coll + ·l
+            return _letter(/[lL]$/.test(preedit) ? text.slice(1) : text)
         return isInputCharacter(text) || _digitInWord(text) || (text === "·" && /[lL]$/.test(preedit))
                 ? _letter(text) : _sign(text, last.autoSpaced)
     }

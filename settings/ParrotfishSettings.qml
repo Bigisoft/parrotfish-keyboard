@@ -138,9 +138,12 @@ Column {
                 on.push(qsTr("numpad", "in a list"))
             else if (numberRowConfig.value !== false && numberRowConfig.value !== "false")
                 on.push(qsTr("number row", "in a list"))
+            var single = String(languageKeysConfig.value) === "single"
             if (String(languageKeysConfig.value) === "true")
                 on.push(qsTr("language keys", "in a list"))
-            if (stickyConfig.value !== false && stickyConfig.value !== "false")
+            else if (single)
+                on.push(qsTr("single key", "in a list"))
+            if (!single && stickyConfig.value !== false && stickyConfig.value !== "false")
                 on.push(qsTr("sticky key", "in a list"))
             var text = on.join(qsTr(", ", "list separator")) || qsTr("Off", "layout")
             return text.charAt(0).toUpperCase() + text.slice(1)

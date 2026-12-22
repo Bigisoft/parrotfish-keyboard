@@ -443,6 +443,22 @@
         <translation>Bogstaver med accent, der følger det sprog, du skriver på</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Én tast</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Hele sættet</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>Én tast i stedet for huske-tasten: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Slået fra med Én tast</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Fra</translation>
@@ -596,6 +612,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>sprogtaster</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>én tast</translation>
     </message>
     <message>
         <source>sticky key</source>

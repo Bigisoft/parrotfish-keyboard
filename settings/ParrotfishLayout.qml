@@ -35,12 +35,6 @@ Page {
     }
 
     ConfigurationValue {
-        id: languageKeysSideConfig
-        key: "/apps/parrotfish-keyboard/language-keys-side"
-        defaultValue: "right"
-    }
-
-    ConfigurationValue {
         id: languagesConfig
         key: "/apps/parrotfish-keyboard/languages"
         defaultValue: ""
@@ -125,40 +119,51 @@ Page {
                 }
             }
 
-            // Two keys, one choice: language-keys (on, off) and language-keys-side.
             ComboBox {
-                readonly property bool on: String(languageKeysConfig.value) === "true"
+                id: languageKeys
+
+                readonly property string mode: String(languageKeysConfig.value) === "true" ? "full"
+                                               : String(languageKeysConfig.value) === "single" ? "single" : ""
+                readonly property var codes: Languages.selected(languagesConfig.value)
                 readonly property bool anyLetters: {
-                    var codes = Languages.selected(languagesConfig.value)
                     for (var i = 0; i < codes.length; ++i)
                         if (Languages.extraKeys(codes[i]) !== "")
                             return true
                     return false
                 }
+                // The Single key's letters for the typing languages, then ' for those without one.
+                readonly property string singleLetters: {
+                    var out = [], apostrophe = codes.length === 0
+                    for (var i = 0; i < codes.length; ++i) {
+                        var c = Languages.singleKey(codes[i])
+                        if (c === "")
+                            apostrophe = true
+                        else if (out.indexOf(c) < 0)
+                            out.push(c)
+                    }
+                    if (apostrophe)
+                        out.push("'")
+                    return out.join(" ")
+                }
 
                 width: parent.width
                 label: qsTr("Language keys")
-                description: on && !anyLetters ? qsTr("None of your typing languages uses them")
-                                               : qsTr("Accented letters that follow the language you type")
-                currentIndex: !on ? 0 : languageKeysSideConfig.value === "left" ? 2 : 1
+                description: mode === "single" ? qsTr("One key in the sticky key's place: %1").arg(singleLetters)
+                             : mode === "full" && !anyLetters ? qsTr("None of your typing languages uses them")
+                             : qsTr("Accented letters that follow the language you type")
+                currentIndex: mode === "single" ? 1 : mode === "full" ? 2 : 0
                 menu: ContextMenu {
                     MenuItem {
                         text: qsTr("Off", "language keys")
                         onClicked: languageKeysConfig.value = false
                     }
                     MenuItem {
-                        text: qsTr("Right")
-                        onClicked: {
-                            languageKeysSideConfig.value = "right"
-                            languageKeysConfig.value = true
-                        }
+                        text: qsTr("Single key")
+                        onClicked: languageKeysConfig.value = "single"
                     }
                     MenuItem {
-                        text: qsTr("Left")
-                        onClicked: {
-                            languageKeysSideConfig.value = "left"
-                            languageKeysConfig.value = true
-                        }
+                        text: qsTr("Full set")
+                        onClicked: languageKeysConfig.value = true
                     }
                 }
             }
@@ -170,11 +175,12 @@ Page {
                 readonly property bool otherScript: /parrotfish_(jcuken|greek)/.test(String(activeLayoutConfig.value))
 
                 width: parent.width
-                enabled: !otherScript
+                enabled: !otherScript && languageKeys.mode !== "single"
                 label: qsTr("Sticky key")
                 description: otherScript ? qsTr("Only for the Latin layouts")
-                                         : qsTr("Keeps the last sign picked from its long press")
-                currentIndex: !on ? 0 : stickySideConfig.value === "left" ? 2 : 1
+                             : languageKeys.mode === "single" ? qsTr("Off with the Single key")
+                             : qsTr("Keeps the last sign picked from its long press")
+                currentIndex: !on || languageKeys.mode === "single" ? 0 : stickySideConfig.value === "left" ? 2 : 1
                 menu: ContextMenu {
                     MenuItem {
                         text: qsTr("Off", "sticky key")

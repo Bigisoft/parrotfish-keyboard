@@ -1365,6 +1365,22 @@ Item {
             compare(handler.preedit, "col·legi", "taken back whole")
         }
 
+        // L's long-press cell types the whole l·l; after an l, only ·l.
+        function test_middleDotCell() {
+            var cell = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item { property int keyType: KeyType.PopupKey; property string text: "l·l"; property int key: 0 }', root)
+            context("I said ")
+            type("co")
+            tap(cell)
+            type("egi")
+            compare(handler.preedit, "col·legi", "co + l·l")
+            handler.reset()
+            context("I said ")
+            type("col")
+            tap(cell)
+            compare(handler.preedit, "col·l", "col + l·l: no third l")
+            cell.destroy()
+        }
+
         function test_takeBackAtCursor() {
             context("I think ")
             // Right after a word in the text: taken back with its corrections.

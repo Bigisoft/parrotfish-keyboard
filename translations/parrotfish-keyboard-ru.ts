@@ -471,6 +471,22 @@
         <translation>Буквы с диакритикой, которые следуют за языком ввода</translation>
     </message>
     <message>
+        <source>Single key</source>
+        <translation>Одна клавиша</translation>
+    </message>
+    <message>
+        <source>Full set</source>
+        <translation>Полный набор</translation>
+    </message>
+    <message>
+        <source>One key in the sticky key's place: %1</source>
+        <translation>Одна клавиша вместо клавиши-памяти: %1</translation>
+    </message>
+    <message>
+        <source>Off with the Single key</source>
+        <translation>Выключена при «Одна клавиша»</translation>
+    </message>
+    <message>
         <source>Off</source>
         <comment>language keys</comment>
         <translation>Выкл.</translation>
@@ -581,6 +597,11 @@
         <source>language keys</source>
         <comment>in a list</comment>
         <translation>языковые клавиши</translation>
+    </message>
+    <message>
+        <source>single key</source>
+        <comment>in a list</comment>
+        <translation>одна клавиша</translation>
     </message>
     <message>
         <source>sticky key</source>
