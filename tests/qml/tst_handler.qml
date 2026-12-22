@@ -708,6 +708,31 @@ Item {
             compare(handler.preedit, "that")
         }
 
+        // The plain handler's Backspace (issue #3). Termux on the Jolla Phone
+        // (2026-12-20): no anchor, the text before the cursor always empty;
+        // Jolla's Backspace key deleted nothing there, a deleting commit did.
+        function test_plainBackspace_data() {
+            return [
+                { tag: "terminal", anchor: -1, text: "", hidden: false, commit: true },
+                { tag: "native, empty", anchor: 0, text: "", hidden: false, commit: false },
+                { tag: "Android, text", anchor: -1, text: "ab", hidden: false, commit: false },
+                { tag: "Android, hidden", anchor: -1, text: "", hidden: true, commit: false }
+            ]
+        }
+        function test_plainBackspace(data) {
+            context(data.text)
+            MInputMethodQuick.anchorPosition = data.anchor
+            MInputMethodQuick.hiddenText = data.hidden
+            MInputMethodQuick.sentKeys = []
+            MInputMethodQuick.commits = []
+            plainHandler.pressedKey = keyboard.layout.children[keyboard.layout.children.length - 2]
+            compare(plainHandler.pressedKey.key, Qt.Key_Backspace)
+            compare(plainHandler.handleKeyClick(), data.commit, "false: Jolla's key")
+            compare(MInputMethodQuick.commits, data.commit ? [[-1, 1, undefined]] : [])
+            compare(MInputMethodQuick.sentKeys, [])
+            MInputMethodQuick.hiddenText = false
+        }
+
         // A web page in Firefox (Android) resets the input method in the
         // middle of words; Firefox keeps the letters as text. The word is
         // taken back as plain text, nothing redrawn; it changes in

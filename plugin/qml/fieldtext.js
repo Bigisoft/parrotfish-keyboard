@@ -47,6 +47,12 @@ function android(mim) {
     return mim.anchorPosition < 0 && mim.cursorPosition >= mim.surroundingText.length
 }
 
+// An Android app's field that reports no text before the cursor (a terminal
+// keeps none: it sends each commit on and empties its field).
+function androidEmpty(mim) {
+    return mim.surroundingTextValid && android(mim) && mim.cursorPosition === 0
+}
+
 // Catalan's punt volat: a · between two l is part of the word (col·legi);
 // elsewhere it is a sign (Greek ano teleia).
 function middleDotInWord(text, i) {

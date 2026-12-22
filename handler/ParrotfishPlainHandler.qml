@@ -80,6 +80,12 @@ InputHandler {
         _clearSwipe()
         keyboard.expandedPaste = false
         keyClicked()
+        if (pressedKey && pressedKey.key === Qt.Key_Backspace && !MInputMethodQuick.hiddenText
+                && FieldText.androidEmpty(MInputMethodQuick)) {
+            // App Support drops a Backspace key there; a deleting commit gets through.
+            MInputMethodQuick.sendCommit("", -1, 1)
+            return true
+        }
         return false
     }
 

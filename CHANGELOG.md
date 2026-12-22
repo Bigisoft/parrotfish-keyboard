@@ -23,6 +23,11 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 - Long-press menus open after 400 ms by default (was 500); a delay you
   set stays as it is.
 
+### Fixed
+
+- Terminal apps such as Termux with character input (no suggestions):
+  Backspace deletes again (issue #3).
+
 ## 1.6.0 (2026-12-20)
 
 ### New
