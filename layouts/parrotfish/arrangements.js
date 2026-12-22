@@ -653,16 +653,53 @@ function startAccent(menu, own, letters) {
     return -1
 }
 
-// The long-press menus for a language key showing `letter`: those of the
-// key that has it among its accents (è: E's).
+// Letters of their own rather than accented forms of their key's letter.
+var ownLetters = "\u00df\u00e6\u0153\u00fe\u00f0"
+
+// startAccent for a language key: the language's first letter besides
+// `own`, else the menu's first other letter, else -1 (`own`).
+function groupStartAccent(menu, own, letters) {
+    own = own.toLowerCase()
+    var i, c
+    for (i = 0; letters !== null && i < letters.length; ++i) {
+        c = letters.charAt(i)
+        if (c !== own && menu.indexOf(c) >= 0)
+            return menu.indexOf(c)
+    }
+    for (i = 0; i < menu.length; ++i) {
+        c = menu.charAt(i).toLowerCase()
+        if (c !== own && c !== c.toUpperCase())
+            return i
+    }
+    return -1
+}
+
+// The long-press menus for a language key showing `letter`: the accented
+// forms of the key that has it among its accents (è: E's), `letter`
+// included, without the plain letter, ownLetters and the signs; none if
+// `letter` has no other form. As accentMenus for the language's `letters`.
 function menusOf(a, letter, letters) {
-    for (var r = 0; letter !== "" && r < a.rows.length; ++r)
+    var none = {"a": "", "A": "", "more": "", "moreShifted": ""}
+    if (letter === "" || ownLetters.indexOf(letter) >= 0)
+        return none
+    var forms = function(accents, plain) {
+        var out = ""
+        for (var i = 0; i < accents.length; ++i) {
+            var c = accents.charAt(i)
+            if (c !== plain && c.toLowerCase() !== c.toUpperCase() && ownLetters.indexOf(c.toLowerCase()) < 0)
+                out += c
+        }
+        return out
+    }
+    for (var r = 0; r < a.rows.length; ++r)
         for (var i = 0; i < a.rows[r].keys.length; ++i) {
             var k = a.rows[r].keys[i]
-            if (k.slot === undefined && k.a && k.a.indexOf(letter) >= 0)
-                return accentMenus(k.a, k.A || "", letters, k.c)
+            if (k.slot === undefined && k.a && k.a.indexOf(letter) >= 0) {
+                var lower = forms(k.a, k.c)
+                return lower.length > 1 ? accentMenus(lower, forms(k.A || "", k.s), letters, letter) : none
+            }
         }
-    return {"a": "", "A": "", "more": "", "moreShifted": ""}
+    return none
 }
 
 // The script of the arrangement called `name` (ISO 15924).

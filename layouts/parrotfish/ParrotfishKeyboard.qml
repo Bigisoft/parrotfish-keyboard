@@ -120,6 +120,13 @@ KeyboardLayout {
         var last = String(lastLanguageConfig.value)
         return Languages.menuLetters([codes.indexOf(last) >= 0 ? last : codes[0]])
     }
+    // The language keys' menus and start: the letters of the language they show.
+    readonly property var groupMenuLetters: {
+        if (allAccents)
+            return null
+        var revision = Languages.revision
+        return Languages.menuLetters([groupLanguage])
+    }
     // Again after a download changes the default (revision).
     readonly property var _typingLanguages: {
         var revision = Languages.revision
@@ -373,7 +380,7 @@ KeyboardLayout {
         })
         var menus = function() {
             return Arrangements.menusOf(parrotfishLayout.arrangement,
-                                        parrotfishLayout._slotLetter(slot, ""), parrotfishLayout._menuLetters())
+                                        parrotfishLayout._slotLetter(slot, ""), parrotfishLayout.groupMenuLetters)
         }
         key.accents = Qt.binding(function() { return menus().a })
         key.accentsShifted = Qt.binding(function() { return menus().A })

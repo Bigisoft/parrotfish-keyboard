@@ -16,6 +16,10 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 - With a language key or the sticky key in the bottom letter row, comma
   and period are as wide as the letters, and ?123 and Enter follow the
   space key width setting.
+- A language key's long press shows the other accented forms of its
+  letter, the language's own first and the rest behind ›, without the
+  plain letter and the signs. With *Accent on long press* it starts on the
+  language's next letter, not on the key's own.
 
 ## 1.6.0 (2026-12-20)
 

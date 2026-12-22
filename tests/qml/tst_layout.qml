@@ -243,8 +243,25 @@ TestCase {
         compare(Arr.startAccent(e.a, "e", "e"), -1, "not if that's the key's own")
         compare(Arr.startAccent(e.a, "e", null), -1, "no language, several letters: none")
         compare(Arr.startAccent("ñ", "n", null), 0, "no language, one letter")
-        compare(Arr.menusOf(arrangement("qwerty", {}), "è", "è").more, "éêëęě", "a language key: E's menus")
-        compare(Arr.menusOf(arrangement("qwerty", {}), "", "è").a, "")
+        var qwerty = arrangement("qwerty", {})
+        compare(Arr.menusOf(qwerty, "è", null), {"a": "èéêëęě", "A": "ÈÉÊËĘĚ", "more": "", "moreShifted": ""},
+                "a language key: E's accented forms, no plain e or €")
+        compare(Arr.menusOf(qwerty, "è", "àèéìòù"),
+                {"a": "èé" + Arr.more, "A": "ÈÉ" + Arr.more, "more": "êëęě", "moreShifted": "ÊËĘĚ"},
+                "the typing languages' forms, the others behind ›")
+        compare(Arr.menusOf(qwerty, "ö", "äöüß").a, "ö" + Arr.more, "none of theirs besides its own: all behind ›")
+        compare(Arr.menusOf(qwerty, "", null).a, "")
+        compare(Arr.menusOf(qwerty, "ß", null).a, "", "a letter of its own: no menu")
+        compare(Arr.menusOf(qwerty, "ł", null).a, "", "no other form: no menu")
+        compare(Arr.menusOf(qwerty, "š", null).a, "șśš", "without ß")
+        var menu = Arr.menusOf(qwerty, "è", null).a
+        compare(Arr.groupStartAccent(menu, "è", "àèéìòù"), 1, "a language key: the language's next letter")
+        compare(Arr.groupStartAccent(menu, "é", "àèéìòù"), 0)
+        compare(Arr.groupStartAccent(Arr.menusOf(qwerty, "ü", "äöüß").a, "ü", "äöüß"), -1,
+                "no other letter in the menu: the key's own")
+        compare(Arr.groupStartAccent("őøöôòóõ", "ö", "äöüß"), 0, "none of the language's: the menu's first other")
+        compare(Arr.groupStartAccent(menu, "è", null), 1, "no language: never the key's own")
+        compare(Arr.groupStartAccent(Arr.menusOf(qwerty, "è", "àèéìòù").a, "è", "àèéìòù"), 1)
     }
 
     function test_digitMenus() {

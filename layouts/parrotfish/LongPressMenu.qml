@@ -320,7 +320,8 @@ Item {
         if (!layout.accentFirst || !key || typeof key.moreAccents !== "string" || key.sticky === true
                 || !_inLayout(key) || keyboardItem.inSymView || keyboardItem.inSymView2 || !_cells)
             return
-        var at = Arrangements.startAccent(key.accents, key.caption, layout.startLetters)
+        var at = key.group === true ? Arrangements.groupStartAccent(key.accents, key.caption, layout.groupMenuLetters)
+                                    : Arrangements.startAccent(key.accents, key.caption, layout.startLetters)
         var text = keyboardItem.isShifted ? key.accentsShifted : key.accents
         if (at < 0 || text.length !== key.accents.length)
             return
