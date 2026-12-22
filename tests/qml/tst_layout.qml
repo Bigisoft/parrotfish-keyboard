@@ -64,6 +64,14 @@ TestCase {
     function test_sticky() {
         compare(show(arrangement("qwerty", {"stickyOn": false})),
                 "5:q w e r t y u i o p | 5:a s d f g h j k l | 5:z x c v b n m")
+        // Off: Jolla's rows; AZERTY's has ç after N, with the sticky key's signs.
+        compare(show(arrangement("azerty", {"stickyOn": false})),
+                "5:a z e r t y u i o p | 5:q s d f g h j k l m | 5:w x c v b n ç")
+        compare(places(arrangement("azerty", {"stickyOn": false})), places(arrangement("azerty", {})))
+        compare(show(arrangement("azerty", {"stickyOn": false, "languageKeys": "full"})).split(" | ")[2],
+                "5:w x c v b n _#2 ç", "the full set, no letter for the place: ç")
+        compare(show(arrangement("azerty", {"stickyOn": false, "languageKeys": "full", "lastRowLetter": true}))
+                .split(" | ")[2], "5:w x c v b n _#2 '#4", "a letter for it: the language key")
         compare(Arr.signsAfter("@"), "@'\"-_#/")
         compare(Arr.stickyMenu(""), Arr.stickySigns)
         compare(Arr.stickyMenu("ñ"), "ñ" + Arr.stickySigns, "the language letter first")
@@ -80,7 +88,7 @@ TestCase {
         return null
     }
     // The ends follow the bottom row's length, not its kind of keys: AZERTY's
-    // seventh key is the sticky key, a language key or a plain '.
+    // seventh key is the sticky key, a language key or Jolla's ç.
     function test_narrowEnds() {
         var names = ["qwerty", "qwertz", "azerty"], modes = ["", "full", "single"]
         for (var n = 0; n < names.length; ++n)
@@ -157,7 +165,7 @@ TestCase {
         compare(show(arrangement("jcuken", left)), show(arrangement("jcuken", {})), "other scripts: Jolla's keys")
         var none = {"stickyOn": false}
         compare(show(arrangement("azerty", {"left": true, "stickyOn": false})), show(arrangement("azerty", none)),
-                "AZERTY's plain ' stays after N")
+                "AZERTY's ç stays after N")
     }
 
     function test_numberRow() {

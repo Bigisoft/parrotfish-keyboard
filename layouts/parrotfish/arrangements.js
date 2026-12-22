@@ -196,8 +196,8 @@ var arrangements = {
             {"c": "m", "s": "M", "y": ":", "y2": "×"}
         ] }
     ] },
-    // stickyStays: without the sticky key, a plain apostrophe key.
-    "azerty": { "name": "AZERTY", "stickyStays": true,
+    // noStickyKey: without the sticky key, Jolla's key in its place (fr.qml's ç).
+    "azerty": { "name": "AZERTY", "noStickyKey": {"c": "ç", "s": "Ç"},
                 "slots": [{"row": 0, "y": "%", "y2": "‰"}, {"row": 1, "y": "\"", "y2": "·"},
                           {"row": 2, "y": "…", "y2": "–"}], "rows": [
         { "split": 5, "keys": [
@@ -454,19 +454,23 @@ function placeSticky(a) {
 }
 
 // `a` without the sticky key: Jolla's rows (noSticky: caption → [y, y2];
-// stickyStays: a plain ' key).
+// noStickyKey: the key in its place, with its signs).
 function withoutSticky(a) {
     var rows = []
     for (var r = 0; r < a.rows.length; ++r) {
         var keys = []
         for (var i = 0; i < a.rows[r].keys.length; ++i) {
             var k = a.rows[r].keys[i]
-            if (k.sticky && !a.stickyStays)
+            if (k.sticky && !a.noStickyKey)
                 continue
             var copy = {}
             for (var p in k)
                 if (p !== "sticky")
                     copy[p] = k[p]
+            if (k.sticky) {
+                copy.c = a.noStickyKey.c
+                copy.s = a.noStickyKey.s
+            }
             var signs = a.noSticky ? a.noSticky[k.c] : null
             if (signs) {
                 copy.y = signs[0]
@@ -511,7 +515,7 @@ function withLanguageKeys(a) {
     // A sticky key that was in the middle row goes to the last one.
     var moved = rows.length > 1 && a.rows[1].keys.some(function(k) { return k.sticky })
     return {"name": a.name, "rows": rows, "stickyInLastRow": moved || a.stickyInLastRow === true,
-            "stickyStays": a.stickyStays}
+            "noStickyKey": a.noStickyKey}
 }
 
 function withoutLanguageKeys(name, a) {
@@ -544,10 +548,11 @@ function withoutLanguageKeys(name, a) {
 // With the sticky key off, a language key (slot 4) in its place, if a typing
 // language has a letter for it (`withLetter`), so that the keys keep their places.
 function withLanguageKeyInLastRow(a, withLetter) {
-    if (!a.stickyStays && (!a.stickyInLastRow || !withLetter))
+    var last = a.rows.length - 1
+    var inPlace = a.rows[last].keys.some(function(k) { return k.sticky })
+    if (!withLetter || !inPlace && !a.stickyInLastRow)
         return a
     var rows = a.rows.slice()
-    var last = rows.length - 1
     var keys = rows[last].keys.slice()
     var key = {"c": "'", "s": "'", "fit": true, "slot": 4, "fb": "'", "added": true}
     var at = -1

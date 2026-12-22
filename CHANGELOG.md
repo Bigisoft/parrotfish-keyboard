@@ -44,6 +44,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 - With the full set of language keys and the sticky key on, the sticky
   key's long press also offers the language's letter for that place.
 - The settings' *Typing* entry says whether swipe typing is on.
+- AZERTY with the sticky key off has Jolla's row, with ç after N, in
+  place of a plain apostrophe key (' is on the first symbol page).
 
 ### Fixed
 
