@@ -5,58 +5,38 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
-## 1.6.1 (unreleased)
+## 1.6.1 (2026-12-22)
 
 ### New
 
-- **Single key** (*Layout*, *Language keys*): one key after L (after N on
-  AZERTY) with the letter your language needs most there, such as ñ for
-  Spanish, ç for Catalan or é for Portuguese, and an apostrophe for
-  languages without one. It follows the language you type. With the
-  sticky key on, the sticky key shows that letter instead, with its signs
-  on the long press.
+- **Single key** (*Layout*, *Language keys*; the default while the sticky
+  key is on): one key after L (after N on AZERTY) with the letter your
+  language needs most, such as ñ, ç or é, or an apostrophe. With the
+  sticky key on, the sticky key shows it. Settings you changed stay as
+  they are.
 - **Side** (*Layout*): the sticky key and the language keys go to the
-  right or the left together; if one of them was on the left, both start
-  there.
-- Spanish has language keys, with ñ right after L as on its own
-  keyboards; Catalan has ç there. In Catalan, long-press L for l·l.
+  right or the left together.
+- Language keys for Spanish (ñ) and Catalan (ç); in Catalan, long-press
+  L for l·l.
 
 ### Improved
 
-- Untouched settings now give the Single key with the sticky key on the
-  language's letter (ñ for Spanish, ' where there is none). A sign you
-  picked on the sticky key and a *Language keys* choice stay as they are;
-  with the sticky key off, the keyboard doesn't change.
-- *Key highlight*, *Sticky key* (also with a Cyrillic or Greek keyboard
-  in use) and *Space before ! ? : ;* (also without French) can always be
-  set; their descriptions say where they apply.
-- With the language keys on, the symbol pages show each sign once and
-  none goes missing (% is back with the numpad): ! and ? end the second
-  row, " is next to ', and the pages stay the same wherever the keys are.
-  The numpad shows the first page's other signs in a column of its own.
-- With a language key or the sticky key in the bottom letter row, comma
-  and period are as wide as the letters, and ?123 and Enter follow the
-  space key width setting.
-- A language key's long press shows the other accented forms of its
-  letter, the language's own first and the rest behind ›, without the
-  plain letter and the signs. With *Accent on long press* it starts on the
-  language's next letter, not on the key's own.
-- Long-press menus open after 400 ms by default (was 500); a delay you
-  set stays as it is.
-- With the full set of language keys and the sticky key on, the sticky
-  key's long press also offers the language's letter for that place.
-- The settings' *Typing* entry says whether swipe typing is on.
-- AZERTY with the sticky key off has Jolla's row, with ç after N, in
-  place of a plain apostrophe key (' is on the first symbol page).
+- Symbol pages with the language keys: each sign once, % back with the
+  numpad, the same pages on either side.
+- With a language key or the sticky key in the bottom row, comma and
+  period are as wide as the letters.
+- A language key's long press shows only the other accents of its letter.
+- Long-press menus open after 400 ms (was 500), unless you set a delay.
+- Settings: *Typing* shows whether swipe typing is on; *Key highlight*,
+  *Sticky key* and *Space before ! ? : ;* can always be set.
+- AZERTY without the sticky key has Jolla's ç after N.
 
 ### Fixed
 
-- The sticky key missed a pick from its long press when the long press
-  just before, on any key, had typed the same character.
-- AZERTY: the bottom letter row no longer shifts a little when the sticky
-  key is turned on or off.
-- Terminal apps such as Termux with character input (no suggestions):
-  Backspace deletes again (issue #3).
+- The sticky key sometimes didn't keep a pick from its long press.
+- AZERTY: the bottom row no longer shifts when the sticky key is turned
+  on or off.
+- Termux with `enforce-char-based-input`: Backspace works (issue #3).
 
 ## 1.6.0 (2026-12-20)
 
