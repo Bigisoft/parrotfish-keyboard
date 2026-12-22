@@ -688,6 +688,14 @@
         <translation>Wyłączone</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Pisanie przesuwaniem włączone</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Pisanie przesuwaniem wyłączone</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Brak języków</translation>
     </message>

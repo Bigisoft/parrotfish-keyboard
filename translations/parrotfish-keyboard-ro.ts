@@ -688,6 +688,14 @@
         <translation>Dezactivată</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Tastare prin glisare activată</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Tastare prin glisare dezactivată</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Nicio limbă</translation>
     </message>

@@ -115,6 +115,7 @@ Column {
             var names = ChineseData.withChinese(Languages.names(codes, separator), enabledLayoutsConfig.value, separator)
             return names !== "" ? names : qsTr("No languages")
         }
+        description: swipeTyping.on ? qsTr("Swipe typing on") : qsTr("Swipe typing off")
         onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishTyping.qml"))
     }
 

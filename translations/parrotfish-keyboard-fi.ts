@@ -688,6 +688,14 @@
         <translation>Pois</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Pyyhkäisykirjoitus päällä</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Pyyhkäisykirjoitus pois</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Ei kieliä</translation>
     </message>

@@ -688,6 +688,14 @@
         <translation>Disattivata</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Scrittura a scorrimento attiva</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Scrittura a scorrimento disattivata</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Nessuna lingua</translation>
     </message>

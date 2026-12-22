@@ -688,6 +688,14 @@
         <translation>Uit</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Veegtypen aan</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Veegtypen uit</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Geen talen</translation>
     </message>

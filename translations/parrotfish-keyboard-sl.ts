@@ -688,6 +688,14 @@
         <translation>Izklopljeno</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Pisanje s podrsavanjem vklopljeno</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Pisanje s podrsavanjem izklopljeno</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Ni jezikov</translation>
     </message>

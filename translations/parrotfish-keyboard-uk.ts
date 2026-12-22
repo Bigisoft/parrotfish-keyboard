@@ -605,6 +605,14 @@
         <translation>Введення</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Введення ковзанням увімкнено</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Введення ковзанням вимкнено</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Немає мов</translation>
     </message>

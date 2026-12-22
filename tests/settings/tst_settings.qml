@@ -116,6 +116,9 @@ Item {
                             "/apps/parrotfish-keyboard/languages": "en it ru"}
             compare(byLabel(s, "Appearance").value, "Shaded, line")
             compare(byLabel(s, "Typing").value, "English, Italiano, Русский")
+            compare(byLabel(s, "Typing").description, "Swipe typing off")
+            Dconf.values = {"/apps/parrotfish-keyboard/swipe-typing": true}
+            compare(byLabel(s, "Typing").description, "Swipe typing on")
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
                             "/apps/parrotfish-keyboard/language-keys": true}
             compare(byLabel(s, "Layout").value, "Language keys, sticky key")

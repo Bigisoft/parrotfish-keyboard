@@ -688,6 +688,14 @@
         <translation>Desativada</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Escrita por deslize ativada</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Escrita por deslize desativada</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Nenhum idioma</translation>
     </message>

@@ -38,6 +38,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   set stays as it is.
 - With the full set of language keys and the sticky key on, the sticky
   key's long press also offers the language's letter for that place.
+- The settings' *Typing* entry says whether swipe typing is on.
 
 ### Fixed
 

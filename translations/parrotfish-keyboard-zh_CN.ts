@@ -688,6 +688,14 @@
         <translation>关闭</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>滑动输入已开启</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>滑动输入已关闭</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>无语言</translation>
     </message>

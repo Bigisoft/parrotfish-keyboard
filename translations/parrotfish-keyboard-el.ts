@@ -605,6 +605,14 @@
         <translation>Πληκτρολόγηση</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Πληκτρολόγηση με σύρσιμο ενεργή</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Πληκτρολόγηση με σύρσιμο ανενεργή</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Καμία γλώσσα</translation>
     </message>

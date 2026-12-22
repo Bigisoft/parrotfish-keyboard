@@ -688,6 +688,14 @@
         <translation>Vypnuto</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Psaní přejetím zapnuto</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Psaní přejetím vypnuto</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Žádné jazyky</translation>
     </message>

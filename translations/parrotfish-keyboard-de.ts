@@ -688,6 +688,14 @@
         <translation>Aus</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Wischen zum Schreiben an</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Wischen zum Schreiben aus</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Keine Sprachen</translation>
     </message>

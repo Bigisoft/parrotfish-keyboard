@@ -688,6 +688,14 @@
         <translation>Av</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Svepskrivning på</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Svepskrivning av</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Inga språk</translation>
     </message>

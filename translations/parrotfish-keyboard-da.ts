@@ -688,6 +688,14 @@
         <translation>Fra</translation>
     </message>
     <message>
+        <source>Swipe typing on</source>
+        <translation>Strygeskrivning til</translation>
+    </message>
+    <message>
+        <source>Swipe typing off</source>
+        <translation>Strygeskrivning fra</translation>
+    </message>
+    <message>
         <source>No languages</source>
         <translation>Ingen sprog</translation>
     </message>
