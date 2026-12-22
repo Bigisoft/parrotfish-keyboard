@@ -1398,7 +1398,7 @@ InputHandler {
     }
 
     // The keys words are typed with: letters, the number row's digits and
-    // the apostrophe key (the sticky key, whatever sign it types).
+    // the apostrophe key (the sticky key: as ' unless it types a letter).
     function _isLetterKey(item) {
         return item.keyType !== undefined && typeof item.caption === "string"
                 && item.caption.length === 1
@@ -1415,7 +1415,7 @@ InputHandler {
             var child = children[i]
             if (_isLetterKey(child)) {
                 var p = child.mapToItem(root, child.width / 2, child.height / 2)
-                keys.push({ "ch": child.sticky === true ? "'" : child.caption, "x": p.x, "y": p.y,
+                keys.push({ "ch": child.sticky === true && !predictionEngine.isLetter(child.caption) ? "'" : child.caption, "x": p.x, "y": p.y,
                             "width": child.width, "height": child.height })
                 items.push(child)
             } else if (child.key === Qt.Key_Space && child.languageLabel !== undefined

@@ -439,6 +439,10 @@
         <translation>Ingen af dine skrivesprog bruger dem</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Ingen af dine skrivesprog har et bogstav til den</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Bogstaver med accent, der følger det sprog, du skriver på</translation>
     </message>
@@ -451,12 +455,12 @@
         <translation>Hele sættet</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>Én tast i stedet for huske-tasten: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>Én tast, der følger det sprog, du skriver på: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Slået fra med Én tast</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>På huske-tastens lange tryk: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -464,12 +468,9 @@
         <translation>Fra</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Til højre</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Til venstre</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Til</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -487,6 +488,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Kun til de latinske layouts</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Side</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>For sprogtasterne og huske-tasten</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>For huske-tasten</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>For sprogtasterne</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>For sprogtasten</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Til højre</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Til venstre</translation>
     </message>
     <message>
         <source>Digits</source>

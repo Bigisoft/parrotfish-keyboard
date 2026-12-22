@@ -439,6 +439,10 @@
         <translation>Inget av dina skrivspråk använder dem</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Inget av dina skrivspråk har en bokstav för den</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Bokstäver med accent som följer språket du skriver på</translation>
     </message>
@@ -451,12 +455,12 @@
         <translation>Hela uppsättningen</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>En tangent i stället för minnestangenten: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>En tangent som följer språket du skriver på: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Av med En tangent</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>Vid långt tryck på minnestangenten: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -464,12 +468,9 @@
         <translation>Av</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Till höger</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Till vänster</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>På</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -487,6 +488,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Bara för de latinska layouterna</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Sida</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>För språktangenterna och minnestangenten</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>För minnestangenten</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>För språktangenterna</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>För språktangenten</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Till höger</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Till vänster</translation>
     </message>
     <message>
         <source>Digits</source>

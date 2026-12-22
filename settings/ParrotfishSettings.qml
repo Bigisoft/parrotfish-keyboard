@@ -143,7 +143,7 @@ Column {
                 on.push(qsTr("language keys", "in a list"))
             else if (single)
                 on.push(qsTr("single key", "in a list"))
-            if (!single && stickyConfig.value !== false && stickyConfig.value !== "false")
+            if (stickyConfig.value !== false && stickyConfig.value !== "false")
                 on.push(qsTr("sticky key", "in a list"))
             var text = on.join(qsTr(", ", "list separator")) || qsTr("Off", "layout")
             return text.charAt(0).toUpperCase() + text.slice(1)

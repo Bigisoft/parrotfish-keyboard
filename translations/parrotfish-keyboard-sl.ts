@@ -439,6 +439,10 @@
         <translation>Noben od vaših jezikov pisanja jih ne uporablja</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Noben od vaših jezikov pisanja nima črke zanjo</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Črke s strešicami jezika, v katerem pišete</translation>
     </message>
@@ -451,12 +455,12 @@
         <translation>Celoten nabor</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>Ena tipka namesto pomnilne tipke: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>Ena tipka glede na jezik, v katerem pišete: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Izklopljeno pri možnosti Ena tipka</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>Ob dolgem pritisku pomnilne tipke: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -464,12 +468,9 @@
         <translation>Izklopljeno</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Desno</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Levo</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Vklopljeno</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -487,6 +488,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Samo za latinične razporeditve</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Stran</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>Za jezikovne tipke in pomnilno tipko</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>Za pomnilno tipko</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>Za jezikovne tipke</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>Za jezikovno tipko</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Desno</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Levo</translation>
     </message>
     <message>
         <source>Digits</source>

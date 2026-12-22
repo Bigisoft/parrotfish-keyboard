@@ -439,6 +439,10 @@
         <translation>Žádný z vašich jazyků psaní je nepoužívá</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Žádný z vašich jazyků psaní pro ni nemá písmeno</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Písmena s diakritikou podle jazyka, kterým píšete</translation>
     </message>
@@ -451,12 +455,12 @@
         <translation>Celá sada</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>Jedna klávesa místo paměťové klávesy: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>Jedna klávesa podle jazyka, kterým píšete: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Vypnuto s volbou Jedna klávesa</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>Na dlouhém stisku paměťové klávesy: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -464,12 +468,9 @@
         <translation>Vypnuto</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Vpravo</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Vlevo</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Zapnuto</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -487,6 +488,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Jen pro latinková rozložení</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Strana</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>Pro jazykové klávesy a paměťovou klávesu</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>Pro paměťovou klávesu</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>Pro jazykové klávesy</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>Pro jazykovou klávesu</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Vpravo</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Vlevo</translation>
     </message>
     <message>
         <source>Digits</source>

@@ -467,6 +467,10 @@
         <translation>Ни один из ваших языков ввода их не использует</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Ни в одном из ваших языков ввода нет для неё буквы</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Буквы с диакритикой, которые следуют за языком ввода</translation>
     </message>
@@ -479,12 +483,12 @@
         <translation>Полный набор</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>Одна клавиша вместо клавиши-памяти: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>Одна клавиша, которая следует за языком ввода: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Выключена при «Одна клавиша»</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>По долгому нажатию клавиши-памяти: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -492,12 +496,9 @@
         <translation>Выкл.</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Справа</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Слева</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Вкл.</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -506,6 +507,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Только для латинских раскладок</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Сторона</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>Для языковых клавиш и клавиши-памяти</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>Для клавиши-памяти</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>Для языковых клавиш</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>Для языковой клавиши</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Справа</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Слева</translation>
     </message>
     <message>
         <source>Keeps the last sign picked from its long press</source>

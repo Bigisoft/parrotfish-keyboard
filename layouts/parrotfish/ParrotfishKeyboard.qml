@@ -34,8 +34,8 @@ KeyboardLayout {
         var p = parseInt(numberRowHeightConfig.value)
         return p >= 40 && p <= 100 ? p : 75
     }
-    // Off: Jolla's rows (arrangements.js); always off with the Single key.
-    readonly property bool stickyOn: !singleKeyOn && stickyOnConfig.value !== false && stickyOnConfig.value !== "false"
+    // Off: Jolla's rows (arrangements.js).
+    readonly property bool stickyOn: stickyOnConfig.value !== false && stickyOnConfig.value !== "false"
     // The keys: set by each entry's file.
     property string arrangementKey: "qwerty"
     // Its script (Latn, Cyrl, Grek; Hans: Chinese, converted by the CJK
@@ -63,10 +63,10 @@ KeyboardLayout {
                                            : [arrangementName + "<br>" + groupLanguage, groupLanguage]
     property bool _scriptTyped: false
     property string _keysLanguage: ""
-    readonly property var arrangement: Arrangements.get(arrangementKey, numberRowOn,
-                                                        stickySideConfig.value, stickyOn,
+    readonly property var arrangement: Arrangements.get(arrangementKey, numberRowOn, stickyOn,
                                                         languageKeysOn ? "full" : singleKeyOn ? "single" : "",
-                                                        _anyLastRowLetter, _variant, _switchTo)
+                                                        _anyLastRowLetter, _variant, _switchTo,
+                                                        String(keysSideConfig.value) === "left")
 
     // The language keys' language (LANG.language's extra-keys): the one the
     // handler remembers (last-language), so that they change between words.
@@ -81,7 +81,8 @@ KeyboardLayout {
     readonly property bool languageKeysOn: String(languageKeysConfig.value) === "true"
                                            && _anyGroupLanguage && script === "Latn"
     // The Single key setting: one language key in the sticky key's place, an
-    // apostrophe for a language without a letter for it.
+    // apostrophe for a language without a letter for it; with the sticky key
+    // on, the letter is on the sticky key's long press.
     readonly property bool singleKeyOn: String(languageKeysConfig.value) === "single" && script === "Latn"
     onSingleKeyOnChanged: _updateGroupLanguage()
     // Bumped when letters change in place: the handler's check compares places only.
@@ -139,11 +140,24 @@ KeyboardLayout {
         return Languages.selected(languagesConfig.value, script)
     }
 
-    // The sign of the sticky key: the one last picked from its long press.
+    // The language letter the sticky key offers besides its signs (letterSlot), or "".
+    readonly property string stickyLetter: {
+        var rows = arrangement.rows
+        for (var r = 0; r < rows.length; ++r)
+            for (var i = 0; i < rows[r].keys.length; ++i)
+                if (rows[r].keys[i].letterSlot !== undefined)
+                    return _slotLetter(rows[r].keys[i].letterSlot, "")
+        return ""
+    }
+    // The sticky key's caption: the sign last picked from its long press, or
+    // the language letter ("letter": it follows the language).
     readonly property string stickySign: {
         var v = String(stickyConfig.value)
+        if (v === "letter")
+            return stickyLetter !== "" ? stickyLetter : "'"
         return v.length === 1 && Arrangements.stickySigns.indexOf(v) >= 0 ? v : "'"
     }
+    onStickySignChanged: keysRevision++
 
     // The row height in percent of Jolla's, in the current orientation.
     readonly property int keyHeightPercent: _percent(portraitMode ? keyHeightConfig.value
@@ -170,17 +184,7 @@ KeyboardLayout {
         return p >= 0 && p <= 100 ? p / 100 : 0.15
     }
 
-    // A sticky or language key in the bottom letter row: Shift and Backspace
-    // take Jolla's narrow width (as in its tr.qml, uk.qml).
-    readonly property bool narrowEnds: {
-        if (arrangement.narrowEnds)
-            return true
-        var last = arrangement.rows[arrangement.rows.length - 1].keys
-        for (var i = 0; i < last.length; ++i)
-            if (last[i].sticky || last[i].slot !== undefined)
-                return true
-        return false
-    }
+    readonly property bool narrowEnds: Arrangements.narrowEnds(arrangement)
 
     // Keys in the bottom letter row: in split landscape, with six on a half,
     // Shift and Backspace are as wide as a letter.
@@ -336,6 +340,14 @@ KeyboardLayout {
         if (layoutInUse && !automaticCapitals)
             keyboard.autocaps = false
         _applyDragThreshold()
+        if (String(keysSideConfig.value) === "")
+            keysSideConfig.value = _oldKeysLeft() ? "left" : "right"
+    }
+
+    // 1.6.0 had a side for each: left if a key shown then was on the left.
+    function _oldKeysLeft() {
+        return String(stickyOnConfig.value) !== "false" && String(oldStickySideConfig.value) === "left"
+               || String(languageKeysConfig.value) === "true" && String(oldLanguageSideConfig.value) === "left"
     }
 
     function _updateGroupLanguage() {
@@ -376,17 +388,20 @@ KeyboardLayout {
         var c = groupLetters.charAt(slot)
         return c !== "" && c !== "-" ? c : fallback
     }
-    function _bindSlot(key, slot, fallback) {
-        key.group = Qt.binding(function() { return parrotfishLayout._slotLetter(slot, "") !== "" })
+    function _upper(c) {
+        var upper = c.toUpperCase()
+        return upper.length === 1 ? upper : c   // ß stays ß
+    }
+    // `tinted`: the language key's look also with the fallback (the Single key).
+    function _bindSlot(key, slot, fallback, tinted) {
+        key.group = Qt.binding(function() { return tinted || parrotfishLayout._slotLetter(slot, "") !== "" })
         key.caption = Qt.binding(function() { return parrotfishLayout._slotLetter(slot, fallback) })
-        key.captionShifted = Qt.binding(function() {
-            var c = parrotfishLayout._slotLetter(slot, fallback)
-            var upper = c.toUpperCase()
-            return upper.length === 1 ? upper : c   // ß stays ß
-        })
+        key.captionShifted = Qt.binding(function() { return parrotfishLayout._upper(parrotfishLayout._slotLetter(slot, fallback)) })
         var menus = function() {
-            return Arrangements.menusOf(parrotfishLayout.arrangement,
-                                        parrotfishLayout._slotLetter(slot, ""), parrotfishLayout.groupMenuLetters)
+            var letter = parrotfishLayout._slotLetter(slot, "")
+            if (letter === "" && fallback === "'")
+                return {"a": Arrangements.stickySigns, "A": Arrangements.stickySigns, "more": "", "moreShifted": ""}
+            return Arrangements.menusOf(parrotfishLayout.arrangement, letter, parrotfishLayout.groupMenuLetters)
         }
         key.accents = Qt.binding(function() { return menus().a })
         key.accentsShifted = Qt.binding(function() { return menus().A })
@@ -492,7 +507,7 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: stickyConfig
-        key: "/apps/parrotfish-keyboard/sticky-key"   // one of Arrangements.stickySigns
+        key: "/apps/parrotfish-keyboard/sticky-key"   // one of Arrangements.stickySigns, letter
         defaultValue: "'"
     }
 
@@ -503,8 +518,20 @@ KeyboardLayout {
     }
 
     ConfigurationValue {
-        id: stickySideConfig
-        key: "/apps/parrotfish-keyboard/sticky-side"   // right, left
+        id: keysSideConfig
+        key: "/apps/parrotfish-keyboard/added-keys-side"   // right, left: the sticky key's and the language keys'
+        defaultValue: ""
+    }
+
+    ConfigurationValue {
+        id: oldStickySideConfig
+        key: "/apps/parrotfish-keyboard/sticky-side"   // 1.6.0's, read once (_oldKeysLeft)
+        defaultValue: "right"
+    }
+
+    ConfigurationValue {
+        id: oldLanguageSideConfig
+        key: "/apps/parrotfish-keyboard/language-keys-side"   // 1.6.0's, read once (_oldKeysLeft)
         defaultValue: "right"
     }
 
@@ -705,7 +732,12 @@ KeyboardLayout {
         keyboardItem: typeof keyboard !== "undefined" ? keyboard : null
         layout: parrotfishLayout
         delay: parrotfishLayout.longPressDelay
-        onPicked: if (Arrangements.stickySigns.indexOf(sign) >= 0) stickyConfig.value = sign
+        onPicked: {
+            if (Arrangements.stickySigns.indexOf(sign) >= 0)
+                stickyConfig.value = sign
+            else if (sign !== "" && sign.toLowerCase() === parrotfishLayout.stickyLetter)
+                stickyConfig.value = "letter"
+        }
     }
 
     Component {
@@ -895,13 +927,15 @@ KeyboardLayout {
                 if (k.fit)
                     key.fontSizeMode = Text.HorizontalFit
                 if (k.slot !== undefined)
-                    _bindSlot(key, k.slot, k.fb || "")
+                    _bindSlot(key, k.slot, k.fb || "", k.tinted === true)
                 if (k.sticky) {
                     key.sticky = true
                     key.caption = Qt.binding(function() { return parrotfishLayout.stickySign })
-                    key.captionShifted = Qt.binding(function() { return parrotfishLayout.stickySign })
-                    key.accents = Arrangements.stickySigns
-                    key.accentsShifted = Arrangements.stickySigns
+                    key.captionShifted = Qt.binding(function() { return parrotfishLayout._upper(parrotfishLayout.stickySign) })
+                    key.accents = Qt.binding(function() { return Arrangements.stickyMenu(parrotfishLayout.stickyLetter) })
+                    key.accentsShifted = Qt.binding(function() {
+                        return Arrangements.stickyMenu(parrotfishLayout._upper(parrotfishLayout.stickyLetter))
+                    })
                 }
                 keys.push(key)
             }

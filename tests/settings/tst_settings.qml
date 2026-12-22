@@ -77,6 +77,10 @@ Item {
             return out
         }
 
+        function menuItem(combo, text) {
+            return find(combo.menu, function(i) { return i.text === text && i.clicked !== undefined })
+        }
+
         function byLabel(page, label) {
             return find(page, function(i) { return i.label === label || i.text === label || i.title === label })
         }
@@ -118,7 +122,7 @@ Item {
             Dconf.values = {"/apps/parrotfish-keyboard/numpad": true}
             compare(byLabel(s, "Layout").value, "Numpad, sticky key")
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single"}
-            compare(byLabel(s, "Layout").value, "Number row, single key", "no sticky key with the Single key")
+            compare(byLabel(s, "Layout").value, "Number row, single key, sticky key")
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
                             "/apps/parrotfish-keyboard/sticky": false}
             compare(byLabel(s, "Layout").value, "Off")
@@ -289,7 +293,7 @@ Item {
             var p = load("ParrotfishLayout.qml")
             var digits = byLabel(p, "Digits")
             compare(digits.currentIndex, 2)   // Smaller row
-            compare(byLabel(p, "Sticky key").currentIndex, 1)   // on the right
+            compare(byLabel(p, "Sticky key").currentIndex, 1)   // on
             compare(byLabel(p, "Language keys").currentIndex, 0)   // off by default
             verify(find(p, function(i) { return i.__inputMethodExtensions !== undefined }) !== null, "preview")
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
@@ -304,14 +308,53 @@ Item {
             compare(digits.currentIndex, 1)
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": true,
                             "/apps/parrotfish-keyboard/language-keys-side": "left"}
-            compare(byLabel(p, "Language keys").currentIndex, 2)   // the full set (no left side any more)
+            compare(byLabel(p, "Language keys").currentIndex, 2)   // the full set
+            // One side for the sticky key and the language keys; 1.6.0's two until it is chosen.
+            var side = byLabel(p, "Side")
+            compare(side.currentIndex, 1, "1.6.0's language keys on the left")
+            compare(side.description, "For the language keys and the sticky key")
+            Dconf.values = {"/apps/parrotfish-keyboard/sticky-side": "left"}
+            compare(byLabel(p, "Sticky key").currentIndex, 1)
+            compare(side.currentIndex, 1, "1.6.0's sticky key on the left")
+            compare(side.description, "For the sticky key")
+            Dconf.values = {"/apps/parrotfish-keyboard/sticky-side": "left", "/apps/parrotfish-keyboard/sticky": false}
+            verify(!side.visible, "neither key: no side")
+            Dconf.values = {"/apps/parrotfish-keyboard/language-keys-side": "left"}
+            compare(side.currentIndex, 0, "language keys off in 1.6.0: their side doesn't count")
+            menuItem(side, "Left").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/added-keys-side"], "left")
+            compare(side.currentIndex, 1)
+            Dconf.values = {"/apps/parrotfish-keyboard/sticky-side": "left", "/apps/parrotfish-keyboard/added-keys-side": "right"}
+            compare(side.currentIndex, 0, "the new setting first")
+            Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single", "/apps/parrotfish-keyboard/sticky": false}
+            compare(side.description, "For the language key")
+            Dconf.values = {"/apps/parrotfish-keyboard/language-keys": true, "/apps/parrotfish-keyboard/sticky": false}
+            compare(side.description, "For the language keys")
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single",
                             "/apps/parrotfish-keyboard/languages": "es en"}
             compare(byLabel(p, "Language keys").currentIndex, 1)
-            compare(byLabel(p, "Language keys").description, "One key in the sticky key's place: ñ '")
-            compare(byLabel(p, "Sticky key").currentIndex, 0)
-            compare(byLabel(p, "Sticky key").description, "Off with the Single key")
-            verify(!byLabel(p, "Sticky key").enabled)
+            compare(byLabel(p, "Language keys").description, "On the sticky key's long press: ñ")
+            compare(byLabel(p, "Sticky key").currentIndex, 1)
+            verify(byLabel(p, "Sticky key").enabled)
+            Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single",
+                            "/apps/parrotfish-keyboard/languages": "en"}
+            compare(byLabel(p, "Language keys").description, "None of your typing languages has a letter for it")
+            Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single", "/apps/parrotfish-keyboard/sticky": false,
+                            "/apps/parrotfish-keyboard/languages": "es en"}
+            compare(byLabel(p, "Language keys").description, "One key that follows the language you type: ñ '")
+            // Single key and sticky key together: the sticky key starts on the language letter.
+            menuItem(byLabel(p, "Sticky key"), "On").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/sticky"], true)
+            compare(Dconf.values["/apps/parrotfish-keyboard/sticky-key"], "letter")
+            Dconf.values = {"/apps/parrotfish-keyboard/sticky-key": "@"}
+            menuItem(byLabel(p, "Language keys"), "Single key").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/sticky-key"], "letter")
+            Dconf.values = {"/apps/parrotfish-keyboard/sticky-key": "@", "/apps/parrotfish-keyboard/sticky": false}
+            menuItem(byLabel(p, "Language keys"), "Single key").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/sticky-key"], "@", "sticky key off: its sign kept")
+            Dconf.values = {"/apps/parrotfish-keyboard/sticky-key": "@"}
+            menuItem(byLabel(p, "Language keys"), "Full set").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/sticky-key"], "@", "the full set keeps the sign")
             var none = "None of your typing languages uses them"
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": true, "/apps/parrotfish-keyboard/languages": "en"}
             compare(byLabel(p, "Language keys").description, none)   // English has none
@@ -320,6 +363,7 @@ Item {
             Dconf.values = {"/sailfish/text_input/active_layout": "parrotfish_greek.qml"}
             compare(byLabel(p, "Sticky key").description, "Only for the Latin layouts")
             verify(!byLabel(p, "Sticky key").enabled)
+            verify(!side.visible, "Jolla's keys")
             p.destroy()
         }
 
@@ -343,6 +387,8 @@ Item {
             verify(!tint.enabled, "neither language keys nor the numpad")
             compare(tint.description, "Only with language keys or the numpad")
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single"}
+            verify(!tint.enabled, "the Single key's letter on the sticky key")
+            Dconf.values = {"/apps/parrotfish-keyboard/language-keys": "single", "/apps/parrotfish-keyboard/sticky": false}
             verify(tint.enabled, "the Single key is a language key")
             Dconf.values = {"/apps/parrotfish-keyboard/numpad": true, "/apps/parrotfish-keyboard/accent-tint": "25"}
             verify(tint.enabled)

@@ -439,6 +439,10 @@
         <translation>Mikään kirjoituskielistäsi ei käytä niitä</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Millään kirjoituskielelläsi ei ole sille kirjainta</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Tarkkeelliset kirjaimet sen kielen mukaan, jolla kirjoitat</translation>
     </message>
@@ -451,12 +455,12 @@
         <translation>Koko sarja</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>Yksi näppäin muistinäppäimen paikalla: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>Yksi näppäin sen kielen mukaan, jolla kirjoitat: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Pois päältä, kun Yksi näppäin on valittu</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>Muistinäppäimen pitkässä painalluksessa: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -464,12 +468,9 @@
         <translation>Pois</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Oikealla</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Vasemmalla</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Päällä</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -487,6 +488,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Vain latinalaisille asetteluille</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Puoli</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>Kielinäppäimille ja muistinäppäimelle</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>Muistinäppäimelle</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>Kielinäppäimille</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>Kielinäppäimelle</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Oikealla</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Vasemmalla</translation>
     </message>
     <message>
         <source>Digits</source>

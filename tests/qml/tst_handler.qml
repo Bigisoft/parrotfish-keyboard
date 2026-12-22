@@ -1365,6 +1365,22 @@ Item {
             compare(handler.preedit, "col·legi", "taken back whole")
         }
 
+        // The engine sees the sticky key as ', unless it types a letter (the
+        // language letter picked from its long press).
+        function test_stickyKeyScan() {
+            var row = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item { width: 100; height: 10; Item { property int keyType: KeyType.CharacterKey; property string caption: "@"; property bool sticky: true; width: 10; height: 10 } }', root)
+            var keys = [], items = []
+            handler._scan(row, row, keys, items)
+            compare(keys.length, 1)
+            compare(keys[0].ch, "'")
+            row.children[0].caption = "ñ"
+            keys = []
+            items = []
+            handler._scan(row, row, keys, items)
+            compare(keys[0].ch, "ñ")
+            row.destroy()
+        }
+
         // L's long-press cell types the whole l·l; after an l, only ·l.
         function test_middleDotCell() {
             var cell = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item { property int keyType: KeyType.PopupKey; property string text: "l·l"; property int key: 0 }', root)

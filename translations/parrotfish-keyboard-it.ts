@@ -439,6 +439,10 @@
         <translation>Nessuna delle tue lingue di scrittura li usa</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Nessuna delle tue lingue di scrittura ha una lettera per questo tasto</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Lettere accentate che seguono la lingua in cui scrivi</translation>
     </message>
@@ -451,12 +455,12 @@
         <translation>Set completo</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>Un tasto al posto del tasto memoria: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>Un tasto che segue la lingua in cui scrivi: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Disattivato con Tasto singolo</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>Nella pressione prolungata del tasto memoria: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -464,12 +468,9 @@
         <translation>Disattivati</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>A destra</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>A sinistra</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Attivato</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -487,6 +488,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Solo per le disposizioni latine</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Lato</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>Per i tasti della lingua e il tasto memoria</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>Per il tasto memoria</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>Per i tasti della lingua</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>Per il tasto della lingua</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>A destra</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>A sinistra</translation>
     </message>
     <message>
         <source>Digits</source>

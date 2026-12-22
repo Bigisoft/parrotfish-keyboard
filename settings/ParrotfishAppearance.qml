@@ -12,6 +12,7 @@ Page {
 
     SettingFlag { id: languageKeys; name: "language-keys" }
     SettingFlag { id: numpad; name: "numpad" }
+    SettingFlag { id: sticky; name: "sticky"; byDefault: true }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -46,7 +47,7 @@ Page {
 
             SettingCombo {
                 key: "accent-tint"
-                enabled: languageKeys.on || languageKeys.value === "single" || numpad.on
+                enabled: languageKeys.on || (languageKeys.value === "single" && !sticky.on) || numpad.on
                 label: qsTr("Key highlight")
                 values: ["0", "15", "25"]
                 defaultValue: "15"

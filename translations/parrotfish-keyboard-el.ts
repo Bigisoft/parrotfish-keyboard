@@ -467,6 +467,10 @@
         <translation>Καμία από τις γλώσσες πληκτρολόγησής σας δεν τα χρησιμοποιεί</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Καμία από τις γλώσσες πληκτρολόγησής σας δεν έχει γράμμα γι' αυτό</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Τονισμένα γράμματα που ακολουθούν τη γλώσσα που γράφετε</translation>
     </message>
@@ -479,12 +483,12 @@
         <translation>Πλήρες σύνολο</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>Ένα πλήκτρο στη θέση του πλήκτρου μνήμης: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>Ένα πλήκτρο που ακολουθεί τη γλώσσα που γράφετε: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Ανενεργό με «Ένα πλήκτρο»</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>Στο παρατεταμένο πάτημα του πλήκτρου μνήμης: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -492,12 +496,9 @@
         <translation>Ανενεργά</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Δεξιά</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Αριστερά</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Ενεργό</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -506,6 +507,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Μόνο για τις λατινικές διατάξεις</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Πλευρά</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>Για τα πλήκτρα γλώσσας και το πλήκτρο μνήμης</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>Για το πλήκτρο μνήμης</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>Για τα πλήκτρα γλώσσας</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>Για το πλήκτρο γλώσσας</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Δεξιά</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Αριστερά</translation>
     </message>
     <message>
         <source>Keeps the last sign picked from its long press</source>

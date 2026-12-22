@@ -12,7 +12,12 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 - **Single key** (*Layout*, *Language keys*): one key after L (after N on
   AZERTY) with the letter your language needs most there, such as ñ for
   Spanish, ç for Catalan or é for Portuguese, and an apostrophe for
-  languages without one. It follows the language you type.
+  languages without one. It follows the language you type. With the
+  sticky key on, the sticky key offers that letter on its long press,
+  and keeps it once picked.
+- **Side** (*Layout*): the sticky key and the language keys go to the
+  right or the left together; if one of them was on the left, both start
+  there.
 - Spanish has language keys, with ñ right after L as on its own
   keyboards; Catalan has ç there. In Catalan, long-press L for l·l.
 
@@ -31,9 +36,13 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   language's next letter, not on the key's own.
 - Long-press menus open after 400 ms by default (was 500); a delay you
   set stays as it is.
+- With the full set of language keys and the sticky key on, the sticky
+  key's long press also offers the language's letter for that place.
 
 ### Fixed
 
+- AZERTY: the bottom letter row no longer shifts a little when the sticky
+  key is turned on or off.
 - Terminal apps such as Termux with character input (no suggestions):
   Backspace deletes again (issue #3).
 

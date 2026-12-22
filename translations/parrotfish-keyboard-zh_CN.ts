@@ -439,6 +439,10 @@
         <translation>你的输入语言都不使用它们</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>你的输入语言都没有适合它的字母</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>跟随输入语言的带重音字母</translation>
     </message>
@@ -451,12 +455,12 @@
         <translation>全套</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>用一个键代替粘滞键：%1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>跟随输入语言的单个键：%1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>选择单键时关闭</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>长按粘滞键：%1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -464,12 +468,9 @@
         <translation>关闭</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>右侧</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>左侧</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>开启</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -487,6 +488,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>仅用于拉丁字母布局</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>位置</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>语言按键和粘滞键</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>粘滞键</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>语言按键</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>语言按键</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>右侧</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>左侧</translation>
     </message>
     <message>
         <source>Digits</source>

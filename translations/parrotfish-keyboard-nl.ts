@@ -439,6 +439,10 @@
         <translation>Geen van je typtalen gebruikt ze</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Geen van je typtalen heeft er een letter voor</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Letters met accent die de taal volgen waarin je typt</translation>
     </message>
@@ -451,12 +455,12 @@
         <translation>Volledige set</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>Eén toets in plaats van de geheugentoets: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>Eén toets die de taal volgt waarin je typt: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Uit bij Eén toets</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>Onder lang drukken op de geheugentoets: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -464,12 +468,9 @@
         <translation>Uit</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Rechts</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Links</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Aan</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -487,6 +488,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Alleen voor de Latijnse indelingen</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Kant</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>Voor de taaltoetsen en de geheugentoets</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>Voor de geheugentoets</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>Voor de taaltoetsen</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>Voor de taaltoets</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Rechts</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Links</translation>
     </message>
     <message>
         <source>Digits</source>

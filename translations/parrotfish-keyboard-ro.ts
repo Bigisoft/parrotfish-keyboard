@@ -439,6 +439,10 @@
         <translation>Niciuna dintre limbile tale de tastare nu le folosește</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Niciuna dintre limbile tale de tastare nu are o literă pentru ea</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Litere cu diacritice care urmează limba în care scrii</translation>
     </message>
@@ -451,12 +455,12 @@
         <translation>Set complet</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>O tastă în locul tastei cu memorie: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>O tastă care urmează limba în care scrii: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Dezactivată cu Tastă unică</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>La apăsarea lungă a tastei cu memorie: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -464,12 +468,9 @@
         <translation>Dezactivate</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>În dreapta</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>În stânga</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Activată</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -487,6 +488,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Doar pentru aranjamentele latine</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Parte</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>Pentru tastele de limbă și tasta cu memorie</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>Pentru tasta cu memorie</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>Pentru tastele de limbă</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>Pentru tasta de limbă</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>În dreapta</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>În stânga</translation>
     </message>
     <message>
         <source>Digits</source>

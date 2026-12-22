@@ -426,6 +426,18 @@ function signsAfter(sign) {
     return sign + stickySigns.replace(sign, "")
 }
 
+// Shift and Backspace at Jolla's narrow width: eight keys or more in the
+// bottom letter row (its tr.qml; seven keep the wide ones, as fr.qml), or the
+// arrangement's own (ru.qml).
+function narrowEnds(a) {
+    return a.narrowEnds === true || a.rows[a.rows.length - 1].keys.length > 7
+}
+
+// The sticky key's long-press menu: the language letter it offers first, if any.
+function stickyMenu(letter) {
+    return letter !== "" && stickySigns.indexOf(letter) < 0 ? letter + stickySigns : stickySigns
+}
+
 // The sticky key at the end of its row. Without an apostrophe key (QWERTZ,
 // QWERTY with the language keys) it goes in the bottom letter row.
 function placeSticky(a) {
@@ -436,27 +448,6 @@ function placeSticky(a) {
     rows[last] = {"split": rows[last].split,
                   "keys": rows[last].keys.concat([{"c": "'", "s": "'", "sticky": true}])}
     return {"name": a.name, "rows": rows}
-}
-
-// The sticky key at the start of its row instead; symbol-view signs stay in place.
-function stickyLeft(a) {
-    var rows = []
-    for (var r = 0; r < a.rows.length; ++r) {
-        var keys = a.rows[r].keys
-        var split = a.rows[r].split
-        var at = -1
-        for (var i = 0; i < keys.length; ++i)
-            if (keys[i].sticky)
-                at = i
-        if (at > 0) {
-            var moved = keys.slice()
-            moved.unshift(moved.splice(at, 1)[0])
-            keys = keepSigns(keys, moved)
-            split += 1   // the same letters on each half
-        }
-        rows.push({"split": split, "keys": keys})
-    }
-    return copyWithRows(a, rows)
 }
 
 // `a` without the sticky key: Jolla's rows (noSticky: caption → [y, y2];
@@ -571,19 +562,66 @@ function withLanguageKeyInLastRow(a, withLetter) {
     return {"name": a.name, "rows": rows, "stickyInLastRow": false}
 }
 
-// The Single key setting: one language key in the sticky key's place (after
-// L, or after N on AZERTY), keeping its signs; no sticky key.
+// The Single key setting with the sticky key off: one language key in the
+// sticky key's place (after L, or after N on AZERTY), keeping its signs.
 function withSingleKey(a) {
     var rows = []
     for (var r = 0; r < a.rows.length; ++r) {
         var keys = []
         for (var i = 0; i < a.rows[r].keys.length; ++i) {
             var k = a.rows[r].keys[i]
-            keys.push(k.sticky ? {"c": "'", "s": "'", "y": k.y, "y2": k.y2, "slot": 0, "fb": "'", "added": true} : k)
+            keys.push(k.sticky ? {"c": "'", "s": "'", "y": k.y, "y2": k.y2, "slot": 0, "fb": "'", "added": true,
+                                  "tinted": true} : k)
         }
         rows.push({"split": a.rows[r].split, "keys": keys})
     }
     return copyWithRows(a, rows)
+}
+
+// With the language keys and the sticky key on: the sticky key's long press
+// also offers the language letter of the place it holds (`letterSlot`).
+function stickyWithLetter(a, slot) {
+    var rows = []
+    for (var r = 0; r < a.rows.length; ++r) {
+        var keys = []
+        for (var i = 0; i < a.rows[r].keys.length; ++i) {
+            var k = a.rows[r].keys[i]
+            if (k.sticky) {
+                k = copyOf(k)
+                k.letterSlot = slot
+            }
+            keys.push(k)
+        }
+        rows.push({"split": a.rows[r].split, "keys": keys})
+    }
+    return copyWithRows(a, rows)
+}
+
+// The Left side setting: the sticky key and the language keys at the start of
+// their rows, the sticky key outermost, in the number row too; the
+// symbol-view signs stay in place.
+function keysLeft(a) {
+    var toLeft = function(keys, split) {
+        var lead = [], slots = [], rest = [], half = split
+        for (var i = 0; i < keys.length; ++i) {
+            var k = keys[i]
+            var group = k.sticky ? lead : k.slot !== undefined ? slots : rest
+            if (group !== rest && i >= half)
+                split += 1   // the same letters on each half
+            group.push(k)
+        }
+        return {"split": split, "keys": keepSigns(keys, lead.concat(slots, rest))}
+    }
+    var rows = []
+    for (var r = 0; r < a.rows.length; ++r)
+        rows.push(toLeft(a.rows[r].keys, a.rows[r].split))
+    var b = copyWithRows(a, rows)
+    if (a.numbers) {
+        var numbers = toLeft(a.numbers, Math.floor(a.numbers.length / 2))
+        b.numbers = numbers.keys
+        b.numbersSplit = numbers.split
+    }
+    return b
 }
 
 // `keys` in a new order (`moved`), each place keeping its symbol-view signs
@@ -784,8 +822,8 @@ function carry(from, to) {
 // The arrangement called `name` (else QWERTY) with the layout's settings;
 // `lastRowLetter`: a typing language has a letter for the sticky key's place;
 // `variant`: the typing language whose own rows to show (variantOf());
-// `switchTo`: other().
-function get(name, numberRow, stickySide, stickyOn, languageKeys, lastRowLetter, variant, switchTo) {
+// `switchTo`: other(); `left`: the sticky key and the language keys on the left.
+function get(name, numberRow, stickyOn, languageKeys, lastRowLetter, variant, switchTo, left) {
     var a = arrangements[name] || arrangements["qwerty"]
     if (!arrangements[name])
         name = "qwerty"
@@ -795,15 +833,17 @@ function get(name, numberRow, stickySide, stickyOn, languageKeys, lastRowLetter,
     a = full ? withLanguageKeys(a) : withoutLanguageKeys(name, a)
     if (full && stickyOn === false)
         a = withLanguageKeyInLastRow(a, lastRowLetter === true)
-    if (single)
+    if (single && stickyOn === false)
         a = withSingleKey(placeSticky(a))
     else
         a = stickyOn === false ? withoutSticky(a) : placeSticky(a)
     if (numberRow)
         a = withNumberRow(a)
     a = signsOnce(quotesTogether(marksLast(a)))
-    if (!single && stickyOn !== false && stickySide === "left")
-        a = stickyLeft(a)
+    if (stickyOn !== false && (full || single))
+        a = stickyWithLetter(a, single ? 0 : 4)
+    if (left === true)
+        a = keysLeft(a)
     if (!numberRow)
         a.numpad = latinNumpad(a)
     return a

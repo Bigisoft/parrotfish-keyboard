@@ -467,6 +467,10 @@
         <translation>Жодна з ваших мов введення їх не використовує</translation>
     </message>
     <message>
+        <source>None of your typing languages has a letter for it</source>
+        <translation>Жодна з ваших мов введення не має для неї літери</translation>
+    </message>
+    <message>
         <source>Accented letters that follow the language you type</source>
         <translation>Літери з діакритикою, що стежать за мовою введення</translation>
     </message>
@@ -479,12 +483,12 @@
         <translation>Повний набір</translation>
     </message>
     <message>
-        <source>One key in the sticky key's place: %1</source>
-        <translation>Одна клавіша замість клавіші-пам'яті: %1</translation>
+        <source>One key that follows the language you type: %1</source>
+        <translation>Одна клавіша, що стежить за мовою введення: %1</translation>
     </message>
     <message>
-        <source>Off with the Single key</source>
-        <translation>Вимкнено з «Одна клавіша»</translation>
+        <source>On the sticky key's long press: %1</source>
+        <translation>Довгим натисканням клавіші-пам'яті: %1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -492,12 +496,9 @@
         <translation>Вимк.</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Праворуч</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Ліворуч</translation>
+        <source>On</source>
+        <comment>sticky key</comment>
+        <translation>Увімк.</translation>
     </message>
     <message>
         <source>Sticky key</source>
@@ -506,6 +507,34 @@
     <message>
         <source>Only for the Latin layouts</source>
         <translation>Лише для латинських розкладок</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Сторона</translation>
+    </message>
+    <message>
+        <source>For the language keys and the sticky key</source>
+        <translation>Для мовних клавіш і клавіші-пам'яті</translation>
+    </message>
+    <message>
+        <source>For the sticky key</source>
+        <translation>Для клавіші-пам'яті</translation>
+    </message>
+    <message>
+        <source>For the language keys</source>
+        <translation>Для мовних клавіш</translation>
+    </message>
+    <message>
+        <source>For the language key</source>
+        <translation>Для мовної клавіші</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Праворуч</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Ліворуч</translation>
     </message>
     <message>
         <source>Keeps the last sign picked from its long press</source>
