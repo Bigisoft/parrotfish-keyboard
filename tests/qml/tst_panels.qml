@@ -318,6 +318,15 @@ Item {
             compare(shown(clipboard), [])
         }
 
+        // A copied text is shown as it is: no markup, no images fetched.
+        function test_clipboardPlainText() {
+            showClipboard(["<b>x</b><img src=\"http://example.invalid/a.png\">"])
+            var label = find(textKeys(clipboard)[0], function(c) { return c.objectName === "text" })
+            verify(label !== null, "the text's label")
+            compare(label.textFormat, Text.PlainText)
+            compare(label.text, "<b>x</b><img src=\"http://example.invalid/a.png\">")
+        }
+
         function test_clipboardAges() {
             ClipboardHistory.add("old", Clock.now() - 12 * 60000)
             showClipboard(["new"])
