@@ -241,6 +241,18 @@ Item {
             verify(control(clipboard, "cancel") !== null && control(clipboard, "all") !== null)
         }
 
+        // All takes Select's place: a second tap on Select must look different.
+        function test_clipboardAllLooksApart() {
+            selectClipboard(["one", "two"])
+            var select = control(clipboard, "select")
+            var selectIcon = String(select.icon.source)
+            tap(select)
+            var all = control(clipboard, "all")
+            compare(all.x, select.x, "in Select's place")
+            verify(String(all.icon.source) !== selectIcon, "with an icon of its own")
+            verify(String(all.icon.source) !== "", "an icon")
+        }
+
         function test_clipboardTapTicks() {
             selectClipboard(["one", "two"])
             tap(control(clipboard, "select"))
