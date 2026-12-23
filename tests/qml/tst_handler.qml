@@ -2414,6 +2414,11 @@ Item {
         // would sit under the panel's next arrow, which a TextEdit doesn't
         // commit (the text jumps).
         function test_editPanelBackspaceReopensNothing() {
+            // The letters' Backspace goes back into the word.
+            context("We met them")
+            backspace()
+            compare(handler.preedit, "the")
+            handler.reset()
             context("I said that")
             withNumbers.editView = true
             handler.cursorSlideBegin()
@@ -2423,11 +2428,6 @@ Item {
             compare(MInputMethodQuick.preedits.length, preedits, "no preedit sent")
             withNumbers.editView = false
             handler.cursorSlideEnd()
-            handler.reset()
-            // The letters' Backspace still goes back into the word.
-            context("I said that")
-            backspace()
-            compare(handler.preedit, "tha")
             handler.reset()
         }
 
