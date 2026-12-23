@@ -203,6 +203,21 @@ Item {
             p.destroy()
         }
 
+        // The row height: Jolla's times the setting; taller in landscape,
+        // within three quarters of the screen.
+        function test_keyHeight() {
+            compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4), 146)
+            compare(KeySettings.keyHeight(172, 130, true, 1032, 120, 5), 224, "portrait: no cap")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4), 124)
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4), 161, "under the cap")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75), 137,
+                    "a number row: the keyboard stays within 3/4 of the screen")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75), 161, "split: no bar above the keys")
+            compare(KeySettings.keyHeight(124, 130, false, 600, 120, 5), 124, "never below Jolla's for the cap")
+            compare(KeySettings.keyHeight(124, 100, false, 600, 120, 5), 124, "100%: Jolla's, whatever the cap")
+            compare(KeySettings.keyHeight(124, 105, false, 1032, 120, 4), 130, "above 100, under the cap")
+        }
+
         function test_typingAids() {
             var p = load("ParrotfishTyping.qml")
             compare(byLabel(p, "Typing aids").value, "2 on", "the default")
@@ -319,6 +334,42 @@ Item {
                    "no row: none in either")
         }
 
+        // The clipboard history's rules: newest first, each text once, ten at
+        // most, an hour each.
+        function test_clipboardHistory() {
+            ClipboardHistory.clear()
+            verify(ClipboardHistory.add("one", 1000))
+            verify(!ClipboardHistory.add("  \n", 1000), "blank: not kept")
+            verify(!ClipboardHistory.add(undefined, 1000))
+            ClipboardHistory.add("two", 2000)
+            ClipboardHistory.add("one", 3000)
+            compare(ClipboardHistory.texts(3000), ["one", "two"], "newest first, once")
+            for (var i = 0; i < 12; ++i)
+                ClipboardHistory.add("t" + i, 4000 + i)
+            compare(ClipboardHistory.texts(5000).length, 10, "ten at most")
+            compare(ClipboardHistory.texts(5000)[0], "t11")
+            ClipboardHistory.remove("t11")
+            compare(ClipboardHistory.texts(5000)[0], "t10")
+            compare(ClipboardHistory.texts(4005 + 3600000), ["t10", "t9", "t8", "t7", "t6"], "after an hour: gone")
+            ClipboardHistory.clear()
+            compare(ClipboardHistory.texts(0), [])
+            ClipboardHistory.add("old", 0)
+            ClipboardHistory.add("new", 3600001)
+            compare(ClipboardHistory._items.length, 1, "an expired text goes as the next is copied")
+            ClipboardHistory.add("older", 7200000)
+            ClipboardHistory.prune(7200002 + 3600000)
+            compare(ClipboardHistory._items.length, 0, "pruned without being read")
+            verify(!ClipboardHistory.add(new Array(10002).join("x"), 0), "too long: not kept")
+            verify(ClipboardHistory.add(new Array(10001).join("x"), 0))
+            ClipboardHistory.clear()
+            // The panel's pages: perPage texts each, at least one.
+            compare(ClipboardHistory.pages(0, 3), 1)
+            compare(ClipboardHistory.pages(7, 3), 3)
+            compare(ClipboardHistory.clampPage(2, 7, 4), 1, "fewer pages after a rotation")
+            compare(ClipboardHistory.clampPage(-1, 7, 4), 0)
+            compare(ClipboardHistory.clampPage(1, 0, 4), 0)
+        }
+
         function test_layout() {
             var p = load("ParrotfishLayout.qml")
             var digits = byLabel(p, "Digits")
@@ -326,6 +377,13 @@ Item {
             compare(byLabel(p, "Sticky key").currentIndex, 1)   // on
             compare(byLabel(p, "Language keys").currentIndex, 1, "the Single key by default")
             verify(find(p, function(i) { return i.__inputMethodExtensions !== undefined }) !== null, "preview")
+            var clipboard = byLabel(p, "Clipboard history")
+            verify(clipboard !== null && !clipboard.checked, "off by default")
+            verify(clipboard.description.indexOf("passwords copied in other apps too") >= 0,
+                   "says that every copy is kept: " + clipboard.description)
+            clipboard.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/clipboard-history"], true)
+            Dconf.values = {}
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
                             "/apps/parrotfish-keyboard/sticky": false}
             compare(digits.currentIndex, 0)
@@ -409,6 +467,12 @@ Item {
             var p = load("ParrotfishAppearance.qml")
             compare(byLabel(p, "Key height in portrait").value, 85)
             compare(byLabel(p, "Key height in landscape").value, 100)
+            var heights = [byLabel(p, "Key height in portrait"), byLabel(p, "Key height in landscape")]
+            for (var h = 0; h < heights.length; ++h)
+                compare([heights[h].minimumValue, heights[h].maximumValue, heights[h].stepSize], [80, 130, 5])
+            Dconf.values = {"/apps/parrotfish-keyboard/key-height": "125"}
+            compare(heights[0].value, 125, "taller than Jolla's")
+            Dconf.values = {}
             compare(byLabel(p, "Space between keys").value, 5)
             var space = byLabel(p, "Space key width")
             compare(space.value, 100)
@@ -618,6 +682,38 @@ Item {
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
             p.destroy()
+        }
+
+        // Back to Jolla's keyboards asks first, then leaves only Jolla's
+        // layouts enabled and one of them in use; Restart keyboard is there.
+        function test_stockAndRestart() {
+            compare(KeySettings.stockLayouts(["en.qml", "parrotfish.qml", "bg.qml", "parrotfish_jcuken.qml"]),
+                    ["en.qml", "bg.qml"])
+            compare(KeySettings.stockLayouts(["parrotfish.qml"]), ["en.qml"], "none left: English")
+            compare(KeySettings.stockLayouts(undefined), ["en.qml"])
+            compare(KeySettings.stockLayouts(["emojis.qml", "parrotfish.qml"]), ["en.qml", "emojis.qml"],
+                    "only emoji left: English first, as Jolla's Keyboards page wants letters")
+            compare(KeySettings.stockActive(["en.qml", "bg.qml"], "bg.qml"), "bg.qml", "one of Jolla's in use: kept")
+            compare(KeySettings.stockActive(["emojis.qml", "bg.qml"], "parrotfish.qml"), "bg.qml", "else letters")
+            Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "bg.qml"],
+                            "/sailfish/text_input/active_layout": "parrotfish.qml"}
+            var s = load("ParrotfishSettings.qml")
+            verify(byLabel(s, "Restart keyboard") !== null)
+            Remorse.last = null
+            byLabel(s, "Back to Jolla's keyboards").clicked()
+            verify(Remorse.last !== null, "remorse first")
+            compare(Remorse.last.text, "Parrotfish keyboards off")
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "parrotfish.qml", "not before the timer")
+            Remorse.last.fn()
+            compare(Dconf.values["/sailfish/text_input/enabled_layouts"], ["en.qml", "bg.qml"])
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "en.qml")
+            Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "bg.qml"],
+                            "/sailfish/text_input/active_layout": "bg.qml"}
+            byLabel(s, "Back to Jolla's keyboards").clicked()
+            Remorse.last.fn()
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "bg.qml", "the one in use stays")
+            s.destroy()
+            Dconf.values = {}
         }
 
         // Reset asks first (remorse), then unsets every key, hidden and

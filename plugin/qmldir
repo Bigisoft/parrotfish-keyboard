@@ -5,7 +5,9 @@ Emoticons 1.0 emoticons.js
 Clock 1.0 clock.js
 FieldText 1.0 fieldtext.js
 KeySettings 1.0 keysettings.js
+ClipboardHistory 1.0 clipboardhistory.js
 EmojiBarButton 1.0 EmojiBarButton.qml
+ClipboardBarButton 1.0 ClipboardBarButton.qml
 BarHint 1.0 BarHint.qml
 CandidateGrid 1.0 CandidateGrid.qml
 GridButton 1.0 GridButton.qml

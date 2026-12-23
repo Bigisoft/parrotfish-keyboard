@@ -172,6 +172,44 @@ InputHandler {
         onStrengthChanged: inputHandler._probeLayout = null
     }
 
+    // The clipboard history (ClipboardHistory): every copy on the phone is
+    // kept while the switch is on, except while a password field is open (the
+    // keyboard can't tell where a copy came from); off, or when no Latin
+    // Parrotfish layout is left (this handler goes), it is forgotten.
+    readonly property bool clipboardHistoryOn: clipboardHistoryConfig.value === true
+                                               || clipboardHistoryConfig.value === "true"
+    onClipboardHistoryOnChanged: if (!clipboardHistoryOn) ClipboardHistory.clear()
+    Component.onDestruction: ClipboardHistory.clear()
+    // A password field (also a shown one: the layout remembers it) or one
+    // with the hidden-text or sensitive-data hint.
+    function _clipboardSensitive() {
+        if (!MInputMethodQuick.active)
+            return false
+        var e = MInputMethodQuick.extensions
+        var hints = e ? e["maliit-inputmethod-hints"] : undefined
+        return MInputMethodQuick.hiddenText || (typeof hints === "number" && (hints & 0x3) !== 0)
+               || (keyboard.layout && keyboard.layout.passwordField === true)
+    }
+    // An hour is an hour also when the panel isn't opened.
+    Timer {
+        interval: 60000
+        repeat: true
+        running: inputHandler.clipboardHistoryOn
+        onTriggered: ClipboardHistory.prune(Clock.now())
+    }
+    ConfigurationValue {
+        id: clipboardHistoryConfig
+        key: "/apps/parrotfish-keyboard/clipboard-history"   // false (the default), true
+        defaultValue: false
+    }
+    Connections {
+        target: Clipboard
+        onTextChanged: {
+            if (inputHandler.clipboardHistoryOn && !inputHandler._clipboardSensitive())
+                ClipboardHistory.add(Clipboard.text, Clock.now())
+        }
+    }
+
     ConfigurationValue {
         id: lastLanguageConfig
         // en, it, pt_BR...; one per layout (last-language-azerty), as the layout's.
@@ -259,11 +297,15 @@ InputHandler {
         _awaitingReport = false
     }
 
-    onPaste: {
+    onPaste: pasteText(Clipboard.text)
+
+    // The clipboard's text, or one from the clipboard history, typed after
+    // the word being written.
+    function pasteText(text) {
         deleteDrag.stop()
         inputHandler._ownChange()
         inputHandler.commit(inputHandler.preedit)
-        MInputMethodQuick.sendCommit(Clipboard.text)
+        MInputMethodQuick.sendCommit(text)
         inputHandler._awaitingReport = false
     }
 
@@ -1048,7 +1090,7 @@ InputHandler {
     function _takeBackAtCursor() {
         if (!active || preedit !== "" || Voice.state !== "off" || _emojiDeleting !== null || deleteDrag.dragging
                 || _cursorSliding || Clock.now() - _ownChangeTime < 500 || !FieldText.readable(MInputMethodQuick)
-                || (keyboard.layout && keyboard.layout.emojiView === true))
+                || (keyboard.layout && (keyboard.layout.emojiView === true || keyboard.layout.clipboardView === true)))
             return
         if (_resetKept && _interruptedBefore()) {
             _adoptInterrupted()
@@ -1534,6 +1576,16 @@ InputHandler {
                 onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
             }
 
+            ClipboardBarButton {
+                id: clipboardButton
+                z: 1
+                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                width: available ? height : 0
+                layout: keyboard.layout
+                allowed: inputHandler.clipboardHistoryOn && !inputHandler.voiceActive
+                onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
+            }
+
             Item {
                 anchors.fill: parent
                 visible: inputHandler.voiceActive
@@ -1562,7 +1614,7 @@ InputHandler {
             // A drag from Backspace, or the hint, over the suggestions.
             DeleteBar {
                 id: deleteBar
-                anchors { left: parent.left; right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: clipboardButton.left; top: parent.top; bottom: parent.bottom }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1572,7 +1624,7 @@ InputHandler {
             // empty bar. Centred with an icon, unlike a suggestion.
             BarHint {
                 id: hintArea
-                anchors { left: parent.left; right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: clipboardButton.left; top: parent.top; bottom: parent.bottom }
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || predictionList.count === 0)
                          && !deleteBar.covering
@@ -1586,7 +1638,7 @@ InputHandler {
                 visible: !inputHandler.voiceActive && !deleteBar.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: emojiButton.left }
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: clipboardButton.left }
                 clip: true
                 handler: inputHandler
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine
@@ -1624,7 +1676,7 @@ InputHandler {
 
             DeleteColumn {
                 id: deleteColumn
-                anchors.fill: parent
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: clipboardColumnButton.top }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1640,9 +1692,21 @@ InputHandler {
                 text: inputHandler._dictionaryHint
             }
 
+            // At the foot of the column: split landscape has no bar.
+            ClipboardBarButton {
+                id: clipboardColumnButton
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: available ? geometry.keyHeightLandscape : 0
+                layout: keyboard.layout
+                allowed: inputHandler.clipboardHistoryOn && !inputHandler.voiceActive
+                onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
+            }
+
             VerticalPredictionListView {
                 id: verticalList
 
+                anchors.fill: undefined
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: clipboardColumnButton.top }
                 visible: !deleteColumn.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 handler: inputHandler

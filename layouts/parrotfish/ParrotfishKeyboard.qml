@@ -14,6 +14,7 @@ import "arrangements.js" as Arrangements
 import "handlerchoice.js" as HandlerChoice
 import "emoji"
 import "voice"
+import "clipboard"
 
 KeyboardLayout {
     id: parrotfishLayout
@@ -215,6 +216,23 @@ KeyboardLayout {
         if (splitActive)
             _relayoutLater.restart()
     }
+    // The clipboard history (clipboard/ClipboardPanel.qml) instead of the rows,
+    // while the switch is on: not in password fields, nor where the app
+    // doesn't take pasting.
+    property bool clipboardView: false
+    readonly property bool clipboardHistoryOn: clipboardHistoryConfig.value === true
+                                               || clipboardHistoryConfig.value === "true"
+    readonly property bool clipboardAllowed: clipboardHistoryOn && !_fieldKind.password
+                                             && !MInputMethodQuick.extensions.pasteDisabled
+    onClipboardAllowedChanged: if (!clipboardAllowed) clipboardView = false
+    onClipboardViewChanged: if (clipboardView) emojiView = false
+    // For the handler's clipboard history: a password field, also once shown.
+    readonly property bool passwordField: _fieldKind.password
+    ConfigurationValue {
+        id: clipboardHistoryConfig
+        key: "/apps/parrotfish-keyboard/clipboard-history"   // false (the default), true
+        defaultValue: false
+    }
     // Voice input's panel (voice/VoicePanel.qml) instead of the rows.
     property bool voiceView: false
     // The voice package and its model are installed, and voice isn't off.
@@ -236,8 +254,10 @@ KeyboardLayout {
     readonly property bool layoutInUse: typeof keyboard !== "undefined" && keyboard.layout === parrotfishLayout
     onAutomaticCapitalsChanged: _updateAutocaps()
     onLayoutInUseChanged: {
-        if (!layoutInUse)
+        if (!layoutInUse) {
             emojiView = false
+            clipboardView = false
+        }
         _updateAutocaps()
     }
     function _updateAutocaps() {
@@ -304,12 +324,20 @@ KeyboardLayout {
                 keyboard.autocaps = false
         }
         // Jolla's handlers have no emoji button to close the panel with.
-        onInputHandlerChanged: parrotfishLayout.emojiView = false
+        onInputHandlerChanged: {
+            parrotfishLayout.emojiView = false
+            parrotfishLayout.clipboardView = false
+        }
     }
-    readonly property bool _rowsShown: !emojiView && !voiceView
+    readonly property bool _rowsShown: !emojiView && !voiceView && !clipboardView
     // Read when the panel opens, so that they don't move while it's open.
     property var emojiRecent: []
-    onEmojiViewChanged: if (emojiView) emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+    onEmojiViewChanged: {
+        if (emojiView) {
+            emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+            clipboardView = false
+        }
+    }
     // An emoji typed (the handlers tell); not from the settings' preview
     // field (parrotfishNoLearning).
     function emojiUsed(emoji) {
@@ -414,6 +442,20 @@ KeyboardLayout {
         _scaleKeyHeight()
         updateSizes()
     }
+    // The rows the landscape cap counts: the letter rows, the bottom row and
+    // the number row's share.
+    readonly property real _keyRows: (arrangement && arrangement.rows ? arrangement.rows.length : 3) + 1
+                                     + (numberRowOn ? numberRowPercent / 100 : 0)
+    on_KeyRowsChanged: {
+        if (!portraitMode && keyHeightPercent > 100) {
+            _scaleKeyHeight()
+            updateSizes()
+        }
+    }
+    // Jolla's updateSizes() sets keyHeight before splitActive: the cap is
+    // worked out again with the right bar (none when split), before the rows
+    // are sized.
+    onSplitActiveChanged: _scaleKeyHeight()
     onSpaceWidthPercentChanged: updateSizes()
     // Not a child: the layout sizes every child as a row.
     readonly property Item plainHandler: ParrotfishPlainHandler {}
@@ -566,13 +608,13 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: keyHeightConfig
-        key: "/apps/parrotfish-keyboard/key-height"   // portrait: 80-100 (default 85)
+        key: "/apps/parrotfish-keyboard/key-height"   // portrait: 80-130 (default 85)
         defaultValue: ""
     }
 
     ConfigurationValue {
         id: keyHeightLandscapeConfig
-        key: "/apps/parrotfish-keyboard/key-height-landscape"   // 80-100 (default 100)
+        key: "/apps/parrotfish-keyboard/key-height-landscape"   // 80-130 (default 100)
         defaultValue: ""
     }
 
@@ -672,6 +714,22 @@ KeyboardLayout {
         onCloseRequested: parrotfishLayout.emojiView = false
     }
 
+    ClipboardPanel {
+        visible: parrotfishLayout.clipboardView
+        keyHeight: parrotfishLayout.keyHeight
+        landscape: !parrotfishLayout.portraitMode
+        height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
+        onPicked: {
+            var handler = typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+            if (handler && typeof handler.pasteText === "function")
+                handler.pasteText(text)
+            else
+                MInputMethodQuick.sendCommit(text)
+            parrotfishLayout.clipboardView = false
+        }
+        onCloseRequested: parrotfishLayout.clipboardView = false
+    }
+
     VoicePanel {
         visible: parrotfishLayout.voiceView
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
@@ -707,6 +765,7 @@ KeyboardLayout {
         onActiveChanged: {
             if (!MInputMethodQuick.active) {
                 parrotfishLayout.emojiView = false
+                parrotfishLayout.clipboardView = false
                 parrotfishLayout.voiceView = false
             }
         }
@@ -1007,15 +1066,17 @@ KeyboardLayout {
         }
     }
 
-    // A row height setting (50-100 percent), else `fallback`.
+    // A row height setting (50-130 percent), else `fallback`.
     function _percent(value, fallback) {
         var p = parseInt(value)
-        return p >= 50 && p <= 100 ? p : fallback
+        return p >= 50 && p <= 130 ? p : fallback
     }
 
     function _scaleKeyHeight() {
         var jolla = portraitMode ? geometry.keyHeightPortrait : geometry.keyHeightLandscape
-        var scaled = Math.round(jolla * keyHeightPercent / 100)
+        var scaled = KeySettings.keyHeight(jolla, keyHeightPercent, portraitMode,
+                                           Math.min(Screen.width, Screen.height),
+                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows)
         if (keyHeight !== scaled)
             keyHeight = scaled
     }
