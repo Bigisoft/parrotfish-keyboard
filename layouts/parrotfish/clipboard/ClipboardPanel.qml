@@ -23,23 +23,27 @@ Item {
 
     // Read when shown and after a change here: the list doesn't change
     // while the panel is open (copying needs another app).
+    // Emptied when hidden: nothing is kept here past its hour or a Clear.
     property var texts: []
     property int page: 0
     function refresh() {
         texts = ClipboardHistory.texts(Clock.now())
-        page = Math.max(0, Math.min(page, pages - 1))
+        page = ClipboardHistory.clampPage(page, texts.length, perPage)
     }
     onVisibleChanged: {
-        if (visible) {
-            page = 0
+        page = 0
+        if (visible)
             refresh()
-        }
+        else
+            texts = []
     }
 
     readonly property int columns: landscape ? 2 : 1
     readonly property int rows: keyHeight > 0 ? Math.max(1, Math.floor(height / keyHeight) - 1) : 1
     readonly property int perPage: rows * columns
-    readonly property int pages: Math.max(1, Math.ceil(texts.length / perPage))
+    readonly property int pages: ClipboardHistory.pages(texts.length, perPage)
+    // A rotation changes perPage.
+    onPagesChanged: page = ClipboardHistory.clampPage(page, texts.length, perPage)
     readonly property real _rowHeight: (height - keyHeight) / rows
 
     Label {
@@ -55,7 +59,9 @@ Item {
     }
 
     Repeater {
-        model: panel.visible ? panel.perPage : 0
+        // Not emptied when the panel closes: a pick closes it inside the
+        // key's own click, which Jolla's touch area finishes afterwards.
+        model: panel.perPage
 
         FunctionKey {
             id: textKey
@@ -75,7 +81,7 @@ Item {
                 maximumLineCount: textKey.height > Theme.itemSizeMedium ? 2 : 1
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
-                text: textKey.value.replace(/\s+/g, " ")
+                text: textKey.value.slice(0, 200).replace(/\s+/g, " ")
             }
         }
     }

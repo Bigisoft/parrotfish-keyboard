@@ -225,6 +225,8 @@ KeyboardLayout {
                                              && !MInputMethodQuick.extensions.pasteDisabled
     onClipboardAllowedChanged: if (!clipboardAllowed) clipboardView = false
     onClipboardViewChanged: if (clipboardView) emojiView = false
+    // For the handler's clipboard history: a password field, also once shown.
+    readonly property bool passwordField: _fieldKind.password
     ConfigurationValue {
         id: clipboardHistoryConfig
         key: "/apps/parrotfish-keyboard/clipboard-history"   // false (the default), true

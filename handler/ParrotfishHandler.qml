@@ -172,11 +172,31 @@ InputHandler {
         onStrengthChanged: inputHandler._probeLayout = null
     }
 
-    // The clipboard history (ClipboardHistory): copies are kept while the
-    // switch is on and no password field is open; off, it is forgotten.
+    // The clipboard history (ClipboardHistory): every copy on the phone is
+    // kept while the switch is on, except while a password field is open (the
+    // keyboard can't tell where a copy came from); off, or when no Latin
+    // Parrotfish layout is left (this handler goes), it is forgotten.
     readonly property bool clipboardHistoryOn: clipboardHistoryConfig.value === true
                                                || clipboardHistoryConfig.value === "true"
     onClipboardHistoryOnChanged: if (!clipboardHistoryOn) ClipboardHistory.clear()
+    Component.onDestruction: ClipboardHistory.clear()
+    // A password field (also a shown one: the layout remembers it) or one
+    // with the hidden-text or sensitive-data hint.
+    function _clipboardSensitive() {
+        if (!MInputMethodQuick.active)
+            return false
+        var e = MInputMethodQuick.extensions
+        var hints = e ? e["maliit-inputmethod-hints"] : undefined
+        return MInputMethodQuick.hiddenText || (typeof hints === "number" && (hints & 0x3) !== 0)
+               || (keyboard.layout && keyboard.layout.passwordField === true)
+    }
+    // An hour is an hour also when the panel isn't opened.
+    Timer {
+        interval: 60000
+        repeat: true
+        running: inputHandler.clipboardHistoryOn
+        onTriggered: ClipboardHistory.prune(Clock.now())
+    }
     ConfigurationValue {
         id: clipboardHistoryConfig
         key: "/apps/parrotfish-keyboard/clipboard-history"   // false (the default), true
@@ -185,7 +205,7 @@ InputHandler {
     Connections {
         target: Clipboard
         onTextChanged: {
-            if (inputHandler.clipboardHistoryOn && !(MInputMethodQuick.active && MInputMethodQuick.hiddenText))
+            if (inputHandler.clipboardHistoryOn && !inputHandler._clipboardSensitive())
                 ClipboardHistory.add(Clipboard.text, Clock.now())
         }
     }
@@ -1656,7 +1676,7 @@ InputHandler {
 
             DeleteColumn {
                 id: deleteColumn
-                anchors.fill: parent
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: clipboardColumnButton.top }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag

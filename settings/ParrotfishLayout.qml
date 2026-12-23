@@ -247,7 +247,7 @@ Page {
             SettingSwitch {
                 key: "clipboard-history"
                 text: qsTr("Clipboard history")
-                description: qsTr("A button in the bar shows the last 10 texts you copied, for an hour. Kept only in memory, not in password fields")
+                description: qsTr("A button in the bar shows the last 10 texts copied on the phone, passwords copied in other apps too, for an hour, only in memory. Not while a password field is open")
             }
         }
 

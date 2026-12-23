@@ -157,8 +157,19 @@ InputHandler {
         MiddleColumn {
             layout: keyboard.layout
 
+            // At the foot of the column: split landscape has no bar.
+            ClipboardBarButton {
+                id: clipboardColumnButton
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: available ? geometry.keyHeightLandscape : 0
+                layout: keyboard.layout
+                onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
+            }
+
             VerticalPredictionListView {
                 id: verticalList
+                anchors.fill: undefined
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: clipboardColumnButton.top }
                 handler: plain
                 model: suggestionModel
                 canRemove: plain._others.length === 0 && !!MInputMethodQuick.extensions.autoFillCanRemove
