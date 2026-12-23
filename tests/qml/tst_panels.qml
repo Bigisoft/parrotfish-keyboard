@@ -1170,6 +1170,47 @@ Item {
             verify(panel.android, "read on the next open")
         }
 
+        // A long press felt after the panel hid (the hold timer was running)
+        // or on a key that turned off sends nothing.
+        function test_editHoldAfterHide() {
+            var panel = editPanel({"longPressDelay": 100, "repeatInterval": 30})
+            var key = editKey(panel, "right")
+            press(key)
+            panel.visible = false
+            wait(250)
+            compare(editField.keys, [], "hidden before the long press")
+            cancel(key)
+            panel.visible = true
+            key = editKey(panel, "delete")
+            press(key)
+            key.enabled = false
+            wait(250)
+            compare(editField.keys, [], "the key turned off")
+            cancel(key)
+            panel.visible = false
+            panel.run("delete")
+            compare(editField.keys, [], "the panel runs nothing while hidden")
+        }
+
+        // The layout's text: a long press on the panel's space opens no
+        // layout or voice menu, and a finger drifting on a held arrow starts
+        // no layout swipe.
+        function test_editPanelGestures() {
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/voice/LayoutMenu.qml"), false)
+            x.send()
+            verify(/if \(_open \|\| hold\.running[^)]*\|\| layout\.editView\)\s*return/.test(x.responseText),
+                   "the space menu skips the edit panel")
+            x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/ParrotfishKeyboard.qml"), false)
+            x.send()
+            var text = x.responseText
+            var threshold = text.indexOf("readonly property real _dragThreshold: {")
+            verify(threshold > 0, "the drag threshold")
+            var block = text.slice(threshold, text.indexOf("\n    }\n", threshold))
+            verify(block.indexOf("keyboard.layout.editView === true") > 0, "no layout swipe on the edit panel: " + block)
+        }
+
         function test_editPaste() {
             var panel = editPanel()
             var pasted = spy(panel, "pasteRequested")
