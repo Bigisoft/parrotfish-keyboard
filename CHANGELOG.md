@@ -5,6 +5,26 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.1.5 (2026-12-23)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.4 with fixes to
+the text editing panel.
+
+- Backspace on the panel only deletes: it no longer brings back the word
+  behind the cursor, which made the text jump when an arrow was tapped
+  next (Notes, Messages).
+- Start and end of the text now also work in one-line fields, such as a
+  search field or the address bar.
+- The panel decides once, as it opens or when you switch to another
+  field, whether the app is an Android app, so keys no longer dim or move
+  under the finger while you use it.
+- Copy and Cut stay off in a password field also when its text is shown.
+- A key held as the panel closes types nothing, a long press on the
+  panel's space opens no menu, and a held arrow no longer swipes to
+  another layout.
+- The setting's text now says that in Android apps Backspace, Delete,
+  Paste, Enter and space work.
+
 ## 1.6.1.4 (2026-12-23)
 
 A test build of a fork, not a Parrotfish release: 1.6.1.3 with one more
