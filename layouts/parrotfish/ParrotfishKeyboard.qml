@@ -226,7 +226,16 @@ KeyboardLayout {
     readonly property bool clipboardAllowed: clipboardHistoryOn && !_fieldKind.password
                                              && !MInputMethodQuick.extensions.pasteDisabled
     onClipboardAllowedChanged: if (!clipboardAllowed) clipboardView = false
-    onClipboardViewChanged: if (clipboardView) emojiView = false
+    onClipboardViewChanged: if (clipboardView) _closePanelsFor("clipboard")
+    // One panel at a time (Tools.panelsClosedBy): two would stack, the
+    // keyboard twice as tall.
+    function _closePanelsFor(opened) {
+        var closed = Tools.panelsClosedBy(opened)
+        if (closed.indexOf("emoji") >= 0)
+            emojiView = false
+        if (closed.indexOf("clipboard") >= 0)
+            clipboardView = false
+    }
     // The tool row above the bar (tools/ToolHeader.qml), which then hosts the
     // bar in place of Jolla's loader. Its keys: the pinned tools available
     // here (Tools.pinned); none, as in password fields: an empty strip.
@@ -281,6 +290,8 @@ KeyboardLayout {
     }
     // Voice input's panel (voice/VoicePanel.qml) instead of the rows.
     property bool voiceView: false
+    // Here, not in runTool: the handler sets it, also when voice comes back.
+    onVoiceViewChanged: if (voiceView) _closePanelsFor("voice")
     // The voice package and its model are installed, and voice isn't off.
     // Not on the Chinese layout: the speech model has no Chinese.
     readonly property bool voiceEnabled: Voice.available && voiceConfig.value !== false && voiceConfig.value !== "false"
@@ -381,7 +392,7 @@ KeyboardLayout {
     onEmojiViewChanged: {
         if (emojiView) {
             emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
-            clipboardView = false
+            _closePanelsFor("emoji")
         }
     }
     // An emoji typed (the handlers tell); not from the settings' preview

@@ -74,7 +74,18 @@ function tapCounts(startedOnKey, msSinceCharacter) {
     return startedOnKey === true && !(msSinceCharacter >= 0 && msSinceCharacter < tapQuietMs)
 }
 
-// The tool whose panel is open, or "".
+// The tool whose panel is open, or "". Voice first: while it runs no other
+// panel is meant to be open.
 function openTool(emojiView, clipboardView, voiceView) {
-    return emojiView ? "emoji" : clipboardView ? "clipboard" : voiceView ? "voice" : ""
+    return voiceView ? "voice" : emojiView ? "emoji" : clipboardView ? "clipboard" : ""
+}
+
+// The layout's panels that close as `opened` ("emoji", "clipboard",
+// "voice") opens: one panel at a time. Voice is never among them, the
+// handler ends it.
+function panelsClosedBy(opened) {
+    var own = ["emoji", "clipboard"]
+    if (opened !== "voice" && own.indexOf(opened) < 0)
+        return []
+    return own.filter(function(id) { return id !== opened })
 }
