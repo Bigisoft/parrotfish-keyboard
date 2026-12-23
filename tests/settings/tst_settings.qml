@@ -203,6 +203,21 @@ Item {
             p.destroy()
         }
 
+        // The row height: Jolla's times the setting; taller in landscape,
+        // within three quarters of the screen.
+        function test_keyHeight() {
+            compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4), 146)
+            compare(KeySettings.keyHeight(172, 130, true, 1032, 120, 5), 224, "portrait: no cap")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4), 124)
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4), 161, "under the cap")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75), 137,
+                    "a number row: the keyboard stays within 3/4 of the screen")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75), 161, "split: no bar above the keys")
+            compare(KeySettings.keyHeight(124, 130, false, 600, 120, 5), 124, "never below Jolla's for the cap")
+            compare(KeySettings.keyHeight(124, 100, false, 600, 120, 5), 124, "100%: Jolla's, whatever the cap")
+            compare(KeySettings.keyHeight(124, 105, false, 1032, 120, 4), 130, "above 100, under the cap")
+        }
+
         function test_typingAids() {
             var p = load("ParrotfishTyping.qml")
             compare(byLabel(p, "Typing aids").value, "2 on", "the default")
@@ -311,14 +326,6 @@ Item {
             verify(!KeySettings.keysLeft("", false, "", "left", "right"), "... unless it was off")
             verify(KeySettings.keysLeft("", false, true, "right", "left"), "1.6.0's language keys on the left")
             verify(!KeySettings.keysLeft("", true, "", "right", "left"), "... unless they were off")
-            compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4), 146)
-            compare(KeySettings.keyHeight(172, 130, true, 1032, 120, 5), 224, "portrait: no cap")
-            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4), 124)
-            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4), 161, "under the cap")
-            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75), 137,
-                    "a number row: the keyboard stays within 3/4 of the screen")
-            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75), 161, "split: no bar above the keys")
-            compare(KeySettings.keyHeight(124, 130, false, 600, 120, 5), 124, "never below Jolla's for the cap")
         }
 
         function test_layout() {
