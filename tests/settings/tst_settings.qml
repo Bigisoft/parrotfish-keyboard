@@ -501,6 +501,20 @@ Item {
             p.destroy()
         }
 
+        function test_toolRowSwitch() {
+            var p = load("ParrotfishLayout.qml")
+            var row = byLabel(p, "Tool row")
+            verify(row !== null, "the switch")
+            verify(!row.checked, "off by default")
+            verify(row.description.indexOf("above the suggestions") >= 0, row.description)
+            row.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/tool-row"], true)
+            verify(row.checked)
+            verify(byLabel(p, "Clipboard history").description.indexOf("or in the tool row") >= 0,
+                   "the clipboard's text knows the row")
+            p.destroy()
+        }
+
         function test_layout() {
             var p = load("ParrotfishLayout.qml")
             var digits = byLabel(p, "Digits")
@@ -842,6 +856,7 @@ Item {
             verify(p.text.indexOf("\nnumber-row false\n") >= 0, p.text)
             verify(p.text.indexOf("\nenabled_layouts ") >= 0, p.text)
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
+            verify(p.text.indexOf("\ntool-row -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
             verify(labelOf(p, p.text) !== null, "the text's label")
             compare(labelOf(p, p.text).textFormat, Text.PlainText, "the text as it is")
