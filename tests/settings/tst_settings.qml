@@ -307,14 +307,18 @@ Item {
             compare(Tools.openTool(false, false, false), "")
             compare(Tools.openTool(true, false, true), "voice", "voice lights its key over a panel")
             compare(Tools.openTool(false, true, true), "voice")
+            compare(Tools.openTool(false, false, false, true), "edit", "the text editing panel")
+            compare(Tools.openTool(false, false, true, true), "voice")
+            compare(Tools.openTool(false, false, false, false), "")
         }
 
         // One panel at a time: opening one closes the layout's others
         // (voice is the handler's to end, never closed from here).
         function test_toolsPanelsClosedBy() {
-            compare(Tools.panelsClosedBy("voice"), ["emoji", "clipboard"], "voice closes both")
-            compare(Tools.panelsClosedBy("emoji"), ["clipboard"])
-            compare(Tools.panelsClosedBy("clipboard"), ["emoji"])
+            compare(Tools.panelsClosedBy("voice"), ["emoji", "clipboard", "edit"], "voice closes them all")
+            compare(Tools.panelsClosedBy("emoji"), ["clipboard", "edit"])
+            compare(Tools.panelsClosedBy("clipboard"), ["emoji", "edit"])
+            compare(Tools.panelsClosedBy("edit"), ["emoji", "clipboard"], "the text editing panel")
             compare(Tools.panelsClosedBy(""), [])
             compare(Tools.panelsClosedBy("nothing"), [])
         }
@@ -536,6 +540,20 @@ Item {
             var clipboard = byLabel(p, "Clipboard history")
             verify(clipboard.description.indexOf("Long-press a text") >= 0,
                    "says how to delete some texts: " + clipboard.description)
+            p.destroy()
+        }
+
+        // On by default in this build: the bar's edit button opens the panel.
+        function test_editPanelSwitch() {
+            var p = load("ParrotfishLayout.qml")
+            var edit = byLabel(p, "Text editing keys")
+            verify(edit !== null, "the switch")
+            verify(edit.checked, "on by default")
+            verify(edit.description.indexOf("Arrow keys, select, copy, cut and paste") === 0, edit.description)
+            verify(edit.description.indexOf("In Android apps only delete and paste work") >= 0, edit.description)
+            edit.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/edit-panel"], false)
+            verify(!edit.checked)
             p.destroy()
         }
 
@@ -895,6 +913,7 @@ Item {
             verify(p.text.indexOf("\nenabled_layouts ") >= 0, p.text)
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
             verify(p.text.indexOf("\ntool-row -\n") >= 0, p.text)
+            verify(p.text.indexOf("\nedit-panel -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
             verify(labelOf(p, p.text) !== null, "the text's label")
             compare(labelOf(p, p.text).textFormat, Text.PlainText, "the text as it is")

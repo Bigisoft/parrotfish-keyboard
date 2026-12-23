@@ -4,8 +4,9 @@
 //
 // The Parrotfish layouts' plain handler (handlerchoice.js picks it): Jolla's
 // PasteInputHandler.qml (jolla-keyboard 0.10.4, Jolla Ltd., BSD-3-Clause),
-// which 5.2 doesn't export, plus the emoji button. No recent emoji: most of
-// these fields ask not to be stored (shown passwords, autocomplete off).
+// which 5.2 doesn't export, plus the emoji, clipboard and edit buttons. No
+// recent emoji: most of these fields ask not to be stored (shown
+// passwords, autocomplete off).
 // Swipe typing where the field allows it (search fields, address bars):
 // the word goes straight in, its others fill the bar until the next key.
 import QtQuick 2.6
@@ -134,10 +135,20 @@ InputHandler {
                 onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
             }
 
+            // The text editing panel's, next to the clipboard button.
+            EditBarButton {
+                id: editButton
+                z: 1
+                anchors { right: clipboardButton.left; top: parent.top; bottom: parent.bottom }
+                width: available ? height : 0
+                layout: keyboard.layout
+                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+            }
+
             HorizontalPredictionListView {
                 id: horizontalList
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: clipboardButton.left }
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: editButton.left }
                 clip: true
                 handler: plain
                 model: suggestionModel
@@ -168,10 +179,19 @@ InputHandler {
                 onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
             }
 
+            // Above it, the text editing panel's.
+            EditBarButton {
+                id: editColumnButton
+                anchors { left: parent.left; right: parent.right; bottom: clipboardColumnButton.top }
+                height: available ? geometry.keyHeightLandscape : 0
+                layout: keyboard.layout
+                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+            }
+
             VerticalPredictionListView {
                 id: verticalList
                 anchors.fill: undefined
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: clipboardColumnButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
                 handler: plain
                 model: suggestionModel
                 canRemove: plain._others.length === 0 && !!MInputMethodQuick.extensions.autoFillCanRemove

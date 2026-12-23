@@ -3,7 +3,8 @@
 //
 // The layout's pure parts (ctest: qml-layout): the arrangements with each
 // setting, the long-press menus, which handler serves a field, the slide on
-// the spacebar's numbers and how far it goes. run-layout.sh
+// the spacebar's numbers and how far it goes, the text editing panel's
+// keys. run-layout.sh
 // puts layouts/parrotfish next to this file.
 import QtQuick 2.0
 import QtTest 1.0
@@ -12,6 +13,7 @@ import "parrotfish/arrangements.js" as Arr
 import "parrotfish/handlerchoice.js" as HandlerChoice
 import "parrotfish/spacecursor.js" as Slide
 import "parrotfish/swipeloop.js" as SwipeLoop
+import "parrotfish/edit/editkeys.js" as EditKeys
 
 TestCase {
     name: "Layout"
@@ -927,5 +929,93 @@ TestCase {
         compare(log(), "u0", "it stays the drag's")
         jollaPager.interactive = true
         jollaArea.released(a)
+    }
+
+    // The text editing panel's keys (edit/editkeys.js): each action's key
+    // events, with Shift while selecting.
+    function test_editKeys() {
+        var shift = Qt.ShiftModifier, ctrl = Qt.ControlModifier
+        var moves = [["left", Qt.Key_Left, 0], ["right", Qt.Key_Right, 0], ["up", Qt.Key_Up, 0],
+                     ["down", Qt.Key_Down, 0], ["lineStart", Qt.Key_Home, 0], ["lineEnd", Qt.Key_End, 0],
+                     ["textStart", Qt.Key_Home, ctrl], ["textEnd", Qt.Key_End, ctrl]]
+        for (var i = 0; i < moves.length; ++i) {
+            var m = moves[i]
+            compare(EditKeys.keysFor(m[0], false), [{"key": m[1], "modifiers": m[2]}], m[0])
+            compare(EditKeys.keysFor(m[0], true), [{"key": m[1], "modifiers": m[2] | shift}], m[0] + " selecting")
+            verify(EditKeys.isMove(m[0]))
+        }
+        var others = [["selectAll", Qt.Key_A, ctrl], ["copy", Qt.Key_C, ctrl], ["cut", Qt.Key_X, ctrl],
+                      ["delete", Qt.Key_Delete, 0]]
+        for (i = 0; i < others.length; ++i) {
+            var o = others[i]
+            compare(EditKeys.keysFor(o[0], false), [{"key": o[1], "modifiers": o[2]}], o[0])
+            compare(EditKeys.keysFor(o[0], true), [{"key": o[1], "modifiers": o[2]}], o[0] + ": no Shift")
+            verify(!EditKeys.isMove(o[0]))
+        }
+        compare(EditKeys.keysFor("select", false), [], "Select sends nothing")
+        compare(EditKeys.keysFor("paste", false), [], "Paste goes through the handler")
+        compare(EditKeys.keysFor("undo", false), [], "no undo")
+        compare(EditKeys.keysFor("nothing", true), [])
+        // Not the handlers' back channel for removing a suggestion.
+        verify((EditKeys.keysFor("delete", false)[0].modifiers & 0x80000000) === 0)
+    }
+
+    // Android apps take no cursor keys: Delete is a commit there.
+    function test_editAndroid() {
+        compare(EditKeys.androidCommit("delete"), {"text": "", "start": 0, "length": 1}, "deletes after the cursor")
+        var none = ["left", "right", "up", "down", "lineStart", "lineEnd", "textStart", "textEnd",
+                    "select", "selectAll", "copy", "cut", "paste"]
+        for (var i = 0; i < none.length; ++i)
+            compare(EditKeys.androidCommit(none[i]), null, none[i])
+    }
+
+    function test_editEnabled() {
+        var plain = {"android": false, "hasSelection": false, "hidden": false, "pasteEnabled": true}
+        var cursor = ["left", "right", "up", "down", "lineStart", "lineEnd", "textStart", "textEnd",
+                      "select", "selectAll"]
+        for (var i = 0; i < cursor.length; ++i) {
+            verify(EditKeys.enabled(cursor[i], plain), cursor[i])
+            verify(!EditKeys.enabled(cursor[i], {"android": true, "hasSelection": true, "pasteEnabled": true}),
+                   cursor[i] + " in an Android app")
+        }
+        verify(!EditKeys.enabled("copy", plain), "nothing selected")
+        verify(!EditKeys.enabled("cut", plain))
+        var selected = {"android": false, "hasSelection": true, "hidden": false, "pasteEnabled": true}
+        verify(EditKeys.enabled("copy", selected))
+        verify(EditKeys.enabled("cut", selected))
+        verify(!EditKeys.enabled("copy", {"android": false, "hasSelection": true, "hidden": true}), "a password")
+        verify(!EditKeys.enabled("cut", {"android": false, "hasSelection": true, "hidden": true}))
+        verify(!EditKeys.enabled("copy", {"android": true, "hasSelection": true}), "Android")
+        verify(EditKeys.enabled("paste", plain))
+        verify(!EditKeys.enabled("paste", {"pasteEnabled": false}), "an empty clipboard")
+        verify(EditKeys.enabled("paste", {"android": true, "pasteEnabled": true}), "pasting works in Android apps")
+        var live = ["delete", "backspace", "enter", "space", "keyboard"]
+        for (i = 0; i < live.length; ++i) {
+            verify(EditKeys.enabled(live[i], {"android": true, "hidden": true}), live[i])
+            verify(EditKeys.enabled(live[i], plain), live[i])
+        }
+    }
+
+    function test_editSelecting() {
+        compare(EditKeys.selectingAfter("select", false), true, "Select turns it on")
+        compare(EditKeys.selectingAfter("select", true), false, "and off")
+        var ends = ["copy", "cut", "paste", "backspace", "delete", "space", "enter"]
+        for (var i = 0; i < ends.length; ++i)
+            compare(EditKeys.selectingAfter(ends[i], true), false, ends[i])
+        var keeps = ["left", "right", "up", "down", "lineStart", "lineEnd", "textStart", "textEnd", "selectAll"]
+        for (i = 0; i < keeps.length; ++i) {
+            compare(EditKeys.selectingAfter(keeps[i], true), true, keeps[i])
+            compare(EditKeys.selectingAfter(keeps[i], false), false, keeps[i])
+        }
+        // A selection made from the panel, before the app reports it.
+        compare(EditKeys.selectionAfter("left", true, false), true, "a move while selecting")
+        compare(EditKeys.selectionAfter("left", false, true), false, "a plain move drops it")
+        compare(EditKeys.selectionAfter("selectAll", false, false), true)
+        compare(EditKeys.selectionAfter("select", false, true), true)
+        compare(EditKeys.selectionAfter("copy", false, true), true, "copied: still selected")
+        compare(EditKeys.selectionAfter("copy", false, false), false)
+        compare(EditKeys.selectionAfter("cut", false, true), false)
+        compare(EditKeys.selectionAfter("paste", false, true), false)
+        compare(EditKeys.selectionAfter("backspace", true, true), false)
     }
 }

@@ -15,6 +15,7 @@ import "handlerchoice.js" as HandlerChoice
 import "emoji"
 import "voice"
 import "clipboard"
+import "edit"
 import "tools"
 
 KeyboardLayout {
@@ -235,6 +236,49 @@ KeyboardLayout {
             emojiView = false
         if (closed.indexOf("clipboard") >= 0)
             clipboardView = false
+        if (closed.indexOf("edit") >= 0)
+            editView = false
+    }
+    // The text editing panel (edit/EditPanel.qml) instead of the rows, while
+    // its switch is on, not during voice input nor a Chinese composition
+    // (toolsBlocked). The bar's edit button opens it. Open, the handler
+    // treats it as the slide on the spacebar: the word being typed goes in
+    // as typed, and no word is taken back while the cursor moves.
+    property bool editView: false
+    readonly property bool editPanelOn: editPanelConfig.value !== false && editPanelConfig.value !== "false"
+    readonly property bool editAllowed: editPanelOn && !toolsBlocked
+    onEditAllowedChanged: if (!editAllowed) editView = false
+    onEditViewChanged: {
+        if (editView) {
+            _closePanelsFor("edit")
+            _editBegin()
+        } else {
+            _editEnd()
+        }
+    }
+    // The handler told of the panel (cursorSlideBegin), told again as it closes.
+    property var _editHandler: null
+    function _editBegin() {
+        var handler = _handlerInUse
+        if (handler && typeof handler.canSlideCursor === "function" && !handler.canSlideCursor()) {
+            editView = false
+            return
+        }
+        if (handler && typeof handler.cursorSlideBegin === "function") {
+            handler.cursorSlideBegin()
+            _editHandler = handler
+        }
+    }
+    function _editEnd() {
+        var handler = _editHandler
+        _editHandler = null
+        if (handler && typeof handler.cursorSlideEnd === "function")
+            handler.cursorSlideEnd()
+    }
+    ConfigurationValue {
+        id: editPanelConfig
+        key: "/apps/parrotfish-keyboard/edit-panel"   // true (the default), false
+        defaultValue: true
     }
     // The tool row above the bar (tools/ToolHeader.qml), which then hosts the
     // bar in place of Jolla's loader. Its keys: the pinned tools available
@@ -247,7 +291,7 @@ KeyboardLayout {
     useTopItem: !splitActive && !toolRowOn
     readonly property var _handlerInUse: typeof keyboard !== "undefined" ? keyboard.inputHandler : null
     readonly property var toolsPinned: Tools.pinned(toolsConfig.value, {
-        "emoji": emojiAllowed, "clipboard": clipboardAllowed, "edit": false,
+        "emoji": emojiAllowed, "clipboard": clipboardAllowed, "edit": editPanelOn,
         "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function"
     }, false)
     readonly property bool toolsBlocked: !!_handlerInUse && _handlerInUse.toolsBlocked === true
@@ -266,6 +310,8 @@ KeyboardLayout {
             emojiView = !emojiView
         } else if (tool === "clipboard") {
             clipboardView = !clipboardView
+        } else if (tool === "edit") {
+            editView = !editView
         } else if (tool === "voice") {
             if (_handlerInUse && typeof _handlerInUse.startVoice === "function")
                 _handlerInUse.startVoice()
@@ -314,6 +360,7 @@ KeyboardLayout {
         if (!layoutInUse) {
             emojiView = false
             clipboardView = false
+            editView = false
         }
         _updateAutocaps()
     }
@@ -384,9 +431,10 @@ KeyboardLayout {
         onInputHandlerChanged: {
             parrotfishLayout.emojiView = false
             parrotfishLayout.clipboardView = false
+            parrotfishLayout.editView = false
         }
     }
-    readonly property bool _rowsShown: !emojiView && !voiceView && !clipboardView
+    readonly property bool _rowsShown: !emojiView && !voiceView && !clipboardView && !editView
     // Read when the panel opens, so that they don't move while it's open.
     property var emojiRecent: []
     onEmojiViewChanged: {
@@ -722,7 +770,7 @@ KeyboardLayout {
         row.tools: parrotfishLayout.toolRowOn ? parrotfishLayout.toolsPinned : []
         row.gap: parrotfishLayout.avoidanceWidth
         row.openTool: Tools.openTool(parrotfishLayout.emojiView, parrotfishLayout.clipboardView,
-                                     parrotfishLayout.voiceView)
+                                     parrotfishLayout.voiceView, parrotfishLayout.editView)
         row.blocked: parrotfishLayout.toolsBlocked
         row.delay: parrotfishLayout.longPressDelay
         row.current: parrotfishLayout.layoutInUse
@@ -818,6 +866,27 @@ KeyboardLayout {
         onCloseRequested: parrotfishLayout.clipboardView = false
     }
 
+    EditPanel {
+        visible: parrotfishLayout.editView
+        keyHeight: parrotfishLayout.keyHeight
+        landscape: !parrotfishLayout.portraitMode
+        longPressDelay: parrotfishLayout.longPressDelay
+        height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
+        field: MInputMethodQuick
+        android: FieldText.android(MInputMethodQuick)
+        hasSelection: MInputMethodQuick.hasSelection
+        hidden: MInputMethodQuick.hiddenText
+        pasteEnabled: typeof keyboard !== "undefined" && keyboard.pasteEnabled === true
+        onPasteRequested: {
+            var handler = typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+            if (handler && typeof handler.pasteText === "function")
+                handler.pasteText(Clipboard.text)
+            else
+                MInputMethodQuick.sendCommit(Clipboard.text)
+        }
+        onCloseRequested: parrotfishLayout.editView = false
+    }
+
     VoicePanel {
         visible: parrotfishLayout.voiceView
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
@@ -855,6 +924,7 @@ KeyboardLayout {
                 parrotfishLayout._rolloverGuard.reset()
                 parrotfishLayout.emojiView = false
                 parrotfishLayout.clipboardView = false
+                parrotfishLayout.editView = false
                 parrotfishLayout.voiceView = false
             }
         }
