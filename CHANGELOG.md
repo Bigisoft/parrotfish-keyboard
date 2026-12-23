@@ -5,6 +5,16 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.1.7 (2026-12-24)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.6 with typing
+diagnostics.
+
+- Diagnostic log for typing and layout swipes (off unless switched on):
+  with the dconf key /apps/parrotfish-keyboard/debug-swipe set to true,
+  the keyboard writes lines starting "pf-swipe:" to the journal about
+  touches that jump a key, skipped letters, stalls and layout changes.
+
 ## 1.6.1.6 (2026-12-24)
 
 A test build of a fork, not a Parrotfish release: 1.6.1.5 with a fix for
