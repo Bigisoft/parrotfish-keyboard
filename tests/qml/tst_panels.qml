@@ -611,6 +611,20 @@ Item {
             compare(activated.count, 1, "the release adds nothing")
         }
 
+        // A long press the tap rule refuses is not felt either.
+        function test_toolKeyRefusedHoldSilent() {
+            var row = toolRow(["emoji", "clipboard", "voice"], {"delay": 100})
+            var activated = spy(row, "activated")
+            var key = toolKey(row, "voice")
+            var played = buttonPressEffect.played
+            keyboard.lastInitialKey = toolKey(row, "emoji")
+            press(key)
+            wait(300)
+            release(key)
+            compare(activated.count, 0)
+            compare(buttonPressEffect.played, played, "no long-press feel")
+        }
+
         function test_toolRowLit() {
             var row = toolRow(["emoji", "clipboard", "voice"], {"openTool": "clipboard"})
             var activated = spy(row, "activated")
