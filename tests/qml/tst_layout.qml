@@ -851,6 +851,24 @@ TestCase {
         guardArea.pressed(b)
         rolloverGuard.reset()           // the keyboard closed with fingers down
         verify(guardPager.interactive, "reset: swipes again")
+
+        guardArea.pressed(a)            // another owner turns it off (a space cursor slide)
+        guardPager.interactive = false
+        guardArea.released(a)
+        verify(!guardPager.interactive, "only undoes what it did")
+        rolloverGuard.reset()
+        rolloverGuard.active = false
+        rolloverGuard.active = true
+        verify(!guardPager.interactive, "reset and hiding leave the other owner's value")
+        guardPager.interactive = true
+
+        guardArea.pressed(a)
+        guardArea.pressed(b)
+        rolloverGuard.active = false    // another layout shown with two fingers down
+        verify(guardPager.interactive, "handed back at once")
+        guardArea.released(a)
+        guardArea.released(b)
+        rolloverGuard.active = true
     }
 
     // After a layout swipe Jolla's area reports no press for the finger's

@@ -1,15 +1,12 @@
 // SPDX-FileCopyrightText: 2026 ccontino84
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
-// No layout swipe while two fingers are down (fast typing: the next key
-// before the last one lifts). Jolla's keyboard, a PagedView, follows the
-// fingers as one mouse: with two down, a move of one is measured from the
-// other's press, the swipe takes the touch and Jolla's touch area isn't told
-// (KeyTouches.qml): a letter is lost, the layout slides, or a key stays
-// pressed until its long-press menu opens. Jolla's own guard (handlePressed:
-// two touch points) misses it, as the first key is typed and its point
-// dropped before the count. Turning `interactive` off also drops the press
-// the pager tracks.
+// No layout swipe while two fingers are down. Jolla's keyboard, a PagedView,
+// follows the fingers as one mouse: with two down, a move of one is measured
+// from the other's press, and the swipe takes the touch without telling
+// Jolla's touch area (KeyTouches.qml). Jolla's own two-point check in
+// handlePressed comes after the first key has dropped its point. Turning
+// `interactive` off also drops the press the pager tracks.
 import QtQuick 2.6
 import "toucharea.js" as TouchArea
 
