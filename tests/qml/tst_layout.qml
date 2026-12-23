@@ -932,16 +932,23 @@ TestCase {
     }
 
     // The text editing panel's keys (edit/editkeys.js): each action's key
-    // events, with Shift while selecting.
+    // events, with Shift while selecting. Text start and end send the line's
+    // key after Ctrl's: a one-line TextInput takes no Ctrl+Home or Ctrl+End.
     function test_editKeys() {
         var shift = Qt.ShiftModifier, ctrl = Qt.ControlModifier
-        var moves = [["left", Qt.Key_Left, 0], ["right", Qt.Key_Right, 0], ["up", Qt.Key_Up, 0],
-                     ["down", Qt.Key_Down, 0], ["lineStart", Qt.Key_Home, 0], ["lineEnd", Qt.Key_End, 0],
-                     ["textStart", Qt.Key_Home, ctrl], ["textEnd", Qt.Key_End, ctrl]]
+        var moves = [["left", [[Qt.Key_Left, 0]]], ["right", [[Qt.Key_Right, 0]]], ["up", [[Qt.Key_Up, 0]]],
+                     ["down", [[Qt.Key_Down, 0]]], ["lineStart", [[Qt.Key_Home, 0]]], ["lineEnd", [[Qt.Key_End, 0]]],
+                     ["textStart", [[Qt.Key_Home, ctrl], [Qt.Key_Home, 0]]],
+                     ["textEnd", [[Qt.Key_End, ctrl], [Qt.Key_End, 0]]]]
         for (var i = 0; i < moves.length; ++i) {
             var m = moves[i]
-            compare(EditKeys.keysFor(m[0], false), [{"key": m[1], "modifiers": m[2]}], m[0])
-            compare(EditKeys.keysFor(m[0], true), [{"key": m[1], "modifiers": m[2] | shift}], m[0] + " selecting")
+            var plain = [], selecting = []
+            for (var j = 0; j < m[1].length; ++j) {
+                plain.push({"key": m[1][j][0], "modifiers": m[1][j][1]})
+                selecting.push({"key": m[1][j][0], "modifiers": m[1][j][1] | shift})
+            }
+            compare(EditKeys.keysFor(m[0], false), plain, m[0])
+            compare(EditKeys.keysFor(m[0], true), selecting, m[0] + " selecting")
             verify(EditKeys.isMove(m[0]))
         }
         var others = [["selectAll", Qt.Key_A, ctrl], ["copy", Qt.Key_C, ctrl], ["cut", Qt.Key_X, ctrl],

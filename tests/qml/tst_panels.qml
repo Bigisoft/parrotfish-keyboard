@@ -984,11 +984,12 @@ Item {
             editField.clear()
             var sender = makeEdit("EditSender.qml", {"field": editField})
             verify(sender.send("textEnd", true))
-            compare(editField.keys, [[Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick]])
+            compare(editField.keys, [[Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick],
+                                     [Qt.Key_End, Qt.ShiftModifier, Maliit.KeyClick]], "Ctrl+End, then End")
             verify(sender.send("copy", true))
-            compare(editField.keys[1], [Qt.Key_C, Qt.ControlModifier, Maliit.KeyClick], "no Shift on Copy")
+            compare(editField.keys[2], [Qt.Key_C, Qt.ControlModifier, Maliit.KeyClick], "no Shift on Copy")
             verify(!sender.send("select", false), "Select sends nothing")
-            compare(editField.keys.length, 2)
+            compare(editField.keys.length, 3)
             compare(editField.commits, [])
             editField.clear()
             sender.android = true
@@ -1065,12 +1066,16 @@ Item {
             tap(editKey(panel, "right"))
             tap(editKey(panel, "textEnd"))
             compare(editField.keys, [[Qt.Key_Right, Qt.ShiftModifier, Maliit.KeyClick],
-                                     [Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick]])
+                                     [Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick],
+                                     [Qt.Key_End, Qt.ShiftModifier, Maliit.KeyClick]])
             verify(panel.selecting, "moving keeps it on")
             tap(select)
             verify(!panel.selecting && !select.lit, "off again")
+            tap(editKey(panel, "textStart"))
+            compare(editField.keys.slice(3), [[Qt.Key_Home, Qt.ControlModifier, Maliit.KeyClick],
+                                              [Qt.Key_Home, 0, Maliit.KeyClick]], "Ctrl+Home, then Home")
             tap(editKey(panel, "left"))
-            compare(editField.keys[2], [Qt.Key_Left, 0, Maliit.KeyClick])
+            compare(editField.keys[5], [Qt.Key_Left, 0, Maliit.KeyClick])
         }
 
         function test_editCopyNeedsSelection() {
