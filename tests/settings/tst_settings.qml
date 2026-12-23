@@ -311,6 +311,14 @@ Item {
             verify(!KeySettings.keysLeft("", false, "", "left", "right"), "... unless it was off")
             verify(KeySettings.keysLeft("", false, true, "right", "left"), "1.6.0's language keys on the left")
             verify(!KeySettings.keysLeft("", true, "", "right", "left"), "... unless they were off")
+            compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4), 146)
+            compare(KeySettings.keyHeight(172, 130, true, 1032, 120, 5), 224, "portrait: no cap")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4), 124)
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4), 161, "under the cap")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75), 137,
+                    "a number row: the keyboard stays within 3/4 of the screen")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75), 161, "split: no bar above the keys")
+            compare(KeySettings.keyHeight(124, 130, false, 600, 120, 5), 124, "never below Jolla's for the cap")
         }
 
         function test_layout() {
@@ -396,6 +404,12 @@ Item {
             var p = load("ParrotfishAppearance.qml")
             compare(byLabel(p, "Key height in portrait").value, 85)
             compare(byLabel(p, "Key height in landscape").value, 100)
+            var heights = [byLabel(p, "Key height in portrait"), byLabel(p, "Key height in landscape")]
+            for (var h = 0; h < heights.length; ++h)
+                compare([heights[h].minimumValue, heights[h].maximumValue, heights[h].stepSize], [80, 130, 5])
+            Dconf.values = {"/apps/parrotfish-keyboard/key-height": "125"}
+            compare(heights[0].value, 125, "taller than Jolla's")
+            Dconf.values = {}
             compare(byLabel(p, "Space between keys").value, 5)
             var space = byLabel(p, "Space key width")
             compare(space.value, 100)
