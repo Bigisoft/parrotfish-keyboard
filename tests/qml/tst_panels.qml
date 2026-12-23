@@ -940,7 +940,7 @@ Item {
             verify(text.indexOf("useTopItem: !splitActive && !toolRowOn") >= 0, "Jolla's bar loader off with the row")
             // One panel at a time, by Tools.panelsClosedBy: voice too (two
             // panels would make the keyboard twice as tall).
-            var panels = ["emoji", "clipboard", "voice"]
+            var panels = ["emoji", "clipboard", "edit", "voice"]
             for (var i = 0; i < panels.length; ++i) {
                 var handler = new RegExp("on" + panels[i].charAt(0).toUpperCase() + panels[i].slice(1)
                                          + "ViewChanged: \\{?\\s*if \\(" + panels[i] + "View\\)[^}]*"
@@ -1178,6 +1178,30 @@ Item {
             tap(editKey(panel, "select"))
             editField.focusTargetChanged(true)
             verify(!panel.selecting, "another field ends it")
+        }
+
+        // The text editing panel's glue in ParrotfishKeyboard.qml, checked
+        // by its text: in place of the rows, closed with the others, the
+        // handler told as it opens and closes.
+        function test_layoutHostsEditPanel() {
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/ParrotfishKeyboard.qml"), false)
+            x.send()
+            var text = x.responseText
+            verify(text.indexOf("import \"edit\"") >= 0, "the panel's files")
+            var panel = text.indexOf("EditPanel {")
+            verify(panel > text.search(/id: numberRow\s/), "after the rows")
+            verify(/EditPanel \{\s*visible: parrotfishLayout\.editView/.test(text), "shown by editView")
+            verify(text.indexOf("height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight", panel) > panel,
+                   "as tall as the other panels")
+            verify(text.indexOf("_rowsShown: !emojiView && !voiceView && !clipboardView && !editView") >= 0,
+                   "the rows hide")
+            verify(/if \(closed\.indexOf\("edit"\) >= 0\)\s*editView = false/.test(text), "closed by the others")
+            verify(/handler\.cursorSlideBegin\(\)/.test(text) && /handler\.cursorSlideEnd\(\)/.test(text),
+                   "the handler told")
+            verify(/onInputHandlerChanged: \{[^}]*editView = false/.test(text), "closed with another handler")
+            verify(text.indexOf("\"edit\": editPanelOn") >= 0, "the tool row's edit key with the switch")
+            verify(text.indexOf("key: \"/apps/parrotfish-keyboard/edit-panel\"") >= 0, "the switch")
         }
 
         function test_clipboardAges() {
