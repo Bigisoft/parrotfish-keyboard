@@ -255,7 +255,7 @@ Page {
             SettingSwitch {
                 key: "clipboard-history"
                 text: qsTr("Clipboard history")
-                description: qsTr("A button in the bar shows the last 10 texts copied on the phone, passwords copied in other apps too, for an hour, only in memory. Not while a password field is open")
+                description: qsTr("A button in the bar shows the last 10 texts copied on the phone, passwords copied in other apps too, for an hour, only in memory. Not while a password field is open. Long-press a text to tick the ones to delete")
             }
         }
 

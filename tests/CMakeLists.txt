@@ -191,6 +191,12 @@ if(QMLTESTRUNNER)
     set_tests_properties(qml-layout PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
 endif()
 
+# The layout's panels (tests/qml/tst_panels.qml): with the plugin, Jolla's keys stood in for.
+if(PARROTFISH_PLUGIN AND QMLTESTRUNNER)
+    add_test(NAME qml-panels COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-panels.sh ${PROJECT_BINARY_DIR})
+    set_tests_properties(qml-panels PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
+endif()
+
 # The settings pages (tests/settings), in a private D-Bus session with dconf.
 find_program(DBUS_RUN_SESSION dbus-run-session)
 find_program(DCONF_TOOL dconf)
