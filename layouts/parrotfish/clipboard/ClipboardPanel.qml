@@ -144,10 +144,9 @@ Item {
                 border.color: Theme.primaryColor
                 border.width: Math.max(1, Math.round(1.5 * Theme.pixelRatio))
                 visible: panel.selecting
-                Image {
+                Icon {
                     anchors.fill: parent
-                    sourceSize.width: width
-                    sourceSize.height: height
+                    sourceSize { width: width; height: height }
                     source: textKey.ticked ? "image://theme/icon-s-checkmark" : ""
                 }
             }
