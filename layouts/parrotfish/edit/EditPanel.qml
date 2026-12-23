@@ -36,6 +36,9 @@ Item {
 
     signal closeRequested()
     signal pasteRequested()
+    // Before each key event or commit the panel sends: the layout has a
+    // word still in preedit go in first (EditSession.beforeKeys).
+    signal keysAboutToSend()
 
     // Select is on: the moves carry Shift.
     property bool selecting: false
@@ -64,7 +67,7 @@ Item {
         if (action === "paste")
             pasteRequested()
         else if (action !== "select")
-            sender.send(action, selecting)
+            _send(action)
         after(action)
     }
     // After `action` (also Backspace, Enter, space: the handler's).
@@ -72,6 +75,11 @@ Item {
         var was = selecting
         _selectionMade = EditKeys.selectionAfter(action, was, _selectionMade)
         selecting = EditKeys.selectingAfter(action, was)
+    }
+
+    function _send(action) {
+        keysAboutToSend()
+        sender.send(action, selecting)
     }
 
     property QtObject sender: EditSender {

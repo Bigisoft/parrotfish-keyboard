@@ -248,33 +248,19 @@ KeyboardLayout {
     readonly property bool editPanelOn: editPanelConfig.value !== false && editPanelConfig.value !== "false"
     readonly property bool editAllowed: editPanelOn && !toolsBlocked
     onEditAllowedChanged: if (!editAllowed) editView = false
+    // Asked first (EditSession): refused, the panel stays shut and the
+    // other panels stay open.
     onEditViewChanged: {
         if (editView) {
-            _closePanelsFor("edit")
-            _editBegin()
+            if (editSession.begin(_handlerInUse))
+                _closePanelsFor("edit")
+            else
+                editView = false
         } else {
-            _editEnd()
+            editSession.end()
         }
     }
-    // The handler told of the panel (cursorSlideBegin), told again as it closes.
-    property var _editHandler: null
-    function _editBegin() {
-        var handler = _handlerInUse
-        if (handler && typeof handler.canSlideCursor === "function" && !handler.canSlideCursor()) {
-            editView = false
-            return
-        }
-        if (handler && typeof handler.cursorSlideBegin === "function") {
-            handler.cursorSlideBegin()
-            _editHandler = handler
-        }
-    }
-    function _editEnd() {
-        var handler = _editHandler
-        _editHandler = null
-        if (handler && typeof handler.cursorSlideEnd === "function")
-            handler.cursorSlideEnd()
-    }
+    property QtObject editSession: EditSession {}
     ConfigurationValue {
         id: editPanelConfig
         key: "/apps/parrotfish-keyboard/edit-panel"   // true (the default), false
@@ -884,6 +870,7 @@ KeyboardLayout {
             else
                 MInputMethodQuick.sendCommit(Clipboard.text)
         }
+        onKeysAboutToSend: parrotfishLayout.editSession.beforeKeys()
         onCloseRequested: parrotfishLayout.editView = false
     }
 
