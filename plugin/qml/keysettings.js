@@ -19,6 +19,18 @@ function languageKeys(value, sticky) {
     return v === "true" ? "full" : v === "single" ? "single" : ""
 }
 
+// The row height: Jolla's (`jolla`) times `percent`. Taller than Jolla's in
+// landscape, the keyboard (`rows` rows and, unless split, the bar above them,
+// `bar`) stays within three quarters of the screen's short side; the cap
+// never makes a row lower than Jolla's.
+function keyHeight(jolla, percent, portrait, screenShort, bar, rows) {
+    var h = Math.round(jolla * percent / 100)
+    if (portrait || percent <= 100)
+        return h
+    var cap = Math.floor((0.75 * screenShort - bar) / rows)
+    return Math.max(jolla, Math.min(h, cap))
+}
+
 // The sticky key and the language keys on the left (added-keys-side); until
 // it is chosen, where 1.6.0 had a key that was on (sticky-side, language-keys-side).
 function keysLeft(side, sticky, languageKeysValue, oldStickySide, oldLanguageSide) {

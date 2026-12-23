@@ -413,6 +413,11 @@ KeyboardLayout {
         _scaleKeyHeight()
         updateSizes()
     }
+    // The rows the landscape cap counts: the letter rows, the bottom row and
+    // the number row's share.
+    readonly property real _keyRows: (arrangement && arrangement.rows ? arrangement.rows.length : 3) + 1
+                                     + (numberRowOn ? numberRowPercent / 100 : 0)
+    on_KeyRowsChanged: if (!portraitMode && keyHeightPercent > 100) updateSizes()
     onSpaceWidthPercentChanged: updateSizes()
     // Not a child: the layout sizes every child as a row.
     readonly property Item plainHandler: ParrotfishPlainHandler {}
@@ -565,13 +570,13 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: keyHeightConfig
-        key: "/apps/parrotfish-keyboard/key-height"   // portrait: 80-100 (default 85)
+        key: "/apps/parrotfish-keyboard/key-height"   // portrait: 80-130 (default 85)
         defaultValue: ""
     }
 
     ConfigurationValue {
         id: keyHeightLandscapeConfig
-        key: "/apps/parrotfish-keyboard/key-height-landscape"   // 80-100 (default 100)
+        key: "/apps/parrotfish-keyboard/key-height-landscape"   // 80-130 (default 100)
         defaultValue: ""
     }
 
@@ -1000,15 +1005,17 @@ KeyboardLayout {
         }
     }
 
-    // A row height setting (50-100 percent), else `fallback`.
+    // A row height setting (50-130 percent), else `fallback`.
     function _percent(value, fallback) {
         var p = parseInt(value)
-        return p >= 50 && p <= 100 ? p : fallback
+        return p >= 50 && p <= 130 ? p : fallback
     }
 
     function _scaleKeyHeight() {
         var jolla = portraitMode ? geometry.keyHeightPortrait : geometry.keyHeightLandscape
-        var scaled = Math.round(jolla * keyHeightPercent / 100)
+        var scaled = KeySettings.keyHeight(jolla, keyHeightPercent, portraitMode,
+                                           Math.min(Screen.width, Screen.height),
+                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows)
         if (keyHeight !== scaled)
             keyHeight = scaled
     }

@@ -54,7 +54,7 @@ Page {
                 key: "key-height"
                 label: qsTr("Key height in portrait")
                 minimumValue: 80
-                maximumValue: 100
+                maximumValue: 130
                 stepSize: 5
                 defaultValue: 85
             }
@@ -63,7 +63,7 @@ Page {
                 key: "key-height-landscape"
                 label: qsTr("Key height in landscape")
                 minimumValue: 80
-                maximumValue: 100
+                maximumValue: 130
                 stepSize: 5
                 defaultValue: 100
             }
