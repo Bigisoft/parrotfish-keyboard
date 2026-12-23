@@ -26,6 +26,9 @@ Item {
     signal offerTaken()
 
     readonly property var _places: Tools.place(tools ? tools.length : 0, width, gap)
+    // Shown and in use: listens to the keyboard only then (switch off: no
+    // height, nothing to pay).
+    readonly property bool _listening: current && visible && height > 0
 
     Repeater {
         model: row.tools
@@ -45,7 +48,7 @@ Item {
     }
 
     Connections {
-        target: row.current && typeof keyboard !== "undefined" ? keyboard : null
+        target: row._listening && typeof keyboard !== "undefined" ? keyboard : null
         onLastPressedKeyChanged: {
             var key = keyboard.lastPressedKey
             if (key && key.keyType === KeyType.CharacterKey)
