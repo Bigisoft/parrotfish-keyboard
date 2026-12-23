@@ -5,6 +5,7 @@ import QtQuick 2.15
 import QtTest 1.2
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
+import com.jolla.keyboard 1.0
 import "com/jolla/layouts/parrotfish/clipboard"
 
 // The layout's panels (ctest: qml-panels), with the plugin and stand-ins
@@ -208,6 +209,7 @@ Item {
         function test_clipboardHoldSelects() {
             selectClipboard(["one", "two", "three"])
             var played = buttonPressEffect.played
+            var sounds = SampleCache.played
             hold(textKeys(clipboard)[1], 300)
             verify(clipboard.selecting, "a long press starts selecting")
             compare(clipboard.ticks, ["two"], "with the text held ticked")
@@ -215,6 +217,8 @@ Item {
             verify(!textKeys(clipboard)[0].ticked)
             compare(picked.count, 0, "and types nothing")
             compare(buttonPressEffect.played, played + 1, "felt as the long press")
+            compare(SampleCache.played, sounds + 1, "and heard")
+            compare(SampleCache.lastSound, "/usr/share/sounds/jolla-ambient/stereo/keyboard_letter.wav")
         }
 
         function test_clipboardShortPressPicks() {
