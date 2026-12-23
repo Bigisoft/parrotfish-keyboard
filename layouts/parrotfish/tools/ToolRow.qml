@@ -56,6 +56,7 @@ Item {
             offer: tool === "emoji" ? row.offer : ""
             lastCharacterPress: row.lastCharacterPress
             touchStartedHere: row.startedOn(toolKeyItem, row._touchSerial)
+            fingerDown: row._touchArea ? row.downFrom(toolKeyItem, row._touchSerial) : pressed
             onActivated: row.activated(tool, held)
             onOfferTaken: row.offerTaken()
         }
@@ -127,6 +128,15 @@ Item {
     function _inside(key, x, y) {
         var p = key.mapFromItem(_touchArea, x, y)
         return p.x >= 0 && p.x < key.width && p.y >= 0 && p.y < key.height
+    }
+
+    // A touch that started on `key` is still down (wherever it is now).
+    function downFrom(key, serial) {
+        for (var pointId in _touches) {
+            if (_inside(key, _touches[pointId].sx, _touches[pointId].sy))
+                return true
+        }
+        return false
     }
 
     // A touch now on `key` started on it. Without Jolla's touch area: true
