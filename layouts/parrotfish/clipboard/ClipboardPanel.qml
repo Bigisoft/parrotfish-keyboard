@@ -41,6 +41,7 @@ Item {
     onVisibleChanged: {
         page = 0
         selecting = false
+        _holding = false
         if (visible)
             refresh()
         else
@@ -60,6 +61,15 @@ Item {
     onSelectingChanged: if (!selecting) ticks = []
     function toggle(text) {
         ticks = ClipboardHistory.toggle(ticks, text)
+    }
+
+    // From a long press until the finger lifts (Jolla's KeyboardBase then
+    // clears lastPressedKey, after the click of the key lifted from): the
+    // keys the finger slides onto neither tick nor act.
+    property bool _holding: false
+    Connections {
+        target: typeof keyboard !== "undefined" ? keyboard : null
+        onLastPressedKeyChanged: if (!keyboard.lastPressedKey) panel._holding = false
     }
 
     readonly property int columns: landscape ? 2 : 1
@@ -100,7 +110,7 @@ Item {
             visible: value !== ""
             delay: panel.longPressDelay
             onTapped: {
-                if (value === "")
+                if (value === "" || panel._holding)
                     return
                 if (panel.selecting)
                     panel.toggle(value)
@@ -108,8 +118,9 @@ Item {
                     panel.picked(value)
             }
             onHeld: {
-                if (value === "")
+                if (value === "" || panel._holding)
                     return
+                panel._holding = true
                 panel.selecting = true
                 panel.toggle(value)
             }
@@ -184,7 +195,7 @@ Item {
             visible: !panel.selecting
             icon.source: "image://theme/icon-m-keyboard"
             background.visible: false
-            onClicked: panel.closeRequested()
+            onClicked: if (!panel._holding) panel.closeRequested()
         }
         FunctionKey {
             objectName: "cancel"
@@ -192,7 +203,7 @@ Item {
             height: controls.height
             visible: panel.selecting
             icon.source: "image://theme/icon-m-cancel"
-            onClicked: panel.selecting = false
+            onClicked: if (!panel._holding) panel.selecting = false
         }
         FunctionKey {
             x: controls.keyWidth
@@ -200,7 +211,7 @@ Item {
             height: controls.height
             enabled: panel.page > 0
             caption: "‹"
-            onClicked: if (panel.page > 0) panel.page--
+            onClicked: if (!panel._holding && panel.page > 0) panel.page--
         }
         FunctionKey {
             x: 2 * controls.keyWidth
@@ -208,7 +219,7 @@ Item {
             height: controls.height
             enabled: panel.page < panel.pages - 1
             caption: "›"
-            onClicked: if (panel.page < panel.pages - 1) panel.page++
+            onClicked: if (!panel._holding && panel.page < panel.pages - 1) panel.page++
         }
         FunctionKey {
             objectName: "select"
@@ -218,7 +229,7 @@ Item {
             visible: !panel.selecting
             enabled: panel.texts.length > 0
             icon.source: "image://theme/icon-m-select-all"
-            onClicked: if (panel.texts.length > 0) panel.selecting = true
+            onClicked: if (!panel._holding && panel.texts.length > 0) panel.selecting = true
         }
         FunctionKey {
             objectName: "all"
@@ -227,7 +238,10 @@ Item {
             height: controls.height
             visible: panel.selecting
             icon.source: "image://theme/icon-m-acknowledge"
-            onClicked: panel.ticks = panel.ticks.length === panel.texts.length ? [] : panel.texts.slice()
+            onClicked: {
+                if (!panel._holding)
+                    panel.ticks = panel.ticks.length === panel.texts.length ? [] : panel.texts.slice()
+            }
         }
         FunctionKey {
             x: 4 * controls.keyWidth
@@ -237,6 +251,8 @@ Item {
             enabled: panel.texts.length > 0
             caption: qsTr("Clear")
             onClicked: {
+                if (panel._holding)
+                    return
                 ClipboardHistory.clear()
                 panel.refresh()
             }
@@ -251,7 +267,7 @@ Item {
             enabled: panel.ticks.length > 0
             icon.source: "image://theme/icon-m-delete"
             onClicked: {
-                if (panel.ticks.length === 0)
+                if (panel._holding || panel.ticks.length === 0)
                     return
                 ClipboardHistory.removeAll(panel.ticks)
                 panel.selecting = false
