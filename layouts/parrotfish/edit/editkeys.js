@@ -19,10 +19,13 @@ var moves = ["left", "right", "up", "down", "lineStart", "lineEnd", "textStart",
 // The actions an Android app can't take.
 var cursorActions = moves.concat(["select", "selectAll", "copy", "cut"])
 
+// Each move's key events, in order. Text start and end send the line's key
+// after Ctrl's: a one-line TextInput takes no Ctrl+Home or Ctrl+End, and
+// in a TextEdit the line's key changes nothing after them.
 var _moveKeys = {
-    "left": [keyLeft, 0], "right": [keyRight, 0], "up": [keyUp, 0], "down": [keyDown, 0],
-    "lineStart": [keyHome, 0], "lineEnd": [keyEnd, 0],
-    "textStart": [keyHome, control], "textEnd": [keyEnd, control]
+    "left": [[keyLeft, 0]], "right": [[keyRight, 0]], "up": [[keyUp, 0]], "down": [[keyDown, 0]],
+    "lineStart": [[keyHome, 0]], "lineEnd": [[keyEnd, 0]],
+    "textStart": [[keyHome, control], [keyHome, 0]], "textEnd": [[keyEnd, control], [keyEnd, 0]]
 }
 var _otherKeys = {
     "selectAll": [keyA, control], "copy": [keyC, control], "cut": [keyX, control], "delete": [keyDelete, 0]
@@ -35,10 +38,14 @@ function isMove(action) {
 // The key events of `action`: [{ key, modifiers }]; none for an action
 // that sends no key (select, paste, unknown ones).
 function keysFor(action, selecting) {
-    var k = _moveKeys[action]
-    if (k !== undefined)
-        return [{ "key": k[0], "modifiers": k[1] | (selecting ? shift : 0) }]
-    k = _otherKeys[action]
+    var steps = _moveKeys[action]
+    if (steps !== undefined) {
+        var out = []
+        for (var i = 0; i < steps.length; ++i)
+            out.push({ "key": steps[i][0], "modifiers": steps[i][1] | (selecting ? shift : 0) })
+        return out
+    }
+    var k = _otherKeys[action]
     if (k !== undefined)
         return [{ "key": k[0], "modifiers": k[1] }]
     return []
