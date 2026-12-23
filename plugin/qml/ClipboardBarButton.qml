@@ -4,7 +4,8 @@
 // The clipboard history's button, in the bar (before the emoji button) or
 // at the foot of split landscape's middle column, for the layout's panel
 // (layout.clipboardView, which the handler changes on toggleRequested).
-// The user of it sets its size: none while it isn't available.
+// The user of it sets its size: none while it isn't available, as while
+// the layout's tool row is on (it has the clipboard key).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -17,6 +18,7 @@ BackgroundItem {
 
     readonly property bool available: allowed && layout !== null && layout !== undefined
                                       && layout.clipboardView !== undefined && layout.clipboardAllowed === true
+                                      && layout.toolRowOn !== true
     readonly property bool open: available && layout.clipboardView === true
 
     visible: available
