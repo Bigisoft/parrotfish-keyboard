@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // A key of the tool row: a Jolla key (found by the touch area's keyAt), so
-// rollover and the rollover guard see it as any key. Acts on a tap or a
+// rollover and the swipe gate see it as any key. Acts on a tap or a
 // long press only by Tools.tapCounts, judged as the finger comes down, and
 // if the touch started on it (touchStartedHere, from the row); the
 // keyboard icon while its panel is open (lit). The emoji key shows an

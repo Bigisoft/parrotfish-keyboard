@@ -5,6 +5,16 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.1.6 (2026-12-24)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.5 with a fix for
+fast typing.
+
+- Typing fast no longer slides to another keyboard. A swipe between
+  keyboards now needs a short pause after typing, and one finger that
+  goes about a key sideways. A tap that skids, two keys in a row or the
+  next key before the last one lifts type their letters.
+
 ## 1.6.1.5 (2026-12-23)
 
 A test build of a fork, not a Parrotfish release: 1.6.1.4 with fixes to

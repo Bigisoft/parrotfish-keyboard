@@ -364,15 +364,15 @@ KeyboardLayout {
         defaultValue: true
     }
     // Swiping off (also with swipe typing on, and while the text editing
-    // panel is open, where a held arrow's finger drifts): a drag threshold
-    // longer than the keyboard while a Parrotfish layout is shown, whichever
-    // handler the field gets. Jolla keeps neighbouring layouts loaded: all
-    // write the same value.
+    // panel is open, where a held arrow's finger drifts), and swiping on until
+    // the shown layout's SwipeGate opens: a drag threshold longer than the
+    // keyboard while a Parrotfish layout is shown, whichever handler the field
+    // gets. Jolla keeps neighbouring layouts loaded: all write the same value.
     readonly property real _dragThreshold: {
         if (typeof keyboard === "undefined")
             return 0
         var ours = keyboard.layout && keyboard.layout.arrangementKey !== undefined
-        return ours && (swipeConfig.value === "off" || swipeTyping || keyboard.layout.editView === true)
+        return ours && (swipeConfig.value === "off" || swipeTyping || keyboard.layout.editView === true || keyboard.layout.swipeOpen !== true)
                 ? Math.max(keyboard.width, keyboard.height) : _jollaDragThreshold
     }
     readonly property real _jollaDragThreshold: Theme.startDragDistance * 2   // jolla-keyboard.qml's
@@ -554,11 +554,15 @@ KeyboardLayout {
     readonly property Item plainHandler: ParrotfishPlainHandler {}
     // Not a child either.
     readonly property Item _fieldKind: FieldKind { field: MInputMethodQuick }
-    // Not a child either: no layout swipe while two fingers are down.
-    readonly property Item _rolloverGuard: RolloverGuard {
+    // Not a child either: layout swipes only for a deliberate swipe.
+    readonly property Item _swipeGate: SwipeGate {
         active: parrotfishLayout.layoutInUse
         pager: typeof keyboard !== "undefined" ? keyboard : null
+        distance: typeof keyboard !== "undefined"
+                  ? Math.max(parrotfishLayout._jollaDragThreshold * 2, Math.min(keyboard.width, keyboard.height) / 10)
+                  : 100
     }
+    readonly property bool swipeOpen: _swipeGate.open
     // The layout's own handler, served or not (the plain one swipes with it).
     readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
     // Swipe typing in the plain handler's fields (handlerchoice.js).
@@ -910,7 +914,7 @@ KeyboardLayout {
         target: MInputMethodQuick
         onActiveChanged: {
             if (!MInputMethodQuick.active) {
-                parrotfishLayout._rolloverGuard.reset()
+                parrotfishLayout._swipeGate.reset()
                 parrotfishLayout.emojiView = false
                 parrotfishLayout.clipboardView = false
                 parrotfishLayout.editView = false
