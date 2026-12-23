@@ -743,11 +743,12 @@ Item {
             x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/ParrotfishKeyboard.qml"), false)
             x.send()
             var text = x.responseText
-            verify(text.indexOf("id: numberRow") > 0, "the layout's text")
+            var numbers = text.search(/id: numberRow\s/)   // not numberRowConfig
+            verify(numbers > 0, "the layout's text")
             verify(text.indexOf("import \"tools\"") >= 0, "the tool row's files")
             var header = text.indexOf("ToolHeader {")
             verify(header >= 0, "a tool header")
-            verify(header < text.indexOf("id: numberRow"), "first of the layout's own children")
+            verify(header < numbers, "first of the layout's own children")
             verify(text.indexOf("useTopItem: !splitActive && !toolRowOn") >= 0, "Jolla's bar loader off with the row")
         }
 
