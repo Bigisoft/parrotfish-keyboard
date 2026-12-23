@@ -315,6 +315,19 @@ Item {
             compare(Tools.icon("nothing"), "")
         }
 
+        // The icon a key shows: the keyboard while its panel is open, but
+        // its own while blocked (voice running), as it can't be tapped.
+        function test_toolsKeyIcon() {
+            compare(Tools.keyIcon("clipboard", false, false), "icon-m-clipboard")
+            compare(Tools.keyIcon("clipboard", true, false), "icon-m-keyboard", "lit: closes its panel")
+            compare(Tools.keyIcon("voice", true, false), "icon-m-keyboard")
+            compare(Tools.keyIcon("voice", true, true), "icon-m-mic", "lit but blocked: the mic")
+            compare(Tools.keyIcon("clipboard", false, true), "icon-m-clipboard")
+            compare(Tools.keyIcon("emoji", false, false), "", "drawn as an emoji")
+            compare(Tools.keyIcon("emoji", true, false), "icon-m-keyboard")
+            compare(Tools.keyIcon("emoji", true, true), "", "blocked: the emoji")
+        }
+
         function test_typingAids() {
             var p = load("ParrotfishTyping.qml")
             compare(byLabel(p, "Typing aids").value, "2 on", "the default")

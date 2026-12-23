@@ -634,6 +634,17 @@ Item {
             compare(keyAt(row, keys[1].x + keys[1].width / 2, row.height / 2), keys[1])
         }
 
+        // Voice running: its key is lit but blocked, so it keeps the mic
+        // (a keyboard icon would look tappable).
+        function test_toolRowBlockedLitKeepsIcon() {
+            var row = toolRow(["emoji", "clipboard", "voice"], {"blocked": true, "openTool": "voice"})
+            var voice = toolKey(row, "voice")
+            verify(voice.lit)
+            verify(String(voice.icon.source).indexOf("icon-m-mic") >= 0, String(voice.icon.source))
+            row.blocked = false
+            verify(String(voice.icon.source).indexOf("icon-m-keyboard") >= 0, String(voice.icon.source))
+        }
+
         // An emoticon typed: the emoji key offers its emoji; a tap takes it,
         // a long press opens the panel.
         function test_toolRowEmoticonOffer() {
