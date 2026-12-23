@@ -29,8 +29,9 @@ HoldKey {
 
     objectName: "tool-" + tool
     background.visible: false
-    icon.source: lit ? "image://theme/icon-m-keyboard"
-                     : Tools.icon(tool) !== "" ? "image://theme/" + Tools.icon(tool) : ""
+    // Blocked (voice running): its own icon, also while lit.
+    readonly property string _icon: Tools.keyIcon(tool, lit, !enabled)
+    icon.source: _icon !== "" ? "image://theme/" + _icon : ""
 
     onPressedChanged: {
         if (pressed)
@@ -55,11 +56,11 @@ HoldKey {
         radius: width / 4
         color: Theme.highlightBackgroundColor
         opacity: Theme.highlightBackgroundOpacity
-        visible: toolButton.tool === "emoji" && toolButton.offer !== "" && !toolButton.lit
+        visible: toolButton.tool === "emoji" && toolButton.offer !== "" && toolButton._icon === ""
     }
 
     Image {
-        readonly property bool shown: toolButton.tool === "emoji" && !toolButton.lit
+        readonly property bool shown: toolButton.tool === "emoji" && toolButton._icon === ""
         readonly property int side: Math.round(toolButton.height * 0.55)
         anchors.centerIn: parent
         visible: shown

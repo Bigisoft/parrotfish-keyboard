@@ -21,6 +21,13 @@ function icon(id) {
     return ""
 }
 
+// The icon a key shows: the keyboard while its panel is open (`lit`), a
+// tap closes it; its own while `blocked` (voice running), as it can't be
+// tapped then. "" for emoji: drawn with EmojiUtil.
+function keyIcon(id, lit, blocked) {
+    return lit && !blocked ? "icon-m-keyboard" : icon(id)
+}
+
 // The tools of the row, in order: `value` (tools, space separated; empty:
 // defaultPinned) without unknown ids, duplicates and those whose
 // `available[id]` isn't true; the menu key ("more") last when `menuOn`.
