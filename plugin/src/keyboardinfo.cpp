@@ -81,7 +81,7 @@ QStringList KeyboardInfo::settingKeys()
 {
     return {QStringLiteral("languages"), QStringLiteral("autocorrect"),
             QStringLiteral("learning"), QStringLiteral("number-row"), QStringLiteral("number-row-height"),
-            QStringLiteral("numpad"),
+            QStringLiteral("number-row-landscape"), QStringLiteral("numpad"),
             QStringLiteral("sticky"), QStringLiteral("sticky-key"), QStringLiteral("sticky-side"),
             QStringLiteral("added-keys-side"), QStringLiteral("swipe"), QStringLiteral("swipe-typing"),
             QStringLiteral("backspace-drag"), QStringLiteral("space-cursor"),

@@ -29,7 +29,8 @@ KeyboardLayout {
     readonly property var numpad: arrangement.numpad ? arrangement.numpad : Arrangements.numpad
     onNumpadChanged: if (_numpadKeys.length > 0) _buildNumpad()
     // The number row, number-row-height percent as tall as the other rows.
-    readonly property bool numberRowOn: !numpadOn && (numberRowConfig.value === true || numberRowConfig.value === "true")
+    readonly property bool numberRowOn: !numpadOn && KeySettings.numberRowOn(numberRowConfig.value,
+                                                                            numberRowLandscapeConfig.value, portraitMode)
     readonly property int numberRowPercent: {
         var p = parseInt(numberRowHeightConfig.value)
         return p >= 40 && p <= 100 ? p : 75
@@ -584,6 +585,12 @@ KeyboardLayout {
     ConfigurationValue {
         id: numberRowConfig
         key: "/apps/parrotfish-keyboard/number-row"   // true, false
+        defaultValue: true
+    }
+
+    ConfigurationValue {
+        id: numberRowLandscapeConfig
+        key: "/apps/parrotfish-keyboard/number-row-landscape"   // true, false
         defaultValue: true
     }
 
