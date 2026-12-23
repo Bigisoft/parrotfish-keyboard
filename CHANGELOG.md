@@ -5,6 +5,20 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.1.1 (2026-12-23)
+
+A test build of a fork, not a Parrotfish release: 1.6.1 with four
+changes proposed upstream.
+
+- *Number row in landscape* (*Layout*): off, the number row shows in
+  portrait only.
+- Key heights up to 130%; in landscape the keyboard stays within three
+  quarters of the screen.
+- *Clipboard history* (*Layout*, off by default): the last 10 texts
+  copied on the phone, for an hour, only in memory, behind a button in
+  the bar.
+- *Restart keyboard* and *Back to Jolla's keyboards* in the settings.
+
 ## 1.6.1 (2026-12-22)
 
 ### New
