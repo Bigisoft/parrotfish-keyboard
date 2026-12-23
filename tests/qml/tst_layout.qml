@@ -871,6 +871,174 @@ TestCase {
         rolloverGuard.active = true
     }
 
+    QtObject {
+        id: gateArea
+        signal pressed(var touchPoints)
+        signal updated(var touchPoints)
+        signal released(var touchPoints)
+        signal canceled(var touchPoints)
+    }
+    QtObject {
+        id: gatePager
+        property bool moving: false
+        property bool dragging: false
+        property bool interactive: true
+    }
+    SwipeGate {
+        id: swipeGate
+        area: gateArea
+        pager: gatePager
+        distance: 100
+        quietTime: 30000   // never on its own: quiet comes from _tick() below
+    }
+
+    function pt(id, x, y) {
+        return [{ "pointId": id, "x": x, "y": y }]
+    }
+    function quiet() {
+        swipeGate._tick()
+        swipeGate._tick()
+        swipeGate._tick()
+    }
+    // Finger `id` from (x0, y) to (x1, y) in steps of `step`.
+    function glide(id, x0, x1, y, step) {
+        for (var x = x0 + step; step > 0 ? x <= x1 : x >= x1; x += step)
+            gateArea.updated(pt(id, x, y))
+    }
+
+    // The layouts follow a finger only after it has earned the swipe: alone,
+    // after a pause, about a key sideways, no jump. Jolla's keyboard reads its
+    // drag threshold on every move, so the gate opening hands it the touch.
+    function test_swipeGate() {
+        verify(!swipeGate.open, "closed at rest")
+
+        // a deliberate swipe
+        gateArea.pressed(pt(0, 200, 50))
+        gateArea.updated(pt(0, 240, 50))
+        gateArea.updated(pt(0, 280, 50))
+        verify(!swipeGate.open, "not far enough")
+        gateArea.updated(pt(0, 305, 50))
+        verify(swipeGate.open, "a key sideways: open")
+        gatePager.dragging = true
+        gatePager.moving = true
+        gatePager.dragging = false
+        verify(!swipeGate.open, "closed when the swipe's finger lifts")
+        gatePager.moving = false
+
+        // a second swipe at once
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open, "a swipe is not typing")
+        gateArea.released(pt(0, 320, 50))
+        verify(!swipeGate.open, "closed at release")
+
+        // a tap that skids
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.updated(pt(0, 130, 50))
+        gateArea.updated(pt(0, 160, 50))
+        verify(!swipeGate.open, "a skid is no swipe")
+        gateArea.released(pt(0, 160, 50))
+        verify(!swipeGate.open)
+
+        // a burst of keys
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.released(pt(0, 100, 50))
+        gateArea.pressed(pt(1, 300, 50))
+        glide(1, 300, 460, 50, 40)
+        verify(!swipeGate.open, "typing: not quiet")
+        gateArea.released(pt(1, 460, 50))
+
+        // one late tick is not a pause
+        swipeGate._tick()
+        gateArea.pressed(pt(0, 100, 50))
+        glide(0, 100, 260, 50, 40)
+        verify(!swipeGate.open, "a stall's single tick is not a pause")
+        gateArea.released(pt(0, 260, 50))
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        glide(0, 100, 260, 50, 40)
+        verify(swipeGate.open, "after a pause the same touch swipes")
+        gateArea.released(pt(0, 260, 50))
+
+        // rollover: two fingers down
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.pressed(pt(1, 300, 50))
+        glide(0, 100, 260, 50, 40)
+        verify(!swipeGate.open, "two fingers: no swipe")
+        gateArea.released(pt(1, 300, 50))
+        glide(0, 260, 420, 50, 40)
+        verify(!swipeGate.open, "never alone")
+        gateArea.released(pt(0, 420, 50))
+
+        // a second finger later
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.updated(pt(0, 150, 50))
+        gateArea.pressed(pt(1, 300, 50))
+        gateArea.released(pt(1, 300, 50))
+        glide(0, 150, 300, 50, 50)
+        verify(!swipeGate.open, "a second finger landed")
+        gateArea.released(pt(0, 300, 50))
+
+        // a jump: two taps read as one touch
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.updated(pt(0, 250, 50))
+        gateArea.updated(pt(0, 255, 50))
+        gateArea.updated(pt(0, 262, 50))
+        verify(!swipeGate.open, "two taps read as one touch")
+        gateArea.released(pt(0, 262, 50))
+
+        // not sideways enough
+        quiet()
+        gateArea.pressed(pt(0, 100, 10))
+        gateArea.updated(pt(0, 130, 30))
+        gateArea.updated(pt(0, 160, 50))
+        gateArea.updated(pt(0, 190, 70))
+        gateArea.updated(pt(0, 210, 90))
+        verify(!swipeGate.open, "as much down as sideways")
+        gateArea.updated(pt(0, 240, 90))
+        gateArea.updated(pt(0, 270, 90))
+        gateArea.updated(pt(0, 300, 90))
+        verify(swipeGate.open, "twice as far sideways")
+        gateArea.released(pt(0, 300, 90))
+
+        // another layout is shown
+        swipeGate.active = false
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        glide(0, 100, 300, 50, 40)
+        verify(!swipeGate.open, "not this layout's touches")
+        gateArea.released(pt(0, 300, 50))
+        swipeGate.active = true
+
+        // reset
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        swipeGate.reset()
+        verify(!swipeGate.open, "reset closes it")
+
+        // the next touch of a finger a swipe took: KeyTouches makes up its press
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        gatePager.dragging = true
+        gatePager.moving = true
+        gatePager.dragging = false
+        gatePager.moving = false
+        verify(!swipeGate.open)
+        gateArea.updated(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open, "the taken finger's next touch may swipe")
+        gateArea.released(pt(0, 320, 50))
+        verify(!swipeGate.open)
+    }
+
     // After a layout swipe Jolla's area reports no press for the finger's
     // next touch.
     function test_keyTouches() {
