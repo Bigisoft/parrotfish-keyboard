@@ -1209,6 +1209,7 @@ Item {
             verify(threshold > 0, "the drag threshold")
             var block = text.slice(threshold, text.indexOf("\n    }\n", threshold))
             verify(block.indexOf("keyboard.layout.editView === true") > 0, "no layout swipe on the edit panel: " + block)
+            verify(block.indexOf("keyboard.layout.swipeOpen !== true") > 0, "no layout swipe before the gate opens")
         }
 
         function test_editPaste() {
