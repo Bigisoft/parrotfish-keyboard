@@ -5,6 +5,20 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.1.4 (2026-12-23)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.3 with one more
+change.
+
+- *Text editing keys* (*Layout*, on by default): a new button in the bar,
+  next to the clipboard button, opens a panel to move the cursor and edit
+  text: arrows, start and end of the line and of the text, Select (the
+  arrows then select), Select all, Copy, Cut, Paste, Delete, Backspace,
+  Enter and space. The button is hidden while voice typing runs and while
+  Chinese letters are being turned into characters. In Android apps only
+  Delete, Paste, Backspace, Enter and space work, as those apps take no
+  cursor keys: the other keys are dimmed and a line says so.
+
 ## 1.6.1.3 (2026-12-23)
 
 A test build of a fork, not a Parrotfish release: 1.6.1.2 with one more
