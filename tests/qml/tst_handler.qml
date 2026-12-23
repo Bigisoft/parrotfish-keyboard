@@ -2392,6 +2392,64 @@ Item {
             handler.reset()
         }
 
+        // Opening the edit panel (the layout's EditSession calls
+        // cursorSlideBegin): the word being typed goes in as typed.
+        function test_editPanelOpenCommitsWord() {
+            context("I think ")
+            type("teh")
+            compare(handler.engine.autocorrection, "the", "Space would correct it")
+            MInputMethodQuick.committedText = ""
+            withNumbers.editView = true
+            verify(handler.canSlideCursor(), "the panel may open")
+            handler.cursorSlideBegin()
+            compare(MInputMethodQuick.committedText, "teh", "committed as typed")
+            compare(handler.preedit, "")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            handler.reset()
+        }
+
+        // The edit panel's Backspace is Jolla's: it goes through the handler
+        // as on the letters, but deletes only. A word reopened as preedit
+        // would sit under the panel's next arrow, which a TextEdit doesn't
+        // commit (the text jumps).
+        function test_editPanelBackspaceReopensNothing() {
+            context("I said that")
+            withNumbers.editView = true
+            handler.cursorSlideBegin()
+            var preedits = MInputMethodQuick.preedits.length
+            compare(backspace(), false, "left to the keyboard's own Backspace")
+            compare(handler.preedit, "", "no word reopened")
+            compare(MInputMethodQuick.preedits.length, preedits, "no preedit sent")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            handler.reset()
+            // The letters' Backspace still goes back into the word.
+            context("I said that")
+            backspace()
+            compare(handler.preedit, "tha")
+            handler.reset()
+        }
+
+        // The edit panel's Enter is Jolla's: the handler lets Jolla's keyboard
+        // send the Return key, as on the letters.
+        function test_editPanelEnter() {
+            context("I said that ")
+            withNumbers.editView = true
+            handler.cursorSlideBegin()
+            var enter = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
+                + ' property int keyType: KeyType.FunctionKey; property string caption: ""; property string text: "";'
+                + ' property int key: Qt.Key_Return }', root)
+            MInputMethodQuick.committedText = ""
+            compare(tap(enter), false, "Jolla's keyboard sends the Return key")
+            compare(MInputMethodQuick.committedText, "", "nothing typed by the handler")
+            compare(handler.preedit, "")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            handler.reset()
+            enter.destroy()
+        }
+
         // A tool row key (toolKey) as Jolla's touch area clicks it.
         function toolKeyStub() {
             return Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'

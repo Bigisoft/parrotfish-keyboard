@@ -1180,6 +1180,68 @@ Item {
             verify(!panel.selecting, "another field ends it")
         }
 
+        // A handler as the edit session sees it: begun and ended count its
+        // cursorSlideBegin and cursorSlideEnd calls.
+        function editHandler() {
+            return createTemporaryQmlObject('import QtQuick 2.15; QtObject {'
+                + ' property bool allows: true; property string preedit: ""; property int begun: 0;'
+                + ' property int ended: 0; function canSlideCursor() { return allows }'
+                + ' function cursorSlideBegin() { begun++; preedit = "" }'
+                + ' function cursorSlideEnd() { ended++ } }', root)
+        }
+
+        // The panel's session with the handler (EditSession): told as the
+        // panel opens and closes, refused by it, and a word in preedit sent
+        // in before the panel's keys.
+        function test_editSession() {
+            var session = makeEdit("EditSession.qml")
+            var h = editHandler()
+            verify(session.begin(h), "opens")
+            compare(h.begun, 1, "the handler told")
+            session.beforeKeys()
+            compare(h.begun, 1, "nothing in preedit: nothing to do")
+            h.preedit = "tha"
+            session.beforeKeys()
+            compare(h.begun, 2, "a word in preedit goes in before the keys")
+            compare(h.preedit, "")
+            session.end()
+            compare(h.ended, 1, "told as it closes")
+            session.end()
+            compare(h.ended, 1, "only once")
+            h.preedit = "tha"
+            session.beforeKeys()
+            compare(h.begun, 2, "closed: not its business")
+            h.allows = false
+            verify(!session.begin(h), "the handler refuses (a Chinese composition)")
+            compare(h.begun, 2, "refused: not told")
+            session.end()
+            compare(h.ended, 1, "nor told of the close")
+            verify(session.begin(null), "no handler: opens")
+            session.end()
+            var plain = createTemporaryQmlObject('import QtQuick 2.15; QtObject { property string preedit: "x" }', root)
+            verify(session.begin(plain), "a handler without the calls (the plain one): opens")
+            session.beforeKeys()
+            session.end()
+        }
+
+        // The panel asks for the preedit to go in before every key it sends.
+        function test_editKeysAboutToSend() {
+            var panel = editPanel()
+            var seen = []
+            panel.keysAboutToSend.connect(function() { seen.push(editField.keys.length + editField.commits.length) })
+            tap(editKey(panel, "left"))
+            compare(seen, [0], "before the arrow's key")
+            tap(editKey(panel, "select"))
+            compare(seen, [0], "Select sends nothing")
+            tap(editKey(panel, "paste"))
+            compare(seen, [0], "Paste is the handler's")
+            tap(editKey(panel, "delete"))
+            compare(seen, [0, 1], "before Delete's key")
+            panel.android = true
+            tap(editKey(panel, "delete"))
+            compare(seen, [0, 1, 2], "before the deleting commit")
+        }
+
         // The text editing panel's glue in ParrotfishKeyboard.qml, checked
         // by its text: in place of the rows, closed with the others, the
         // handler told as it opens and closes.
@@ -1197,8 +1259,18 @@ Item {
             verify(text.indexOf("_rowsShown: !emojiView && !voiceView && !clipboardView && !editView") >= 0,
                    "the rows hide")
             verify(/if \(closed\.indexOf\("edit"\) >= 0\)\s*editView = false/.test(text), "closed by the others")
-            verify(/handler\.cursorSlideBegin\(\)/.test(text) && /handler\.cursorSlideEnd\(\)/.test(text),
-                   "the handler told")
+            verify(/property QtObject editSession: EditSession \{\s*\}/.test(text), "the session")
+            var changed = text.indexOf("onEditViewChanged: {")
+            var begin = text.indexOf("if (editSession.begin(_handlerInUse))", changed)
+            var close = text.indexOf("_closePanelsFor(\"edit\")", changed)
+            var refused = text.indexOf("editView = false", changed)
+            var end = text.indexOf("editSession.end()", changed)
+            verify(changed > 0 && begin > changed, "opening asks the handler")
+            verify(close > begin && refused > close && end > refused,
+                   "only once it agrees are the other panels closed; refused, the panel stays shut")
+            verify(text.indexOf("cursorSlideBegin") < 0, "the handler told through the session only")
+            verify(/onKeysAboutToSend: parrotfishLayout\.editSession\.beforeKeys\(\)/.test(text),
+                   "a word in preedit goes in before the panel's keys")
             verify(/onInputHandlerChanged: \{[^}]*editView = false/.test(text), "closed with another handler")
             verify(text.indexOf("\"edit\": editPanelOn") >= 0, "the tool row's edit key with the switch")
             verify(text.indexOf("key: \"/apps/parrotfish-keyboard/edit-panel\"") >= 0, "the switch")
