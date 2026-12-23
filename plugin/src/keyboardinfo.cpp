@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QtDebug>
 
@@ -136,6 +137,14 @@ QString KeyboardInfo::diagnostics() const
     lines << QString();
     lines << LearningStore(LearningStore::defaultPath(), LearningStore::ReadOnly).summary();
     return lines.join(QLatin1Char('\n'));
+}
+
+void KeyboardInfo::restartKeyboard() const
+{
+    if (!QProcess::startDetached(QStringLiteral("systemctl"),
+                                 {QStringLiteral("--user"), QStringLiteral("restart"),
+                                  QStringLiteral("maliit-server.service")}))
+        qWarning("parrotfish: the keyboard was not restarted");
 }
 
 void KeyboardInfo::resetSettings() const

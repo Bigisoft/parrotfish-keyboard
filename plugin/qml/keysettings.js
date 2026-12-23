@@ -19,6 +19,18 @@ function languageKeys(value, sticky) {
     return v === "true" ? "full" : v === "single" ? "single" : ""
 }
 
+// Jolla's own layouts among the enabled ones (enabled_layouts), for going
+// back to them: English when none is left.
+function stockLayouts(enabled) {
+    var out = []
+    for (var i = 0; enabled && i < enabled.length; ++i) {
+        var name = String(enabled[i])
+        if (name.indexOf("parrotfish") !== 0)
+            out.push(name)
+    }
+    return out.length > 0 ? out : ["en.qml"]
+}
+
 // The sticky key and the language keys on the left (added-keys-side); until
 // it is chosen, where 1.6.0 had a key that was on (sticky-side, language-keys-side).
 function keysLeft(side, sticky, languageKeysValue, oldStickySide, oldLanguageSide) {

@@ -23,6 +23,8 @@ public:
     Q_INVOKABLE QString diagnostics() const;
     // Unsets every key under /apps/parrotfish-keyboard/; nothing learned is touched.
     Q_INVOKABLE void resetSettings() const;
+    // Starts Jolla's keyboard (maliit-server, a user service) again.
+    Q_INVOKABLE void restartKeyboard() const;
 
     // The settings' dconf keys, without the path.
     static QStringList settingKeys();
