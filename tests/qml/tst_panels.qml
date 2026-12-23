@@ -1140,6 +1140,36 @@ Item {
             verify(!note.visible)
         }
 
+        // The Android guess (FieldText.android) may flip while the panel
+        // is in use, which would move keys under the finger: the panel reads
+        // it as it opens and, for androidSettle ms, after another field takes
+        // the focus (its first reports), and holds it otherwise.
+        function test_editAndroidLatched() {
+            var panel = editPanel({"visible": false, "androidSettle": 100})
+            panel.androidField = true
+            verify(panel.android, "closed: follows the field")
+            panel.androidField = false
+            verify(!panel.android)
+            panel.androidField = true
+            panel.visible = true
+            verify(panel.android, "read as it opens")
+            panel.androidField = false
+            verify(panel.android, "held while open")
+            verify(!editKey(panel, "left").enabled, "the keys don't move under the finger")
+            editField.focusTargetChanged(true)
+            verify(!panel.android, "read again for another field")
+            panel.androidField = true
+            verify(panel.android, "followed while the new field reports")
+            wait(250)
+            panel.androidField = false
+            verify(panel.android, "held again once it settled")
+            panel.visible = false
+            verify(!panel.android, "closed: follows the field again")
+            panel.androidField = true
+            panel.visible = true
+            verify(panel.android, "read on the next open")
+        }
+
         function test_editPaste() {
             var panel = editPanel()
             var pasted = spy(panel, "pasteRequested")
@@ -1277,6 +1307,12 @@ Item {
             verify(/onKeysAboutToSend: parrotfishLayout\.editSession\.beforeKeys\(\)/.test(text),
                    "a word in preedit goes in before the panel's keys")
             verify(/onInputHandlerChanged: \{[^}]*editView = false/.test(text), "closed with another handler")
+            var block = text.slice(panel, text.indexOf("\n    }\n", panel))
+            verify(/\n        androidField: FieldText\.android\(MInputMethodQuick\)\n/.test(block),
+                   "the Android guess, latched by the panel")
+            verify(!/\n        android:/.test(block), "not bound live")
+            verify(/\n        hidden: MInputMethodQuick\.hiddenText \|\| parrotfishLayout\.passwordField\n/.test(block),
+                   "no Copy or Cut in a password field, also once shown")
             verify(text.indexOf("\"edit\": editPanelOn") >= 0, "the tool row's edit key with the switch")
             verify(text.indexOf("key: \"/apps/parrotfish-keyboard/edit-panel\"") >= 0, "the switch")
         }
