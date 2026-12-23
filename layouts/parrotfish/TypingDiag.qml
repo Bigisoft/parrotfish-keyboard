@@ -22,7 +22,7 @@ Item {
     property QtObject owner: null     // SwipeGate: distance, open, _quiet, _id
     property real themeDragDistance: 0
     property int size: 40             // events kept
-    property bool toConsole: true     // tests listen to `logged` only
+    property bool toConsole: true     // tests listen to logged() only
     readonly property bool recording: debug && active
 
     signal logged(string text)
@@ -37,6 +37,8 @@ Item {
     property real _jumpAt: 0
     property real _tickAt: 0
     property string _dragSnap: ""
+    property string _way: ""
+    property real _wayAt: 0
 
     // The event loop's pulse: a tick late by more than 120 ms is a stall.
     readonly property Timer _lag: Timer {
@@ -208,7 +210,7 @@ Item {
         if (!recording)
             return
         if (kind === "layout-menu")
-            _menuAt = Date.now()
+            _menuAt = _sawWay("layout-menu")
         log(kind + (detail ? " " + detail : ""))
     }
 
@@ -223,19 +225,19 @@ Item {
         _tickAt = now
     }
 
+    // The way the layout last changed hands: the latest of a swipe, the
+    // layout menu and Jolla's popup within 3 s, else "other".
     function _path(now) {
         if (pager && pager.dragging)
             return "swipe"
-        var popup = pager && pager.languageSelectionPopupVisible === true ? now : _popupAt
-        var ways = [["swipe", _dragAt], ["layout-menu", _menuAt], ["jolla-popup", popup]]
-        var best = "other", at = now - 3000
-        for (var i = 0; i < ways.length; ++i) {
-            if (ways[i][1] > at) {
-                best = ways[i][0]
-                at = ways[i][1]
-            }
-        }
-        return best
+        if (pager && pager.languageSelectionPopupVisible === true)
+            return "jolla-popup"
+        return _wayAt > 0 && now - _wayAt <= 3000 ? _way : "other"
+    }
+    function _sawWay(way) {
+        _way = way
+        _wayAt = Date.now()
+        return _wayAt
     }
 
     function _state() {
@@ -267,7 +269,7 @@ Item {
         ignoreUnknownSignals: true
         onDraggingChanged: {
             if (diag.pager.dragging) {
-                diag._dragAt = Date.now()
+                diag._dragAt = diag._sawWay("swipe")
                 diag._dragSnap = diag._state()
                 diag.dump("drag start")
             } else {
@@ -285,7 +287,7 @@ Item {
         onWidthChanged: diag.env("size")
         onHeightChanged: diag.env("size")
         onLanguageSelectionPopupVisibleChanged: {
-            diag._popupAt = Date.now()
+            diag._popupAt = diag._sawWay("jolla-popup")
             diag.log("jolla popup " + (diag.pager.languageSelectionPopupVisible ? "shown" : "hidden"))
         }
         onLastPressedKeyChanged: diag.keyPressed(diag.pager.lastPressedKey)
