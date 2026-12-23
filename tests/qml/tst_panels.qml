@@ -77,6 +77,11 @@ Item {
         })
     }
 
+    // The shown key with this objectName.
+    function control(panel, name) {
+        return find(panel, function(c) { return c.visible && c.objectName === name })
+    }
+
     // The clipboard panel's shown text keys in the order of the list.
     function textKeys(panel) {
         var keys = findAll(panel, function(c) { return c.visible && c.value !== undefined && c.item !== undefined })
@@ -191,6 +196,133 @@ Item {
             clipboard.visible = false
             compare(clipboard.texts, [], "nothing kept in the panel once hidden")
             compare(ClipboardHistory.texts(Clock.now()), ["one"])
+        }
+
+        // Select mode: a long press on a text, or the Select key, starts it;
+        // then taps tick texts and Delete removes the ticked ones.
+        function selectClipboard(texts) {
+            clipboard.longPressDelay = 100
+            showClipboard(texts)
+        }
+
+        function test_clipboardHoldSelects() {
+            selectClipboard(["one", "two", "three"])
+            var played = buttonPressEffect.played
+            hold(textKeys(clipboard)[1], 300)
+            verify(clipboard.selecting, "a long press starts selecting")
+            compare(clipboard.ticks, ["two"], "with the text held ticked")
+            verify(textKeys(clipboard)[1].ticked)
+            verify(!textKeys(clipboard)[0].ticked)
+            compare(picked.count, 0, "and types nothing")
+            compare(buttonPressEffect.played, played + 1, "felt as the long press")
+        }
+
+        function test_clipboardShortPressPicks() {
+            selectClipboard(["one", "two"])
+            hold(textKeys(clipboard)[0], 10)
+            compare(picked.count, 1, "lifted before the delay: a tap")
+            compare(picked.signalArguments[0][0], "two")
+            verify(!clipboard.selecting)
+        }
+
+        function test_clipboardSelectKey() {
+            selectClipboard(["one", "two"])
+            verify(keyWithCaption(clipboard, "Clear") !== null)
+            tap(control(clipboard, "select"))
+            verify(clipboard.selecting)
+            compare(clipboard.ticks, [], "nothing ticked")
+            verify(!control(clipboard, "delete").enabled, "nothing to delete")
+            compare(keyWithCaption(clipboard, "Clear"), null, "no Clear while selecting")
+            compare(control(clipboard, "select"), null)
+            verify(control(clipboard, "cancel") !== null && control(clipboard, "all") !== null)
+        }
+
+        function test_clipboardTapTicks() {
+            selectClipboard(["one", "two"])
+            tap(control(clipboard, "select"))
+            tap(textKeys(clipboard)[0])
+            compare(clipboard.ticks, ["two"])
+            verify(control(clipboard, "delete").enabled)
+            tap(textKeys(clipboard)[1])
+            compare(clipboard.ticks, ["two", "one"])
+            tap(textKeys(clipboard)[0])
+            compare(clipboard.ticks, ["one"], "a second tap unticks")
+            hold(textKeys(clipboard)[0], 300)
+            compare(clipboard.ticks, ["one", "two"], "a long press ticks too")
+            compare(picked.count, 0, "nothing typed while selecting")
+        }
+
+        function test_clipboardAll() {
+            selectClipboard(["1", "2", "3", "4", "5", "6"])
+            tap(control(clipboard, "select"))
+            tap(control(clipboard, "all"))
+            compare(clipboard.ticks.slice().sort(), ["1", "2", "3", "4", "5", "6"], "on every page")
+            tap(control(clipboard, "all"))
+            compare(clipboard.ticks, [], "again: none")
+        }
+
+        function test_clipboardDelete() {
+            selectClipboard(["1", "2", "3", "4", "5", "6"])
+            hold(textKeys(clipboard)[1], 300)   // "5"
+            tap(keyWithCaption(clipboard, "›"))
+            compare(shown(clipboard), ["2", "1"])
+            tap(textKeys(clipboard)[1])   // "1"
+            tap(keyWithCaption(clipboard, "‹"))
+            compare(clipboard.ticks, ["5", "1"], "ticks stay across pages")
+            tap(keyWithCaption(clipboard, "›"))
+            tap(control(clipboard, "delete"))
+            compare(ClipboardHistory.texts(Clock.now()), ["6", "4", "3", "2"], "only the ticked ones go")
+            verify(!clipboard.selecting, "back to picking")
+            compare(clipboard.ticks, [])
+            compare(clipboard.page, 0, "one page left")
+            compare(shown(clipboard), ["6", "4", "3", "2"])
+            compare(picked.count, 0)
+        }
+
+        function test_clipboardCancel() {
+            selectClipboard(["one", "two", "three"])
+            hold(textKeys(clipboard)[0], 300)
+            tap(control(clipboard, "cancel"))
+            verify(!clipboard.selecting)
+            compare(clipboard.ticks, [])
+            compare(ClipboardHistory.texts(Clock.now()), ["three", "two", "one"], "nothing deleted")
+            tap(textKeys(clipboard)[2])
+            compare(picked.count, 1, "picking again")
+            compare(picked.signalArguments[0][0], "one")
+        }
+
+        function test_clipboardHideEndsSelecting() {
+            selectClipboard(["one", "two"])
+            hold(textKeys(clipboard)[0], 300)
+            clipboard.visible = false
+            clipboard.visible = true
+            verify(!clipboard.selecting)
+            compare(clipboard.ticks, [])
+            compare(ClipboardHistory.texts(Clock.now()), ["two", "one"])
+        }
+
+        function test_clipboardTickExpires() {
+            selectClipboard(["old"])
+            Clock.advance(30 * 60000)
+            ClipboardHistory.add("new", Clock.now())
+            clipboard.refresh()
+            tap(control(clipboard, "select"))
+            tap(control(clipboard, "all"))
+            compare(clipboard.ticks.length, 2)
+            Clock.advance(31 * 60000)
+            clipboard.refresh()
+            compare(clipboard.ticks, ["new"], "an expired text's tick goes with it")
+            compare(shown(clipboard), ["new"])
+            tap(control(clipboard, "delete"))
+            compare(ClipboardHistory.texts(Clock.now()), [])
+            compare(shown(clipboard), [])
+        }
+
+        function test_clipboardAges() {
+            ClipboardHistory.add("old", Clock.now() - 12 * 60000)
+            showClipboard(["new"])
+            compare(textKeys(clipboard)[0].age, "0 min")
+            compare(textKeys(clipboard)[1].age, "12 min")
         }
     }
 }

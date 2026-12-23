@@ -349,6 +349,52 @@ Item {
             compare(ClipboardHistory.clampPage(1, 0, 4), 0)
         }
 
+        // The panel's list: each text with its age in whole minutes.
+        function test_clipboardEntries() {
+            ClipboardHistory.clear()
+            ClipboardHistory.add("one", 0)
+            ClipboardHistory.add("two", 150000)
+            compare(ClipboardHistory.entries(300000), [{ "text": "two", "minutes": 2 }, { "text": "one", "minutes": 5 }])
+            compare(ClipboardHistory.entries(3600001), [{ "text": "two", "minutes": 57 }], "after an hour: gone")
+            ClipboardHistory.clear()
+        }
+
+        // Deleting the texts ticked in the panel; the others keep their order.
+        function test_clipboardRemoveAll() {
+            ClipboardHistory.clear()
+            ClipboardHistory.add("a", 1)
+            ClipboardHistory.add("b", 2)
+            ClipboardHistory.add("c", 3)
+            ClipboardHistory.add("d", 4)
+            ClipboardHistory.removeAll(["b", "d", "not kept"])
+            compare(ClipboardHistory.texts(5), ["c", "a"])
+            ClipboardHistory.removeAll([])
+            compare(ClipboardHistory.texts(5), ["c", "a"])
+            ClipboardHistory.clear()
+        }
+
+        // The panel's ticks: a new list each time, so bindings see the change.
+        function test_clipboardTicks() {
+            var ticks = ClipboardHistory.toggle([], "a")
+            compare(ticks, ["a"])
+            verify(ClipboardHistory.ticked(ticks, "a"))
+            verify(!ClipboardHistory.ticked(ticks, "b"))
+            var more = ClipboardHistory.toggle(ticks, "b")
+            compare(more, ["a", "b"])
+            compare(ticks, ["a"], "the old list unchanged")
+            compare(ClipboardHistory.toggle(more, "a"), ["b"])
+            compare(ClipboardHistory.keep(["a", "b", "c"], ["c", "a"]), ["a", "c"], "ticks of expired texts dropped")
+            compare(ClipboardHistory.keep([], ["a"]), [])
+        }
+
+        function test_clipboardSelectText() {
+            var p = load("ParrotfishLayout.qml")
+            var clipboard = byLabel(p, "Clipboard history")
+            verify(clipboard.description.indexOf("Long-press a text") >= 0,
+                   "says how to delete some texts: " + clipboard.description)
+            p.destroy()
+        }
+
         function test_layout() {
             var p = load("ParrotfishLayout.qml")
             var digits = byLabel(p, "Digits")
