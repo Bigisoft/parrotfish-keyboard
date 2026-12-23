@@ -6,6 +6,7 @@ import QtTest 1.2
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
 import com.jolla.keyboard 1.0
+import com.meego.maliitquick 1.0
 import "com/jolla"
 import "com/jolla/layouts/parrotfish/clipboard"
 
@@ -88,6 +89,25 @@ Item {
     Component { id: barA; Item { objectName: "barA"; height: 140; property var seen: keyboardLayout } }
     Component { id: barB; Item { objectName: "barB"; height: 140 } }
     Component { id: spyComponent; SignalSpy {} }
+
+    // The field the text editing panel sends to: its key events
+    // ([key, modifiers, type]) and commits ([text, start, length]).
+    QtObject {
+        id: editField
+        property var keys: []
+        property var commits: []
+        signal focusTargetChanged(bool activeEditor)
+        function sendKey(key, modifiers, text, type) {
+            keys = keys.concat([[key, modifiers, type]])
+        }
+        function sendCommit(text, start, length) {
+            commits = commits.concat([[text, start, length]])
+        }
+        function clear() {
+            keys = []
+            commits = []
+        }
+    }
 
     // Every item under `item` that `match` accepts, depth first.
     function findAll(item, match) {
@@ -929,6 +949,235 @@ Item {
             }
             verify(/function _closePanelsFor\(opened\)[^}]*Tools\.panelsClosedBy\(opened\)/.test(text),
                    "the rule is Tools.panelsClosedBy")
+        }
+
+        // The text editing panel (layouts/parrotfish/edit/), made per test.
+        function makeEdit(file, props) {
+            var c = Qt.createComponent("com/jolla/layouts/parrotfish/edit/" + file)
+            verify(c.status === Component.Ready, file + ": " + c.errorString())
+            var o = createTemporaryObject(c, root, props || {})
+            verify(o !== null, file)
+            return o
+        }
+
+        function editPanel(props) {
+            editField.clear()
+            var p = props || {}
+            p.width = 1000
+            p.height = 400
+            p.keyHeight = 100
+            p.field = editField
+            if (p.pasteEnabled === undefined)
+                p.pasteEnabled = true
+            return makeEdit("EditPanel.qml", p)
+        }
+
+        function editKey(panel, action) {
+            return find(panel, function(c) { return c.objectName === "edit-" + action })
+        }
+
+        function keyOf(panel, code) {
+            return find(panel, function(c) { return c.key === code && c.keyType !== undefined })
+        }
+
+        function test_editSender() {
+            editField.clear()
+            var sender = makeEdit("EditSender.qml", {"field": editField})
+            verify(sender.send("textEnd", true))
+            compare(editField.keys, [[Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick]])
+            verify(sender.send("copy", true))
+            compare(editField.keys[1], [Qt.Key_C, Qt.ControlModifier, Maliit.KeyClick], "no Shift on Copy")
+            verify(!sender.send("select", false), "Select sends nothing")
+            compare(editField.keys.length, 2)
+            compare(editField.commits, [])
+            editField.clear()
+            sender.android = true
+            verify(!sender.send("left", false), "no cursor keys in an Android app")
+            verify(sender.send("delete", false))
+            compare(editField.keys, [], "no key events there")
+            compare(editField.commits, [["", 0, 1]], "Delete: a deleting commit")
+            sender.field = null
+            verify(!sender.send("delete", false), "no field")
+        }
+
+        // Every key is a Jolla key, inside the panel, found by Jolla's lookup.
+        function test_editPanelKeys() {
+            var panel = editPanel()
+            var actions = ["textStart", "up", "textEnd", "selectAll", "left", "select", "right", "copy", "cut",
+                           "lineStart", "down", "lineEnd", "paste", "delete", "keyboard"]
+            panel.hasSelection = true
+            for (var i = 0; i < actions.length; ++i) {
+                var k = editKey(panel, actions[i])
+                verify(k !== null, actions[i])
+                compare(k.keyType, KeyType.FunctionKey, actions[i])
+                compare(k.toolKey, true, actions[i] + ": the handlers leave it alone")
+                verify(k.width > 0 && k.height > 0, actions[i])
+                var at = k.mapToItem(panel, k.width / 2, k.height / 2)
+                verify(at.x > 0 && at.x < panel.width && at.y > 0 && at.y < panel.height, actions[i] + " inside")
+                compare(keyAt(panel, at.x, at.y), k, actions[i] + ": keyAt finds it")
+            }
+            var jolla = [Qt.Key_Backspace, Qt.Key_Return, Qt.Key_Space]
+            for (i = 0; i < jolla.length; ++i) {
+                var j = keyOf(panel, jolla[i])
+                verify(j !== null, "Jolla's key " + jolla[i])
+                verify(j.toolKey !== true, "typed through the handler")
+                var p = j.mapToItem(panel, j.width / 2, j.height / 2)
+                compare(keyAt(panel, p.x, p.y), j)
+            }
+            compare(find(panel, function(c) { return c.objectName === "edit-undo" }), null, "no undo for now")
+            verify(!find(panel, function(c) { return c.objectName === "note" }).visible, "no note in native apps")
+        }
+
+        function test_editArrowTap() {
+            var panel = editPanel()
+            tap(editKey(panel, "left"))
+            compare(editField.keys, [[Qt.Key_Left, 0, Maliit.KeyClick]], "once")
+            tap(editKey(panel, "lineEnd"))
+            compare(editField.keys[1], [Qt.Key_End, 0, Maliit.KeyClick])
+        }
+
+        // Held: once at the long press, then every repeatInterval until
+        // the lift, which adds nothing.
+        function test_editArrowHold() {
+            var panel = editPanel({"longPressDelay": 100, "repeatInterval": 30})
+            var key = editKey(panel, "right")
+            press(key)
+            wait(50)
+            compare(editField.keys.length, 0, "nothing before the long press")
+            wait(250)
+            verify(editField.keys.length >= 3, "repeating: " + editField.keys.length)
+            release(key)
+            var count = editField.keys.length
+            wait(150)
+            compare(editField.keys.length, count, "the release adds nothing, the repeat stops")
+            for (var i = 0; i < count; ++i)
+                compare(editField.keys[i], [Qt.Key_Right, 0, Maliit.KeyClick])
+        }
+
+        function test_editSelectSticky() {
+            var panel = editPanel()
+            var select = editKey(panel, "select")
+            verify(!select.lit)
+            tap(select)
+            verify(panel.selecting, "on")
+            verify(select.lit, "and lit")
+            compare(editField.keys, [], "Select sends nothing")
+            tap(editKey(panel, "right"))
+            tap(editKey(panel, "textEnd"))
+            compare(editField.keys, [[Qt.Key_Right, Qt.ShiftModifier, Maliit.KeyClick],
+                                     [Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick]])
+            verify(panel.selecting, "moving keeps it on")
+            tap(select)
+            verify(!panel.selecting && !select.lit, "off again")
+            tap(editKey(panel, "left"))
+            compare(editField.keys[2], [Qt.Key_Left, 0, Maliit.KeyClick])
+        }
+
+        function test_editCopyNeedsSelection() {
+            var panel = editPanel()
+            var copy = editKey(panel, "copy"), cut = editKey(panel, "cut")
+            verify(!copy.enabled && !cut.enabled, "nothing selected")
+            var at = copy.mapToItem(panel, copy.width / 2, copy.height / 2)
+            compare(keyAt(panel, at.x, at.y), null, "Jolla's lookup skips it")
+            panel.hasSelection = true
+            verify(copy.enabled && cut.enabled)
+            tap(editKey(panel, "select"))
+            tap(copy)
+            compare(editField.keys, [[Qt.Key_C, Qt.ControlModifier, Maliit.KeyClick]])
+            verify(!panel.selecting, "Copy ends selecting")
+            panel.hasSelection = false
+            tap(editKey(panel, "left"))
+            verify(!copy.enabled)
+            // Selected from the panel: Copy before the app reports it.
+            tap(editKey(panel, "select"))
+            tap(editKey(panel, "right"))
+            verify(copy.enabled, "a selection made here")
+            tap(cut)
+            compare(editField.keys[editField.keys.length - 1], [Qt.Key_X, Qt.ControlModifier, Maliit.KeyClick])
+            verify(!copy.enabled, "cut: nothing selected")
+            tap(editKey(panel, "selectAll"))
+            compare(editField.keys[editField.keys.length - 1], [Qt.Key_A, Qt.ControlModifier, Maliit.KeyClick])
+            verify(copy.enabled, "after Select all")
+        }
+
+        function test_editHidden() {
+            var panel = editPanel({"hidden": true, "hasSelection": true})
+            verify(!editKey(panel, "copy").enabled, "no copying from a password field")
+            verify(!editKey(panel, "cut").enabled)
+            verify(editKey(panel, "left").enabled, "moving is harmless")
+            verify(editKey(panel, "delete").enabled)
+        }
+
+        // Android apps take no cursor keys: those are dimmed, a note says why.
+        function test_editAndroid() {
+            var panel = editPanel({"android": true, "hasSelection": true})
+            var dead = ["textStart", "up", "textEnd", "selectAll", "left", "select", "right", "copy", "cut",
+                        "lineStart", "down", "lineEnd"]
+            for (var i = 0; i < dead.length; ++i) {
+                var k = editKey(panel, dead[i])
+                compare(k.enabled, false, dead[i])
+                var at = k.mapToItem(panel, k.width / 2, k.height / 2)
+                compare(keyAt(panel, at.x, at.y), null, dead[i] + ": not found")
+            }
+            var live = ["paste", "delete", "keyboard"]
+            for (i = 0; i < live.length; ++i)
+                verify(editKey(panel, live[i]).enabled, live[i])
+            var note = find(panel, function(c) { return c.objectName === "note" })
+            verify(note.visible && note.height > 0, "the note")
+            compare(note.text, "This app takes no cursor keys")
+            compare(note.textFormat, Text.PlainText)
+            verify(editKey(panel, "textStart").mapToItem(panel, 0, 0).y >= note.height, "the keys under it")
+            tap(editKey(panel, "delete"))
+            compare(editField.commits, [["", 0, 1]], "Delete deletes after the cursor")
+            compare(editField.keys, [])
+            panel.android = false
+            verify(editKey(panel, "left").enabled)
+            verify(!note.visible)
+        }
+
+        function test_editPaste() {
+            var panel = editPanel()
+            var pasted = spy(panel, "pasteRequested")
+            tap(editKey(panel, "select"))
+            tap(editKey(panel, "paste"))
+            compare(pasted.count, 1)
+            verify(!panel.selecting, "Paste ends selecting")
+            compare(editField.keys, [], "pasting is the handler's")
+            panel.pasteEnabled = false
+            verify(!editKey(panel, "paste").enabled, "an empty clipboard")
+        }
+
+        function test_editKeyboardKey() {
+            var panel = editPanel()
+            var closed = spy(panel, "closeRequested")
+            tap(editKey(panel, "keyboard"))
+            compare(closed.count, 1)
+            compare(editField.keys, [])
+        }
+
+        // Jolla's keys type through the handler; the panel only ends selecting.
+        function test_editJollaKeysEndSelecting() {
+            var panel = editPanel()
+            var codes = [Qt.Key_Space, Qt.Key_Backspace, Qt.Key_Return]
+            for (var i = 0; i < codes.length; ++i) {
+                tap(editKey(panel, "select"))
+                verify(panel.selecting)
+                tap(keyOf(panel, codes[i]))
+                verify(!panel.selecting, "key " + codes[i] + " ends selecting")
+            }
+            compare(editField.keys, [], "sent nothing itself")
+            compare(editField.commits, [])
+        }
+
+        function test_editCloseResets() {
+            var panel = editPanel()
+            tap(editKey(panel, "select"))
+            panel.visible = false
+            verify(!panel.selecting, "closing ends selecting")
+            panel.visible = true
+            tap(editKey(panel, "select"))
+            editField.focusTargetChanged(true)
+            verify(!panel.selecting, "another field ends it")
         }
 
         function test_clipboardAges() {
