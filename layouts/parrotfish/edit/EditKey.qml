@@ -26,7 +26,11 @@ HoldKey {
     objectName: "edit-" + action
     holdable: repeats
     onTapped: triggered()
+    // A long press felt after the panel hid or the key turned off (its
+    // timer was running): nothing.
     onHeld: {
+        if (!visible || !enabled)
+            return
         triggered()
         repeater.start()
     }

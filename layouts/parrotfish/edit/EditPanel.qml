@@ -80,7 +80,7 @@ Item {
 
     // A key of the panel: its action, then what selecting does next.
     function run(action) {
-        if (!usable(action))
+        if (!visible || !usable(action))
             return
         if (action === "paste")
             pasteRequested()
