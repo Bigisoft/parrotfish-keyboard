@@ -461,6 +461,11 @@ KeyboardLayout {
     readonly property Item plainHandler: ParrotfishPlainHandler {}
     // Not a child either.
     readonly property Item _fieldKind: FieldKind { field: MInputMethodQuick }
+    // Not a child either: no layout swipe while two fingers are down.
+    readonly property Item _rolloverGuard: RolloverGuard {
+        active: parrotfishLayout.layoutInUse
+        pager: typeof keyboard !== "undefined" ? keyboard : null
+    }
     // The layout's own handler, served or not (the plain one swipes with it).
     readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
     // Swipe typing in the plain handler's fields (handlerchoice.js).
@@ -765,6 +770,7 @@ KeyboardLayout {
         target: MInputMethodQuick
         onActiveChanged: {
             if (!MInputMethodQuick.active) {
+                parrotfishLayout._rolloverGuard.reset()
                 parrotfishLayout.emojiView = false
                 parrotfishLayout.clipboardView = false
                 parrotfishLayout.voiceView = false
