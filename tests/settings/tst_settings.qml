@@ -311,10 +311,6 @@ Item {
             verify(!KeySettings.keysLeft("", false, "", "left", "right"), "... unless it was off")
             verify(KeySettings.keysLeft("", false, true, "right", "left"), "1.6.0's language keys on the left")
             verify(!KeySettings.keysLeft("", true, "", "right", "left"), "... unless they were off")
-            compare(KeySettings.stockLayouts(["en.qml", "parrotfish.qml", "bg.qml", "parrotfish_jcuken.qml"]),
-                    ["en.qml", "bg.qml"])
-            compare(KeySettings.stockLayouts(["parrotfish.qml"]), ["en.qml"], "none left: English")
-            compare(KeySettings.stockLayouts(undefined), ["en.qml"])
         }
 
         function test_layout() {
@@ -614,6 +610,14 @@ Item {
         // Back to Jolla's keyboards asks first, then leaves only Jolla's
         // layouts enabled and one of them in use; Restart keyboard is there.
         function test_stockAndRestart() {
+            compare(KeySettings.stockLayouts(["en.qml", "parrotfish.qml", "bg.qml", "parrotfish_jcuken.qml"]),
+                    ["en.qml", "bg.qml"])
+            compare(KeySettings.stockLayouts(["parrotfish.qml"]), ["en.qml"], "none left: English")
+            compare(KeySettings.stockLayouts(undefined), ["en.qml"])
+            compare(KeySettings.stockLayouts(["emojis.qml", "parrotfish.qml"]), ["en.qml", "emojis.qml"],
+                    "only emoji left: English first, as Jolla's Keyboards page wants letters")
+            compare(KeySettings.stockActive(["en.qml", "bg.qml"], "bg.qml"), "bg.qml", "one of Jolla's in use: kept")
+            compare(KeySettings.stockActive(["emojis.qml", "bg.qml"], "parrotfish.qml"), "bg.qml", "else letters")
             Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "bg.qml"],
                             "/sailfish/text_input/active_layout": "parrotfish.qml"}
             var s = load("ParrotfishSettings.qml")
@@ -626,6 +630,11 @@ Item {
             Remorse.last.fn()
             compare(Dconf.values["/sailfish/text_input/enabled_layouts"], ["en.qml", "bg.qml"])
             compare(Dconf.values["/sailfish/text_input/active_layout"], "en.qml")
+            Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "bg.qml"],
+                            "/sailfish/text_input/active_layout": "bg.qml"}
+            byLabel(s, "Back to Jolla's keyboards").clicked()
+            Remorse.last.fn()
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "bg.qml", "the one in use stays")
             s.destroy()
             Dconf.values = {}
         }
