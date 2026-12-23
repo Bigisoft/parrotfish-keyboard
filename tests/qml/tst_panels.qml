@@ -6,6 +6,7 @@ import QtTest 1.2
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
 import com.jolla.keyboard 1.0
+import "com/jolla"
 import "com/jolla/layouts/parrotfish/clipboard"
 
 // The layout's panels (ctest: qml-panels), with the plugin and stand-ins
@@ -26,6 +27,8 @@ Item {
         property bool interactive: true
         property Item lastInitialKey
         property Item lastPressedKey
+        property bool moving: false
+        property bool hasHorizontalPadding: false
         function cancelTouchPoint() {}
     }
     QtObject {
@@ -34,6 +37,7 @@ Item {
     }
     Item {
         id: canvas
+        property int activeIndex: 0
     }
     QtObject {
         id: buttonPressEffect
@@ -51,6 +55,25 @@ Item {
     }
     SignalSpy { id: picked; target: clipboard; signalName: "picked" }
     SignalSpy { id: closed; target: clipboard; signalName: "closeRequested" }
+
+    // A letter key: its press stamps the tool row's last character press.
+    CharacterKey { id: letter; visible: false; caption: "a"; text: "a" }
+
+    // What the tool header reads of its layout, and two handlers' bars
+    // (each sees the layout as keyboardLayout, as Jolla's loader gives it).
+    Item {
+        id: fakeLayout
+        property bool toolRowOn: true
+        property int toolRowHeight: 112
+        property bool barHosted: true
+        property int layoutIndex: 0
+        property QtObject handler: handlerA
+    }
+    QtObject { id: handlerA; property Component topItem: barA }
+    QtObject { id: handlerB; property Component topItem: barB }
+    Component { id: barA; Item { objectName: "barA"; height: 140; property var seen: keyboardLayout } }
+    Component { id: barB; Item { objectName: "barB"; height: 140 } }
+    Component { id: spyComponent; SignalSpy {} }
 
     // Every item under `item` that `match` accepts, depth first.
     function findAll(item, match) {
@@ -105,6 +128,12 @@ Item {
             clipboard.landscape = false
             clipboard.longPressDelay = 500
             keyboard.lastPressedKey = null
+            keyboard.lastInitialKey = null
+            fakeLayout.toolRowOn = true
+            fakeLayout.toolRowHeight = 112
+            fakeLayout.barHosted = true
+            fakeLayout.layoutIndex = 0
+            fakeLayout.handler = handlerA
             picked.clear()
             closed.clear()
         }
@@ -450,6 +479,246 @@ Item {
             compare(shown(clipboard), [], "an expired text goes without a refresh()")
             clipboard.visible = false
             verify(!timer.running, "not while hidden")
+        }
+
+        // The tool row's parts (layouts/parrotfish/tools/), made per test.
+        function make(file, props) {
+            var c = Qt.createComponent("com/jolla/layouts/parrotfish/tools/" + file)
+            verify(c.status === Component.Ready, file + ": " + c.errorString())
+            var o = createTemporaryObject(c, root, props || {})
+            verify(o !== null, file)
+            return o
+        }
+
+        function spy(target, signalName) {
+            return createTemporaryObject(spyComponent, root, {"target": target, "signalName": signalName})
+        }
+
+        // The row's keys, left to right.
+        function toolKeys(item) {
+            var keys = findAll(item, function(c) { return c.toolKey === true })
+            keys.sort(function(a, b) { return a.x - b.x })
+            return keys
+        }
+
+        function toolKey(item, tool) {
+            return find(item, function(c) { return c.objectName === "tool-" + tool })
+        }
+
+        // KeyboardBase.keyAt()'s walk from `top`, at x, y in its coordinates.
+        function keyAt(top, x, y) {
+            var item = top
+            while ((item = item.childAt(x, y)) !== null) {
+                if (typeof item.keyType !== "undefined" && item.enabled === true)
+                    return item
+                x -= item.x
+                y -= item.y
+            }
+            return null
+        }
+
+        // A touch that starts on `key` (KeyboardBase sets lastInitialKey first).
+        function toolTap(key) {
+            keyboard.lastInitialKey = key
+            tap(key)
+        }
+
+        function toolRow(tools, props) {
+            var p = props || {}
+            p.width = p.width !== undefined ? p.width : 1080
+            p.height = 120
+            p.tools = tools
+            return make("ToolRow.qml", p)
+        }
+
+        function test_toolRowKeys() {
+            var row = toolRow(["emoji", "clipboard", "voice"])
+            var keys = toolKeys(row)
+            compare(keys.map(function(k) { return k.objectName }), ["tool-emoji", "tool-clipboard", "tool-voice"])
+            var sum = 0
+            for (var i = 0; i < keys.length; ++i) {
+                compare(keys[i].width, keys[0].width, "equal widths")
+                compare(keys[i].height, row.height)
+                compare(keys[i].keyType, KeyType.FunctionKey, "a key Jolla's touch area finds")
+                sum += keys[i].width
+            }
+            compare(sum, row.width)
+            row.tools = ["emoji"]
+            compare(toolKeys(row).length, 1)
+            row.tools = []
+            compare(toolKeys(row).length, 0, "an empty strip")
+        }
+
+        function test_toolRowSplit() {
+            var row = toolRow(["emoji", "clipboard", "voice"], {"width": 2000, "gap": 500})
+            var keys = toolKeys(row), left = 0
+            compare(keys.length, 3)
+            for (var i = 0; i < keys.length; ++i) {
+                verify(keys[i].x + keys[i].width <= 750 || keys[i].x >= 1250, "none in the middle strip")
+                if (keys[i].x < 750)
+                    left++
+            }
+            verify(left >= keys.length - left, "the fuller half on the left")
+        }
+
+        function test_toolKeyTap() {
+            var row = toolRow(["emoji", "clipboard", "voice"])
+            var activated = spy(row, "activated")
+            toolTap(toolKey(row, "clipboard"))
+            compare(activated.count, 1)
+            compare(activated.signalArguments[0][0], "clipboard")
+            compare(activated.signalArguments[0][1], false)
+        }
+
+        // A finger that comes from another key and lifts on a tool: nothing.
+        function test_toolKeySlideRefused() {
+            var row = toolRow(["emoji", "clipboard", "voice"])
+            var activated = spy(row, "activated")
+            var from = toolKey(row, "voice"), to = toolKey(row, "clipboard")
+            keyboard.lastInitialKey = from
+            press(from)
+            slide(from, to)
+            release(to)
+            compare(activated.count, 0)
+        }
+
+        // Right after a character key a tool tap is a stray hit.
+        function test_toolKeyAfterCharacter() {
+            var row = toolRow(["emoji", "clipboard", "voice"])
+            var activated = spy(row, "activated")
+            tap(letter)
+            Clock.advance(100)
+            toolTap(toolKey(row, "clipboard"))
+            compare(activated.count, 0, "100 ms after a letter")
+            Clock.advance(200)
+            toolTap(toolKey(row, "clipboard"))
+            compare(activated.count, 1, "300 ms after it")
+        }
+
+        function test_toolKeyHold() {
+            var row = toolRow(["emoji", "clipboard", "voice"], {"delay": 100})
+            var activated = spy(row, "activated")
+            var key = toolKey(row, "voice")
+            var played = buttonPressEffect.played
+            keyboard.lastInitialKey = key
+            press(key)
+            wait(300)
+            compare(activated.count, 1, "at the delay")
+            compare(activated.signalArguments[0][0], "voice")
+            compare(activated.signalArguments[0][1], true)
+            compare(buttonPressEffect.played, played + 1, "felt as a long press")
+            release(key)
+            compare(activated.count, 1, "the release adds nothing")
+        }
+
+        function test_toolRowLit() {
+            var row = toolRow(["emoji", "clipboard", "voice"], {"openTool": "clipboard"})
+            var activated = spy(row, "activated")
+            var key = toolKey(row, "clipboard")
+            verify(key.lit)
+            verify(String(key.icon.source).indexOf("icon-m-keyboard") >= 0, String(key.icon.source))
+            verify(!toolKey(row, "emoji").lit && !toolKey(row, "voice").lit)
+            verify(String(toolKey(row, "voice").icon.source).indexOf("icon-m-mic") >= 0)
+            toolTap(key)
+            compare(activated.count, 1, "the lit key closes its panel")
+            compare(activated.signalArguments[0][0], "clipboard")
+        }
+
+        function test_toolRowBlocked() {
+            var row = toolRow(["emoji", "clipboard", "voice"], {"blocked": true})
+            var keys = toolKeys(row)
+            for (var i = 0; i < keys.length; ++i)
+                compare(keys[i].enabled, false)
+            compare(keyAt(row, keys[1].x + keys[1].width / 2, row.height / 2), null, "Jolla's lookup skips them")
+            row.blocked = false
+            compare(keyAt(row, keys[1].x + keys[1].width / 2, row.height / 2), keys[1])
+        }
+
+        // An emoticon typed: the emoji key offers its emoji; a tap takes it,
+        // a long press opens the panel.
+        function test_toolRowEmoticonOffer() {
+            var row = toolRow(["emoji", "clipboard"], {"offer": "\uD83D\uDE00", "delay": 100})
+            var activated = spy(row, "activated")
+            var taken = spy(row, "offerTaken")
+            var key = toolKey(row, "emoji")
+            compare(key.offer, "\uD83D\uDE00")
+            compare(toolKey(row, "clipboard").offer, "", "only the emoji key")
+            toolTap(key)
+            compare(taken.count, 1)
+            compare(activated.count, 0)
+            keyboard.lastInitialKey = key
+            hold(key, 300)
+            compare(activated.count, 1)
+            compare(activated.signalArguments[0][0], "emoji")
+            compare(activated.signalArguments[0][1], true)
+            compare(taken.count, 1)
+            row.openTool = "emoji"
+            toolTap(key)
+            compare(activated.count, 2, "lit: a tap closes the panel")
+            compare(activated.signalArguments[1][1], false)
+            compare(taken.count, 1)
+        }
+
+        function toolHeader() {
+            return make("ToolHeader.qml", {"width": 1080, "layout": fakeLayout})
+        }
+
+        function loadedBar(header) {
+            return find(header, function(c) { return c.objectName === "barA" || c.objectName === "barB" })
+        }
+
+        // The row over the bar the handler gives.
+        function test_toolHeaderOrder() {
+            var header = toolHeader()
+            header.row.tools = ["emoji", "clipboard", "voice"]
+            var bar = loadedBar(header)
+            verify(bar !== null, "the handler's bar")
+            compare(header.row.y, 0)
+            compare(header.row.height, 112)
+            compare(bar.mapToItem(header, 0, 0).y, 112, "the bar under the row")
+            compare(bar.width, 1080)
+            compare(header.height, 252)
+        }
+
+        // The tool keys are keys to Jolla's lookup; the bar is not.
+        function test_toolHeaderKeysAreKeys() {
+            var header = toolHeader()
+            header.row.tools = ["emoji", "clipboard", "voice"]
+            var key = keyAt(header, 540, 50)
+            verify(key !== null, "a key in the row")
+            compare(key.keyType, KeyType.FunctionKey)
+            compare(key.toolKey, true)
+            compare(key.objectName, "tool-clipboard")
+            compare(keyAt(header, 540, 180), null, "none over the bar")
+        }
+
+        // Split: no bar, the header is the row.
+        function test_toolHeaderSplit() {
+            fakeLayout.barHosted = false
+            var header = toolHeader()
+            header.row.tools = ["emoji"]
+            compare(loadedBar(header), null)
+            compare(header.height, 112)
+        }
+
+        // The bar sees its layout as keyboardLayout, and nothing else of
+        // ours on the loader (names a bar reads unqualified go there first).
+        function test_toolHeaderBarSeesLayout() {
+            var header = toolHeader()
+            var bar = loadedBar(header)
+            compare(bar.seen, fakeLayout)
+            var loader = bar.parent
+            verify(loader.keyboardLayout === fakeLayout, "the loader holds the layout")
+            var names = ["layout", "row", "tools", "handler", "header"]
+            for (var i = 0; i < names.length; ++i)
+                compare(loader[names[i]], undefined, names[i])
+        }
+
+        function test_toolHeaderFollowsHandler() {
+            var header = toolHeader()
+            compare(loadedBar(header).objectName, "barA")
+            fakeLayout.handler = handlerB
+            compare(loadedBar(header).objectName, "barB")
         }
 
         function test_clipboardAges() {
