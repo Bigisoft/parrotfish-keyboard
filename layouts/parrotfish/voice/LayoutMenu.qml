@@ -88,7 +88,7 @@ Item {
     }
 
     function _pressed(points) {
-        if (_open || hold.running || layout.voiceView || layout.emojiView)
+        if (_open || hold.running || layout.voiceView || layout.emojiView || layout.clipboardView)
             return
         _pointId = -1
         for (var i = 0; i < points.length; ++i) {

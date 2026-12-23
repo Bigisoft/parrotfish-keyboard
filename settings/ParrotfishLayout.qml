@@ -243,6 +243,12 @@ Page {
                     }
                 }
             }
+
+            SettingSwitch {
+                key: "clipboard-history"
+                text: qsTr("Clipboard history")
+                description: qsTr("A button in the bar shows the last 10 texts you copied, for an hour. Kept only in memory, not in password fields")
+            }
         }
 
         VerticalScrollDecorator {}

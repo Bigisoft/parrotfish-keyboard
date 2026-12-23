@@ -14,6 +14,7 @@ import "arrangements.js" as Arrangements
 import "handlerchoice.js" as HandlerChoice
 import "emoji"
 import "voice"
+import "clipboard"
 
 KeyboardLayout {
     id: parrotfishLayout
@@ -214,6 +215,21 @@ KeyboardLayout {
         if (splitActive)
             _relayoutLater.restart()
     }
+    // The clipboard history (clipboard/ClipboardPanel.qml) instead of the rows,
+    // while the switch is on: not in password fields, nor where the app
+    // doesn't take pasting.
+    property bool clipboardView: false
+    readonly property bool clipboardHistoryOn: clipboardHistoryConfig.value === true
+                                               || clipboardHistoryConfig.value === "true"
+    readonly property bool clipboardAllowed: clipboardHistoryOn && !_fieldKind.password
+                                             && !MInputMethodQuick.extensions.pasteDisabled
+    onClipboardAllowedChanged: if (!clipboardAllowed) clipboardView = false
+    onClipboardViewChanged: if (clipboardView) emojiView = false
+    ConfigurationValue {
+        id: clipboardHistoryConfig
+        key: "/apps/parrotfish-keyboard/clipboard-history"   // false (the default), true
+        defaultValue: false
+    }
     // Voice input's panel (voice/VoicePanel.qml) instead of the rows.
     property bool voiceView: false
     // The voice package and its model are installed, and voice isn't off.
@@ -235,8 +251,10 @@ KeyboardLayout {
     readonly property bool layoutInUse: typeof keyboard !== "undefined" && keyboard.layout === parrotfishLayout
     onAutomaticCapitalsChanged: _updateAutocaps()
     onLayoutInUseChanged: {
-        if (!layoutInUse)
+        if (!layoutInUse) {
             emojiView = false
+            clipboardView = false
+        }
         _updateAutocaps()
     }
     function _updateAutocaps() {
@@ -303,12 +321,20 @@ KeyboardLayout {
                 keyboard.autocaps = false
         }
         // Jolla's handlers have no emoji button to close the panel with.
-        onInputHandlerChanged: parrotfishLayout.emojiView = false
+        onInputHandlerChanged: {
+            parrotfishLayout.emojiView = false
+            parrotfishLayout.clipboardView = false
+        }
     }
-    readonly property bool _rowsShown: !emojiView && !voiceView
+    readonly property bool _rowsShown: !emojiView && !voiceView && !clipboardView
     // Read when the panel opens, so that they don't move while it's open.
     property var emojiRecent: []
-    onEmojiViewChanged: if (emojiView) emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+    onEmojiViewChanged: {
+        if (emojiView) {
+            emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+            clipboardView = false
+        }
+    }
     // An emoji typed (the handlers tell); not from the settings' preview
     // field (parrotfishNoLearning).
     function emojiUsed(emoji) {
@@ -665,6 +691,22 @@ KeyboardLayout {
         onCloseRequested: parrotfishLayout.emojiView = false
     }
 
+    ClipboardPanel {
+        visible: parrotfishLayout.clipboardView
+        keyHeight: parrotfishLayout.keyHeight
+        landscape: !parrotfishLayout.portraitMode
+        height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
+        onPicked: {
+            var handler = typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+            if (handler && typeof handler.pasteText === "function")
+                handler.pasteText(text)
+            else
+                MInputMethodQuick.sendCommit(text)
+            parrotfishLayout.clipboardView = false
+        }
+        onCloseRequested: parrotfishLayout.clipboardView = false
+    }
+
     VoicePanel {
         visible: parrotfishLayout.voiceView
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
@@ -700,6 +742,7 @@ KeyboardLayout {
         onActiveChanged: {
             if (!MInputMethodQuick.active) {
                 parrotfishLayout.emojiView = false
+                parrotfishLayout.clipboardView = false
                 parrotfishLayout.voiceView = false
             }
         }
