@@ -5,6 +5,25 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.1.2 (2026-12-23)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.1 with more
+changes proposed upstream.
+
+- Clipboard history: select texts and delete only those. A long press on
+  a text, or the Select key, starts selecting; taps tick texts, All ticks
+  every one, Delete removes the ticked ones, Cancel goes back. After a
+  long press, sliding onto another text or key does nothing.
+- A long press on a clipboard text clicks as well as vibrates.
+- The clipboard panel, left open, refreshes every minute: texts past
+  their hour go and the ages move on.
+- Copied texts, Chinese candidates, recognised speech and, in the
+  settings, learned words, language names and diagnostics are shown as
+  plain text: text that looks like web page code is not formatted and
+  loads nothing.
+- No layout swipe while two fingers are down, so typing fast with two
+  thumbs doesn't switch the layout.
+
 ## 1.6.1.1 (2026-12-23)
 
 A test build of a fork, not a Parrotfish release: 1.6.1 with four
