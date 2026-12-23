@@ -286,6 +286,31 @@ Item {
             verify(!clipboard.selecting)
         }
 
+        // After a long press nothing else counts until the finger lifts:
+        // sliding on and lifting from another text or key does nothing.
+        function test_clipboardSlideAfterHold() {
+            selectClipboard(["one", "two", "three"])
+            var keys = textKeys(clipboard)
+            press(keys[0])
+            wait(300)
+            verify(clipboard.selecting)
+            slide(keys[0], keys[1])
+            wait(300)
+            release(keys[1])
+            compare(clipboard.ticks, ["three"], "the neighbour stays unticked")
+            tap(keys[1])
+            compare(clipboard.ticks, ["three", "two"], "once lifted, taps tick again")
+            press(keys[2])
+            wait(300)
+            compare(clipboard.ticks, ["three", "two", "one"])
+            var del = control(clipboard, "delete")
+            slide(keys[2], del)
+            release(del)
+            compare(ClipboardHistory.texts(Clock.now()), ["three", "two", "one"], "lifted on Delete: nothing deleted")
+            verify(clipboard.selecting)
+            compare(picked.count, 0)
+        }
+
         function test_clipboardSelectKey() {
             selectClipboard(["one", "two"])
             verify(keyWithCaption(clipboard, "Clear") !== null)
