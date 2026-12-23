@@ -39,6 +39,15 @@ jobs:
             qml-module-qttest qml-module-qtquick2 \
             libsqlite3-dev libdconf-dev dconf-cli dconf-service dbus \
             libcairo2-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev
+      # Some QML files are never loaded by a test (the layout itself, most
+      # settings pages): Qt 5's qmllint at least parses every one of them.
+      - name: QML syntax
+        run: |
+          QMLLINT=/usr/lib/qt5/bin/qmllint
+          test -x "$QMLLINT" || QMLLINT=$(command -v qmllint)
+          files=$(find layouts -name '*.qml'; find handler plugin/qml settings -maxdepth 1 -name '*.qml')
+          echo "$files" | wc -l
+          "$QMLLINT" $files
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
