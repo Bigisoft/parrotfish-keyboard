@@ -417,7 +417,16 @@ KeyboardLayout {
     // the number row's share.
     readonly property real _keyRows: (arrangement && arrangement.rows ? arrangement.rows.length : 3) + 1
                                      + (numberRowOn ? numberRowPercent / 100 : 0)
-    on_KeyRowsChanged: if (!portraitMode && keyHeightPercent > 100) updateSizes()
+    on_KeyRowsChanged: {
+        if (!portraitMode && keyHeightPercent > 100) {
+            _scaleKeyHeight()
+            updateSizes()
+        }
+    }
+    // Jolla's updateSizes() sets keyHeight before splitActive: the cap is
+    // worked out again with the right bar (none when split), before the rows
+    // are sized.
+    onSplitActiveChanged: _scaleKeyHeight()
     onSpaceWidthPercentChanged: updateSizes()
     // Not a child: the layout sizes every child as a row.
     readonly property Item plainHandler: ParrotfishPlainHandler {}
