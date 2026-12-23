@@ -1096,7 +1096,8 @@ InputHandler {
     function _takeBackAtCursor() {
         if (!active || preedit !== "" || Voice.state !== "off" || _emojiDeleting !== null || deleteDrag.dragging
                 || _cursorSliding || Clock.now() - _ownChangeTime < 500 || !FieldText.readable(MInputMethodQuick)
-                || (keyboard.layout && (keyboard.layout.emojiView === true || keyboard.layout.clipboardView === true)))
+                || (keyboard.layout && (keyboard.layout.emojiView === true || keyboard.layout.clipboardView === true
+                                    || keyboard.layout.editView === true)))
             return
         if (_resetKept && _interruptedBefore()) {
             _adoptInterrupted()
@@ -1592,6 +1593,17 @@ InputHandler {
                 onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
             }
 
+            // The text editing panel's, next to the clipboard button.
+            EditBarButton {
+                id: editButton
+                z: 1
+                anchors { right: clipboardButton.left; top: parent.top; bottom: parent.bottom }
+                width: available ? height : 0
+                layout: keyboard.layout
+                allowed: !inputHandler.voiceActive
+                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+            }
+
             Item {
                 anchors.fill: parent
                 visible: inputHandler.voiceActive
@@ -1620,7 +1632,7 @@ InputHandler {
             // A drag from Backspace, or the hint, over the suggestions.
             DeleteBar {
                 id: deleteBar
-                anchors { left: parent.left; right: clipboardButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: editButton.left; top: parent.top; bottom: parent.bottom }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1630,7 +1642,7 @@ InputHandler {
             // empty bar. Centred with an icon, unlike a suggestion.
             BarHint {
                 id: hintArea
-                anchors { left: parent.left; right: clipboardButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: editButton.left; top: parent.top; bottom: parent.bottom }
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || predictionList.count === 0)
                          && !deleteBar.covering
@@ -1644,7 +1656,7 @@ InputHandler {
                 visible: !inputHandler.voiceActive && !deleteBar.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: clipboardButton.left }
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: editButton.left }
                 clip: true
                 handler: inputHandler
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine
@@ -1682,7 +1694,7 @@ InputHandler {
 
             DeleteColumn {
                 id: deleteColumn
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: clipboardColumnButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1708,11 +1720,21 @@ InputHandler {
                 onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
             }
 
+            // Above it, the text editing panel's.
+            EditBarButton {
+                id: editColumnButton
+                anchors { left: parent.left; right: parent.right; bottom: clipboardColumnButton.top }
+                height: available ? geometry.keyHeightLandscape : 0
+                layout: keyboard.layout
+                allowed: !inputHandler.voiceActive
+                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+            }
+
             VerticalPredictionListView {
                 id: verticalList
 
                 anchors.fill: undefined
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: clipboardColumnButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
                 visible: !deleteColumn.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 handler: inputHandler
