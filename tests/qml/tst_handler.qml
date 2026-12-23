@@ -6,6 +6,7 @@ import QtTest 1.2
 import com.meego.maliitquick 1.0
 import com.jolla.keyboard 1.0
 import Nemo.Configuration 1.0
+import Sailfish.Silica 1.0
 import "handlers"
 import Parrotfish.Keyboard 1.0
 
@@ -405,6 +406,34 @@ Item {
             compare(pickThen("bien", "?"), ["? ", false])
             Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
                              "/apps/parrotfish-keyboard/autocorrect": "normal" }
+        }
+
+        // Clipboard history (on in the settings): what is copied is kept, newest
+        // first, not while a password field is open; a pick from it is typed;
+        // switched off, it is forgotten.
+        function test_clipboardHistory() {
+            var on = { "/apps/parrotfish-keyboard/languages": "en",
+                       "/apps/parrotfish-keyboard/autocorrect": "normal",
+                       "/apps/parrotfish-keyboard/clipboard-history": true }
+            ClipboardHistory.clear()
+            Clipboard.text = "first"
+            compare(ClipboardHistory.texts(Clock.now()), [], "off by default: nothing kept")
+            Dconf.values = on
+            Clipboard.text = "second"
+            Clipboard.text = "third"
+            compare(ClipboardHistory.texts(Clock.now()), ["third", "second"])
+            MInputMethodQuick.hiddenText = true
+            Clipboard.text = "secret"
+            MInputMethodQuick.hiddenText = false
+            compare(ClipboardHistory.texts(Clock.now()), ["third", "second"], "not while a password field is open")
+            context("Hi ")
+            MInputMethodQuick.committedText = ""
+            handler.pasteText("second")
+            compare(MInputMethodQuick.committedText, "second", "a pick is typed")
+            Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                             "/apps/parrotfish-keyboard/autocorrect": "normal" }
+            compare(ClipboardHistory.texts(Clock.now()), [], "switched off: forgotten")
+            Clipboard.text = ""
         }
 
         // The bar's delegate (both handlers): a tap picks; a long press picks a

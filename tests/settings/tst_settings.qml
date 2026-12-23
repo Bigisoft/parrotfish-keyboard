@@ -313,6 +313,27 @@ Item {
             verify(!KeySettings.keysLeft("", true, "", "right", "left"), "... unless they were off")
         }
 
+        // The clipboard history's rules: newest first, each text once, ten at
+        // most, an hour each.
+        function test_clipboardHistory() {
+            ClipboardHistory.clear()
+            verify(ClipboardHistory.add("one", 1000))
+            verify(!ClipboardHistory.add("  \n", 1000), "blank: not kept")
+            verify(!ClipboardHistory.add(undefined, 1000))
+            ClipboardHistory.add("two", 2000)
+            ClipboardHistory.add("one", 3000)
+            compare(ClipboardHistory.texts(3000), ["one", "two"], "newest first, once")
+            for (var i = 0; i < 12; ++i)
+                ClipboardHistory.add("t" + i, 4000 + i)
+            compare(ClipboardHistory.texts(5000).length, 10, "ten at most")
+            compare(ClipboardHistory.texts(5000)[0], "t11")
+            ClipboardHistory.remove("t11")
+            compare(ClipboardHistory.texts(5000)[0], "t10")
+            compare(ClipboardHistory.texts(4005 + 3600000), ["t10", "t9", "t8", "t7", "t6"], "after an hour: gone")
+            ClipboardHistory.clear()
+            compare(ClipboardHistory.texts(0), [])
+        }
+
         function test_layout() {
             var p = load("ParrotfishLayout.qml")
             var digits = byLabel(p, "Digits")
@@ -320,6 +341,11 @@ Item {
             compare(byLabel(p, "Sticky key").currentIndex, 1)   // on
             compare(byLabel(p, "Language keys").currentIndex, 1, "the Single key by default")
             verify(find(p, function(i) { return i.__inputMethodExtensions !== undefined }) !== null, "preview")
+            var clipboard = byLabel(p, "Clipboard history")
+            verify(clipboard !== null && !clipboard.checked, "off by default")
+            clipboard.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/clipboard-history"], true)
+            Dconf.values = {}
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
                             "/apps/parrotfish-keyboard/sticky": false}
             compare(digits.currentIndex, 0)
