@@ -692,6 +692,55 @@ Item {
             compare(activated.count, 1, "a touch that starts on it counts")
         }
 
+        // A long press stays one until the finger lifts: slid off the key
+        // (onto no key or another key) and back, its lift is no tap.
+        function test_toolKeyHeldUntilLift() {
+            var row = toolRow(["emoji", "clipboard", "voice"], {"delay": 100})
+            var activated = spy(row, "activated")
+            var key = toolKey(row, "voice"), other = toolKey(row, "clipboard")
+            touchArea.pressed(touchPoint(1, key))
+            keyboard.lastInitialKey = key
+            press(key)
+            wait(300)
+            compare(activated.count, 1, "the long press")
+            touchArea.updated(touchPoint(1, row, key.x + key.width / 2, row.height + 40))
+            key.pressed = false   // KeyboardBase: off onto no key
+            keyboard.lastPressedKey = null
+            touchArea.updated(touchPoint(1, key))
+            press(key)
+            release(key)
+            touchArea.released(touchPoint(1, key))
+            compare(activated.count, 1, "off onto no key and back: no tap")
+            wait(10)
+
+            touchArea.pressed(touchPoint(2, key))
+            keyboard.lastInitialKey = key
+            press(key)
+            wait(300)
+            compare(activated.count, 2, "another long press")
+            touchArea.updated(touchPoint(2, other))
+            slide(key, other)
+            touchArea.updated(touchPoint(2, key))
+            slide(other, key)
+            touchArea.released(touchPoint(2, key))
+            release(key)
+            compare(activated.count, 2, "off onto another key and back: no tap")
+            wait(10)
+
+            touchArea.pressed(touchPoint(3, key))
+            keyboard.lastInitialKey = key
+            press(key)
+            wait(300)
+            compare(activated.count, 3)
+            touchArea.updated(touchPoint(3, row, key.x + key.width / 2, row.height + 40))
+            cancel(key)   // lifted over no key: nothing clicked
+            touchArea.released(touchPoint(3, row, key.x + key.width / 2, row.height + 40))
+            wait(10)
+            toolTap(key)
+            compare(activated.count, 4, "the next touch taps")
+            compare(activated.signalArguments[3][1], false)
+        }
+
         // The row may hear of the lift before Jolla's handler clicks the
         // key: the tap still counts.
         function test_toolKeyLiftHeardFirst() {
