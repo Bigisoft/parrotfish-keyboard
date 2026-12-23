@@ -223,6 +223,86 @@ Item {
             compare(KeySettings.keyHeight(124, 105, false, 1032, 120, 4), 130, "above 100, under the cap")
         }
 
+        // With the tool row (120 px) above the bar: full-width landscape
+        // lowers the keys to stay within 3/4, never under 80% of Jolla's.
+        function test_keyHeightToolRow() {
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 120), 112, "a number row: lower keys")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4, 120), 124, "room enough: Jolla's")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 120), 112)
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4, 120), 133, "taller, up to the cap")
+            compare(KeySettings.keyHeight(124, 80, false, 1032, 120, 4.75, 120), 99, "under the cap")
+            compare(KeySettings.keyHeight(124, 100, false, 600, 120, 5, 120), 99, "never under 80% of Jolla's")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 0, 4.75, 120), 124, "split: never lower")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75, 120), 137, "split: the row in the cap")
+            compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4.75, 120), 146, "portrait: as set")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 0), 137, "no row: as before")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 0), 124)
+        }
+
+        function test_toolsRowHeight() {
+            compare(Tools.rowHeight(120), 120, "as tall as the bar")
+            compare(Tools.rowHeight(140), 140)
+        }
+
+        function test_toolsPinned() {
+            var all = {"emoji": true, "clipboard": true, "edit": true, "voice": true}
+            var some = {"emoji": true, "clipboard": true, "voice": true}
+            compare(Tools.pinned("", all, false), ["emoji", "clipboard", "edit", "voice"], "the default")
+            compare(Tools.pinned(undefined, some, false), ["emoji", "clipboard", "voice"], "edit not available")
+            compare(Tools.pinned(null, {"emoji": true}, false), ["emoji"])
+            compare(Tools.pinned("voice emoji", some, false), ["voice", "emoji"], "the order kept")
+            compare(Tools.pinned("emoji nothing emoji more voice", some, false), ["emoji", "voice"],
+                    "unknown ids, duplicates and a hand-written more dropped")
+            compare(Tools.pinned("", {"emoji": false, "clipboard": true, "voice": "true"}, false), ["clipboard"],
+                    "only what is available")
+            compare(Tools.pinned("", some, true), ["emoji", "clipboard", "voice", "more"], "the menu key last")
+            compare(Tools.pinned("", {}, true), ["more"])
+            compare(Tools.pinned("", {}, false), [], "nothing: an empty row")
+        }
+
+        function test_toolsPlace() {
+            compare(Tools.place(3, 1032, 0), [{"x": 0, "width": 344}, {"x": 344, "width": 344},
+                                              {"x": 688, "width": 344}])
+            compare(Tools.place(0, 1032, 0), [])
+            compare(Tools.place(1, 1000, 0), [{"x": 0, "width": 1000}])
+            var split = Tools.place(3, 2000, 500)
+            compare(split, [{"x": 0, "width": 375}, {"x": 375, "width": 375}, {"x": 1437.5, "width": 375}],
+                    "two on the left, one centred on the right")
+            for (var i = 0; i < split.length; ++i)
+                verify(split[i].x + split[i].width <= 750 || split[i].x >= 1250, "none in the middle strip")
+            compare(Tools.place(5, 2000, 500), [{"x": 0, "width": 250}, {"x": 250, "width": 250},
+                                                {"x": 500, "width": 250}, {"x": 1375, "width": 250},
+                                                {"x": 1625, "width": 250}])
+            compare(Tools.place(0, 2000, 500), [])
+        }
+
+        function test_toolsTapCounts() {
+            verify(Tools.tapCounts(true, 500))
+            verify(!Tools.tapCounts(true, 199), "a character key just before")
+            verify(Tools.tapCounts(true, 200))
+            verify(!Tools.tapCounts(false, 500), "the touch started elsewhere")
+            verify(!Tools.tapCounts(false, 100000))
+            verify(Tools.tapCounts(true, -1), "no character key yet")
+            verify(Tools.tapCounts(true, undefined))
+            compare(Tools.tapQuietMs, 200)
+        }
+
+        function test_toolsOpenTool() {
+            compare(Tools.openTool(true, false, false), "emoji")
+            compare(Tools.openTool(false, true, false), "clipboard")
+            compare(Tools.openTool(false, false, true), "voice")
+            compare(Tools.openTool(false, false, false), "")
+        }
+
+        function test_toolsIcon() {
+            compare(Tools.icon("clipboard"), "icon-m-clipboard")
+            compare(Tools.icon("edit"), "icon-m-text-input")
+            compare(Tools.icon("voice"), "icon-m-mic")
+            compare(Tools.icon("more"), "icon-m-menu")
+            compare(Tools.icon("emoji"), "", "drawn as an emoji")
+            compare(Tools.icon("nothing"), "")
+        }
+
         function test_typingAids() {
             var p = load("ParrotfishTyping.qml")
             compare(byLabel(p, "Typing aids").value, "2 on", "the default")
