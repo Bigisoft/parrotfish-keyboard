@@ -697,6 +697,7 @@ KeyboardLayout {
         visible: parrotfishLayout.clipboardView
         keyHeight: parrotfishLayout.keyHeight
         landscape: !parrotfishLayout.portraitMode
+        longPressDelay: parrotfishLayout.longPressDelay
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
         onPicked: {
             var handler = typeof keyboard !== "undefined" ? keyboard.inputHandler : null

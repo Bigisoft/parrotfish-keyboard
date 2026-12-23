@@ -36,6 +36,15 @@ function texts(now) {
     return _items.map(function(item) { return item.text })
 }
 
+// The texts kept at `now` with their age in whole minutes, newest first:
+// [{ text, minutes }].
+function entries(now) {
+    prune(now)
+    return _items.map(function(item) {
+        return { "text": item.text, "minutes": Math.floor((now - item.time) / 60000) }
+    })
+}
+
 // The panel's pages for `count` texts, `perPage` on each: at least one.
 function pages(count, perPage) {
     return Math.max(1, Math.ceil(count / Math.max(1, perPage)))
@@ -48,6 +57,26 @@ function clampPage(page, count, perPage) {
 
 function remove(text) {
     _items = _items.filter(function(item) { return item.text !== text })
+}
+
+// Drops each of `texts` (an array) that is kept.
+function removeAll(texts) {
+    _items = _items.filter(function(item) { return texts.indexOf(item.text) < 0 })
+}
+
+// The panel's ticks: arrays of texts (each text is kept once), a new one
+// on each change.
+function ticked(list, text) {
+    return list.indexOf(text) >= 0
+}
+
+function toggle(list, text) {
+    return ticked(list, text) ? list.filter(function(t) { return t !== text }) : list.concat([text])
+}
+
+// The ticks of `list` whose text is still in `texts`.
+function keep(list, texts) {
+    return list.filter(function(t) { return texts.indexOf(t) >= 0 })
 }
 
 function clear() {
