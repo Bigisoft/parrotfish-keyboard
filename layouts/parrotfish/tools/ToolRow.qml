@@ -88,6 +88,8 @@ Item {
     }
 
     function _touchesDown(points) {
+        if (_ending.length > 0)
+            _forgetEnded()   // their lift is handled by now; the same id may come back
         for (var i = 0; i < points.length; ++i) {
             var p = points[i]
             _touches[p.pointId] = { "sx": p.x, "sy": p.y, "x": p.x, "y": p.y }
