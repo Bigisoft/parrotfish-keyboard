@@ -611,6 +611,22 @@ Item {
             compare(activated.count, 1, "the release adds nothing")
         }
 
+        // A row not shown (switch off: no height, or hidden) listens to
+        // nothing.
+        function test_toolRowOffListensToNothing() {
+            var row = toolRow(["emoji"])
+            row.height = 0
+            tap(letter)
+            compare(row.lastCharacterPress, 0, "no height")
+            row.height = 120
+            row.visible = false
+            tap(letter)
+            compare(row.lastCharacterPress, 0, "hidden")
+            row.visible = true
+            tap(letter)
+            verify(row.lastCharacterPress > 0, "shown")
+        }
+
         // A long press the tap rule refuses is not felt either.
         function test_toolKeyRefusedHoldSilent() {
             var row = toolRow(["emoji", "clipboard", "voice"], {"delay": 100})
