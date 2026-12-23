@@ -11,6 +11,12 @@ SPDX-License-Identifier: LGPL-2.1-or-later
   voice typing on a row of keys above the suggestions; the bar then shows
   only suggestions. In landscape the keys get lower when needed, so the
   keyboard stays within three quarters of the screen.
+- *Text editing keys* (*Layout*, on by default): a button in the bar, next
+  to the clipboard button, opens a panel with arrow keys, line and text
+  start and end, select, select all, copy, cut, paste, delete, Backspace,
+  Enter and space. In Android apps only delete, paste, Backspace, Enter
+  and space work: the other keys are dimmed, as those apps take no cursor
+  keys.
 
 ## 1.6.1.1 (2026-12-23)
 

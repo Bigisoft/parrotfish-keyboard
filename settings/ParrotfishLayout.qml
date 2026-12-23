@@ -259,6 +259,13 @@ Page {
             }
 
             SettingSwitch {
+                key: "edit-panel"
+                defaultValue: true
+                text: qsTr("Text editing keys")
+                description: qsTr("Arrow keys, select, copy, cut and paste on a panel. In Android apps only delete and paste work: they take no cursor keys")
+            }
+
+            SettingSwitch {
                 key: "tool-row"
                 text: qsTr("Tool row")
                 description: qsTr("Emoji, clipboard history and voice typing on a row of their own above the suggestions, which then use the whole bar. In landscape the keys get a little lower to make room")
