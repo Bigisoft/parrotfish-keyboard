@@ -786,6 +786,73 @@ TestCase {
         onReleased: add(canceled ? "c" : "r", points)
     }
 
+    QtObject {
+        id: guardArea
+        signal pressed(var touchPoints)
+        signal updated(var touchPoints)
+        signal released(var touchPoints)
+        signal canceled(var touchPoints)
+    }
+    QtObject {
+        id: guardPager
+        property bool moving: false
+        property bool interactive: true
+    }
+    RolloverGuard {
+        id: rolloverGuard
+        area: guardArea
+        pager: guardPager
+    }
+
+    // Two fingers down (the next key before the last one lifts): no layout
+    // swipe until both have lifted. Jolla's keyboard follows the fingers as
+    // one mouse and would take a touch from the keys.
+    function test_rolloverGuard() {
+        var a = [{ "pointId": 0 }], b = [{ "pointId": 1 }]
+        guardArea.pressed(a)
+        verify(guardPager.interactive, "one finger may swipe")
+        guardArea.pressed(b)
+        verify(!guardPager.interactive, "two fingers: no swipe")
+        guardArea.released(a)
+        verify(!guardPager.interactive, "one of the two still down")
+        guardPager.interactive = true   // Jolla's handleReleased(): its own points are gone
+        verify(!guardPager.interactive, "not before the last finger lifts")
+        guardArea.released(b)
+        verify(guardPager.interactive, "all lifted: swipes again")
+
+        guardArea.pressed(a)
+        guardArea.pressed(b)
+        guardArea.released(b)
+        guardArea.pressed(b)            // a third key rolls on
+        guardArea.released(a)
+        verify(!guardPager.interactive)
+        guardArea.canceled(b)
+        verify(guardPager.interactive, "a cancelled touch counts as lifted")
+
+        guardArea.pressed(a)            // a real swipe takes the finger: no release follows
+        guardPager.moving = true
+        guardPager.moving = false
+        guardArea.pressed(b)
+        verify(guardPager.interactive, "the swiped finger doesn't count")
+        guardArea.released(b)
+        guardArea.updated(a)            // its next touch, reported without a press
+        guardArea.released(a)
+        verify(guardPager.interactive)
+
+        rolloverGuard.active = false    // another layout is shown
+        guardArea.pressed(a)
+        guardArea.pressed(b)
+        verify(guardPager.interactive, "not this layout's touches")
+        guardArea.released(a)
+        guardArea.released(b)
+        rolloverGuard.active = true
+
+        guardArea.pressed(a)
+        guardArea.pressed(b)
+        rolloverGuard.reset()           // the keyboard closed with fingers down
+        verify(guardPager.interactive, "reset: swipes again")
+    }
+
     // After a layout swipe Jolla's area reports no press for the finger's
     // next touch.
     function test_keyTouches() {
