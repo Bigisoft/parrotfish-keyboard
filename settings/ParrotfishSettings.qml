@@ -207,9 +207,13 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         text: qsTr("Back to Jolla's keyboards")
         onClicked: Remorse.popupAction(section._page(), qsTr("Parrotfish keyboards off"), function() {
-            var stock = KeySettings.stockLayouts(enabledLayoutsConfig.value)
-            enabledLayoutsConfig.value = stock
-            activeLayoutConfig.value = stock[0]
+            // Both read first: with no Parrotfish layout left, Jolla's page
+            // may drop this section.
+            var enabled = enabledLayoutsConfig, active = activeLayoutConfig
+            var stock = KeySettings.stockLayouts(enabled.value)
+            var use = KeySettings.stockActive(stock, String(active.value))
+            enabled.value = stock
+            active.value = use
         })
     }
 
