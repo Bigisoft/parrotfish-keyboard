@@ -859,9 +859,9 @@ KeyboardLayout {
         longPressDelay: parrotfishLayout.longPressDelay
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
         field: MInputMethodQuick
-        android: FieldText.android(MInputMethodQuick)
+        androidField: FieldText.android(MInputMethodQuick)
         hasSelection: MInputMethodQuick.hasSelection
-        hidden: MInputMethodQuick.hiddenText
+        hidden: MInputMethodQuick.hiddenText || parrotfishLayout.passwordField
         pasteEnabled: typeof keyboard !== "undefined" && keyboard.pasteEnabled === true
         onPasteRequested: {
             var handler = typeof keyboard !== "undefined" ? keyboard.inputHandler : null

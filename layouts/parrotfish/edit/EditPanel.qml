@@ -29,7 +29,14 @@ Item {
     property int repeatInterval: 60
     property QtObject field: null   // MInputMethodQuick: the keys go there
     // The field's state (the layout's bindings).
-    property bool android: false
+    // The Android guess (FieldText.android), live. It may flip while the
+    // panel is in use, which would move keys under the finger: `android`
+    // reads it as the panel opens and, for androidSettle ms, after another
+    // field takes the focus (its first reports), and holds it otherwise.
+    property bool androidField: false
+    property int androidSettle: 500
+    property bool android: androidField
+    onAndroidFieldChanged: if (!visible || androidSettling.running) android = androidField
     property bool hasSelection: false
     property bool hidden: false
     property bool pasteEnabled: false
@@ -48,10 +55,21 @@ Item {
         selecting = false
         _selectionMade = false
     }
-    onVisibleChanged: _reset()
+    onVisibleChanged: {
+        _reset()
+        android = androidField
+    }
     Connections {
         target: panel.field
-        onFocusTargetChanged: panel._reset()
+        onFocusTargetChanged: {
+            panel._reset()
+            panel.android = panel.androidField
+            androidSettling.restart()
+        }
+    }
+    Timer {
+        id: androidSettling
+        interval: panel.androidSettle
     }
 
     readonly property var _state: ({ "android": android, "hasSelection": hasSelection || _selectionMade,
