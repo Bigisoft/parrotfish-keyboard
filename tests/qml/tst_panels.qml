@@ -750,6 +750,17 @@ Item {
             verify(header >= 0, "a tool header")
             verify(header < numbers, "first of the layout's own children")
             verify(text.indexOf("useTopItem: !splitActive && !toolRowOn") >= 0, "Jolla's bar loader off with the row")
+            // One panel at a time, by Tools.panelsClosedBy: voice too (two
+            // panels would make the keyboard twice as tall).
+            var panels = ["emoji", "clipboard", "voice"]
+            for (var i = 0; i < panels.length; ++i) {
+                var handler = new RegExp("on" + panels[i].charAt(0).toUpperCase() + panels[i].slice(1)
+                                         + "ViewChanged: \\{?\\s*if \\(" + panels[i] + "View\\)[^}]*"
+                                         + "_closePanelsFor\\(\"" + panels[i] + "\"\\)")
+                verify(handler.test(text), panels[i] + " closes the other panels")
+            }
+            verify(/function _closePanelsFor\(opened\)[^}]*Tools\.panelsClosedBy\(opened\)/.test(text),
+                   "the rule is Tools.panelsClosedBy")
         }
 
         function test_clipboardAges() {

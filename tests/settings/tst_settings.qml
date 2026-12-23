@@ -292,6 +292,18 @@ Item {
             compare(Tools.openTool(false, true, false), "clipboard")
             compare(Tools.openTool(false, false, true), "voice")
             compare(Tools.openTool(false, false, false), "")
+            compare(Tools.openTool(true, false, true), "voice", "voice lights its key over a panel")
+            compare(Tools.openTool(false, true, true), "voice")
+        }
+
+        // One panel at a time: opening one closes the layout's others
+        // (voice is the handler's to end, never closed from here).
+        function test_toolsPanelsClosedBy() {
+            compare(Tools.panelsClosedBy("voice"), ["emoji", "clipboard"], "voice closes both")
+            compare(Tools.panelsClosedBy("emoji"), ["clipboard"])
+            compare(Tools.panelsClosedBy("clipboard"), ["emoji"])
+            compare(Tools.panelsClosedBy(""), [])
+            compare(Tools.panelsClosedBy("nothing"), [])
         }
 
         function test_toolsIcon() {
