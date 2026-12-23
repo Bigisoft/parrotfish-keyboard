@@ -29,13 +29,23 @@ Item {
     property int repeatInterval: 60
     property QtObject field: null   // MInputMethodQuick: the keys go there
     // The field's state (the layout's bindings).
-    property bool android: false
+    // The Android guess (FieldText.android), live. It may flip while the
+    // panel is in use, which would move keys under the finger: `android`
+    // reads it as the panel opens and, for androidSettle ms, after another
+    // field takes the focus (its first reports), and holds it otherwise.
+    property bool androidField: false
+    property int androidSettle: 500
+    property bool android: androidField
+    onAndroidFieldChanged: if (!visible || androidSettling.running) android = androidField
     property bool hasSelection: false
     property bool hidden: false
     property bool pasteEnabled: false
 
     signal closeRequested()
     signal pasteRequested()
+    // Before each key event or commit the panel sends: the layout has a
+    // word still in preedit go in first (EditSession.beforeKeys).
+    signal keysAboutToSend()
 
     // Select is on: the moves carry Shift.
     property bool selecting: false
@@ -45,10 +55,21 @@ Item {
         selecting = false
         _selectionMade = false
     }
-    onVisibleChanged: _reset()
+    onVisibleChanged: {
+        _reset()
+        android = androidField
+    }
     Connections {
         target: panel.field
-        onFocusTargetChanged: panel._reset()
+        onFocusTargetChanged: {
+            panel._reset()
+            panel.android = panel.androidField
+            androidSettling.restart()
+        }
+    }
+    Timer {
+        id: androidSettling
+        interval: panel.androidSettle
     }
 
     readonly property var _state: ({ "android": android, "hasSelection": hasSelection || _selectionMade,
@@ -59,12 +80,12 @@ Item {
 
     // A key of the panel: its action, then what selecting does next.
     function run(action) {
-        if (!usable(action))
+        if (!visible || !usable(action))
             return
         if (action === "paste")
             pasteRequested()
         else if (action !== "select")
-            sender.send(action, selecting)
+            _send(action)
         after(action)
     }
     // After `action` (also Backspace, Enter, space: the handler's).
@@ -72,6 +93,11 @@ Item {
         var was = selecting
         _selectionMade = EditKeys.selectionAfter(action, was, _selectionMade)
         selecting = EditKeys.selectingAfter(action, was)
+    }
+
+    function _send(action) {
+        keysAboutToSend()
+        sender.send(action, selecting)
     }
 
     property QtObject sender: EditSender {

@@ -35,8 +35,8 @@ What it adds to Jolla's keyboard:
   typing sit on a row of keys above the suggestions instead.
 - **Text editing keys.** A button in the bar opens a panel with arrow
   keys, line and text start and end, select, select all, copy, cut, paste
-  and delete. Android apps take no cursor keys: there only delete and
-  paste work.
+  and delete. Android apps take no cursor keys: there only Backspace,
+  Delete, Paste, Enter and space work.
 - **Voice input,** recognised on the phone (aarch64): hold the spacebar and lift the finger on the microphone. The
   text appears as you speak, phrase by phrase, and is typed when you tap ✓.
   Tap or drag over words and say the replacement; undo takes back the last

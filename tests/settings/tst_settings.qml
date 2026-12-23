@@ -550,7 +550,8 @@ Item {
             verify(edit !== null, "the switch")
             verify(edit.checked, "on by default")
             verify(edit.description.indexOf("Arrow keys, select, copy, cut and paste") === 0, edit.description)
-            verify(edit.description.indexOf("In Android apps only delete and paste work") >= 0, edit.description)
+            verify(edit.description.indexOf("In Android apps only Backspace, Delete, Paste, Enter and space work") >= 0,
+                   edit.description)
             edit.clicked(null)
             compare(Dconf.values["/apps/parrotfish-keyboard/edit-panel"], false)
             verify(!edit.checked)

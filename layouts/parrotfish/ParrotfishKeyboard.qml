@@ -248,33 +248,19 @@ KeyboardLayout {
     readonly property bool editPanelOn: editPanelConfig.value !== false && editPanelConfig.value !== "false"
     readonly property bool editAllowed: editPanelOn && !toolsBlocked
     onEditAllowedChanged: if (!editAllowed) editView = false
+    // Asked first (EditSession): refused, the panel stays shut and the
+    // other panels stay open.
     onEditViewChanged: {
         if (editView) {
-            _closePanelsFor("edit")
-            _editBegin()
+            if (editSession.begin(_handlerInUse))
+                _closePanelsFor("edit")
+            else
+                editView = false
         } else {
-            _editEnd()
+            editSession.end()
         }
     }
-    // The handler told of the panel (cursorSlideBegin), told again as it closes.
-    property var _editHandler: null
-    function _editBegin() {
-        var handler = _handlerInUse
-        if (handler && typeof handler.canSlideCursor === "function" && !handler.canSlideCursor()) {
-            editView = false
-            return
-        }
-        if (handler && typeof handler.cursorSlideBegin === "function") {
-            handler.cursorSlideBegin()
-            _editHandler = handler
-        }
-    }
-    function _editEnd() {
-        var handler = _editHandler
-        _editHandler = null
-        if (handler && typeof handler.cursorSlideEnd === "function")
-            handler.cursorSlideEnd()
-    }
+    property QtObject editSession: EditSession {}
     ConfigurationValue {
         id: editPanelConfig
         key: "/apps/parrotfish-keyboard/edit-panel"   // true (the default), false
@@ -377,15 +363,17 @@ KeyboardLayout {
         key: "/apps/parrotfish-keyboard/automatic-capitals"   // true (the default), false
         defaultValue: true
     }
-    // Swiping off (also with swipe typing on): a drag threshold longer than
-    // the keyboard while a Parrotfish layout is shown, whichever handler the
-    // field gets. Jolla keeps neighbouring layouts loaded: all write the same value.
+    // Swiping off (also with swipe typing on, and while the text editing
+    // panel is open, where a held arrow's finger drifts): a drag threshold
+    // longer than the keyboard while a Parrotfish layout is shown, whichever
+    // handler the field gets. Jolla keeps neighbouring layouts loaded: all
+    // write the same value.
     readonly property real _dragThreshold: {
         if (typeof keyboard === "undefined")
             return 0
         var ours = keyboard.layout && keyboard.layout.arrangementKey !== undefined
-        return ours && (swipeConfig.value === "off" || swipeTyping) ? Math.max(keyboard.width, keyboard.height)
-                                                                    : _jollaDragThreshold
+        return ours && (swipeConfig.value === "off" || swipeTyping || keyboard.layout.editView === true)
+                ? Math.max(keyboard.width, keyboard.height) : _jollaDragThreshold
     }
     readonly property real _jollaDragThreshold: Theme.startDragDistance * 2   // jolla-keyboard.qml's
     on_DragThresholdChanged: _applyDragThreshold()
@@ -873,9 +861,9 @@ KeyboardLayout {
         longPressDelay: parrotfishLayout.longPressDelay
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
         field: MInputMethodQuick
-        android: FieldText.android(MInputMethodQuick)
+        androidField: FieldText.android(MInputMethodQuick)
         hasSelection: MInputMethodQuick.hasSelection
-        hidden: MInputMethodQuick.hiddenText
+        hidden: MInputMethodQuick.hiddenText || parrotfishLayout.passwordField
         pasteEnabled: typeof keyboard !== "undefined" && keyboard.pasteEnabled === true
         onPasteRequested: {
             var handler = typeof keyboard !== "undefined" ? keyboard.inputHandler : null
@@ -884,6 +872,7 @@ KeyboardLayout {
             else
                 MInputMethodQuick.sendCommit(Clipboard.text)
         }
+        onKeysAboutToSend: parrotfishLayout.editSession.beforeKeys()
         onCloseRequested: parrotfishLayout.editView = false
     }
 

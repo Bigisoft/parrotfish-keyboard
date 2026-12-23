@@ -984,11 +984,12 @@ Item {
             editField.clear()
             var sender = makeEdit("EditSender.qml", {"field": editField})
             verify(sender.send("textEnd", true))
-            compare(editField.keys, [[Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick]])
+            compare(editField.keys, [[Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick],
+                                     [Qt.Key_End, Qt.ShiftModifier, Maliit.KeyClick]], "Ctrl+End, then End")
             verify(sender.send("copy", true))
-            compare(editField.keys[1], [Qt.Key_C, Qt.ControlModifier, Maliit.KeyClick], "no Shift on Copy")
+            compare(editField.keys[2], [Qt.Key_C, Qt.ControlModifier, Maliit.KeyClick], "no Shift on Copy")
             verify(!sender.send("select", false), "Select sends nothing")
-            compare(editField.keys.length, 2)
+            compare(editField.keys.length, 3)
             compare(editField.commits, [])
             editField.clear()
             sender.android = true
@@ -1065,12 +1066,16 @@ Item {
             tap(editKey(panel, "right"))
             tap(editKey(panel, "textEnd"))
             compare(editField.keys, [[Qt.Key_Right, Qt.ShiftModifier, Maliit.KeyClick],
-                                     [Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick]])
+                                     [Qt.Key_End, Qt.ControlModifier | Qt.ShiftModifier, Maliit.KeyClick],
+                                     [Qt.Key_End, Qt.ShiftModifier, Maliit.KeyClick]])
             verify(panel.selecting, "moving keeps it on")
             tap(select)
             verify(!panel.selecting && !select.lit, "off again")
+            tap(editKey(panel, "textStart"))
+            compare(editField.keys.slice(3), [[Qt.Key_Home, Qt.ControlModifier, Maliit.KeyClick],
+                                              [Qt.Key_Home, 0, Maliit.KeyClick]], "Ctrl+Home, then Home")
             tap(editKey(panel, "left"))
-            compare(editField.keys[2], [Qt.Key_Left, 0, Maliit.KeyClick])
+            compare(editField.keys[5], [Qt.Key_Left, 0, Maliit.KeyClick])
         }
 
         function test_editCopyNeedsSelection() {
@@ -1135,6 +1140,77 @@ Item {
             verify(!note.visible)
         }
 
+        // The Android guess (FieldText.android) may flip while the panel
+        // is in use, which would move keys under the finger: the panel reads
+        // it as it opens and, for androidSettle ms, after another field takes
+        // the focus (its first reports), and holds it otherwise.
+        function test_editAndroidLatched() {
+            var panel = editPanel({"visible": false, "androidSettle": 100})
+            panel.androidField = true
+            verify(panel.android, "closed: follows the field")
+            panel.androidField = false
+            verify(!panel.android)
+            panel.androidField = true
+            panel.visible = true
+            verify(panel.android, "read as it opens")
+            panel.androidField = false
+            verify(panel.android, "held while open")
+            verify(!editKey(panel, "left").enabled, "the keys don't move under the finger")
+            editField.focusTargetChanged(true)
+            verify(!panel.android, "read again for another field")
+            panel.androidField = true
+            verify(panel.android, "followed while the new field reports")
+            wait(250)
+            panel.androidField = false
+            verify(panel.android, "held again once it settled")
+            panel.visible = false
+            verify(!panel.android, "closed: follows the field again")
+            panel.androidField = true
+            panel.visible = true
+            verify(panel.android, "read on the next open")
+        }
+
+        // A long press felt after the panel hid (the hold timer was running)
+        // or on a key that turned off sends nothing.
+        function test_editHoldAfterHide() {
+            var panel = editPanel({"longPressDelay": 100, "repeatInterval": 30})
+            var key = editKey(panel, "right")
+            press(key)
+            panel.visible = false
+            wait(250)
+            compare(editField.keys, [], "hidden before the long press")
+            cancel(key)
+            panel.visible = true
+            key = editKey(panel, "delete")
+            press(key)
+            key.enabled = false
+            wait(250)
+            compare(editField.keys, [], "the key turned off")
+            cancel(key)
+            panel.visible = false
+            panel.run("delete")
+            compare(editField.keys, [], "the panel runs nothing while hidden")
+        }
+
+        // The layout's text: a long press on the panel's space opens no
+        // layout or voice menu, and a finger drifting on a held arrow starts
+        // no layout swipe.
+        function test_editPanelGestures() {
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/voice/LayoutMenu.qml"), false)
+            x.send()
+            verify(/if \(_open \|\| hold\.running[^)]*\|\| layout\.editView\)\s*return/.test(x.responseText),
+                   "the space menu skips the edit panel")
+            x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/ParrotfishKeyboard.qml"), false)
+            x.send()
+            var text = x.responseText
+            var threshold = text.indexOf("readonly property real _dragThreshold: {")
+            verify(threshold > 0, "the drag threshold")
+            var block = text.slice(threshold, text.indexOf("\n    }\n", threshold))
+            verify(block.indexOf("keyboard.layout.editView === true") > 0, "no layout swipe on the edit panel: " + block)
+        }
+
         function test_editPaste() {
             var panel = editPanel()
             var pasted = spy(panel, "pasteRequested")
@@ -1180,6 +1256,68 @@ Item {
             verify(!panel.selecting, "another field ends it")
         }
 
+        // A handler as the edit session sees it: begun and ended count its
+        // cursorSlideBegin and cursorSlideEnd calls.
+        function editHandler() {
+            return createTemporaryQmlObject('import QtQuick 2.15; QtObject {'
+                + ' property bool allows: true; property string preedit: ""; property int begun: 0;'
+                + ' property int ended: 0; function canSlideCursor() { return allows }'
+                + ' function cursorSlideBegin() { begun++; preedit = "" }'
+                + ' function cursorSlideEnd() { ended++ } }', root)
+        }
+
+        // The panel's session with the handler (EditSession): told as the
+        // panel opens and closes, refused by it, and a word in preedit sent
+        // in before the panel's keys.
+        function test_editSession() {
+            var session = makeEdit("EditSession.qml")
+            var h = editHandler()
+            verify(session.begin(h), "opens")
+            compare(h.begun, 1, "the handler told")
+            session.beforeKeys()
+            compare(h.begun, 1, "nothing in preedit: nothing to do")
+            h.preedit = "tha"
+            session.beforeKeys()
+            compare(h.begun, 2, "a word in preedit goes in before the keys")
+            compare(h.preedit, "")
+            session.end()
+            compare(h.ended, 1, "told as it closes")
+            session.end()
+            compare(h.ended, 1, "only once")
+            h.preedit = "tha"
+            session.beforeKeys()
+            compare(h.begun, 2, "closed: not its business")
+            h.allows = false
+            verify(!session.begin(h), "the handler refuses (a Chinese composition)")
+            compare(h.begun, 2, "refused: not told")
+            session.end()
+            compare(h.ended, 1, "nor told of the close")
+            verify(session.begin(null), "no handler: opens")
+            session.end()
+            var plain = createTemporaryQmlObject('import QtQuick 2.15; QtObject { property string preedit: "x" }', root)
+            verify(session.begin(plain), "a handler without the calls (the plain one): opens")
+            session.beforeKeys()
+            session.end()
+        }
+
+        // The panel asks for the preedit to go in before every key it sends.
+        function test_editKeysAboutToSend() {
+            var panel = editPanel()
+            var seen = []
+            panel.keysAboutToSend.connect(function() { seen.push(editField.keys.length + editField.commits.length) })
+            tap(editKey(panel, "left"))
+            compare(seen, [0], "before the arrow's key")
+            tap(editKey(panel, "select"))
+            compare(seen, [0], "Select sends nothing")
+            tap(editKey(panel, "paste"))
+            compare(seen, [0], "Paste is the handler's")
+            tap(editKey(panel, "delete"))
+            compare(seen, [0, 1], "before Delete's key")
+            panel.android = true
+            tap(editKey(panel, "delete"))
+            compare(seen, [0, 1, 2], "before the deleting commit")
+        }
+
         // The text editing panel's glue in ParrotfishKeyboard.qml, checked
         // by its text: in place of the rows, closed with the others, the
         // handler told as it opens and closes.
@@ -1197,9 +1335,25 @@ Item {
             verify(text.indexOf("_rowsShown: !emojiView && !voiceView && !clipboardView && !editView") >= 0,
                    "the rows hide")
             verify(/if \(closed\.indexOf\("edit"\) >= 0\)\s*editView = false/.test(text), "closed by the others")
-            verify(/handler\.cursorSlideBegin\(\)/.test(text) && /handler\.cursorSlideEnd\(\)/.test(text),
-                   "the handler told")
+            verify(/property QtObject editSession: EditSession \{\s*\}/.test(text), "the session")
+            var changed = text.indexOf("onEditViewChanged: {")
+            var begin = text.indexOf("if (editSession.begin(_handlerInUse))", changed)
+            var close = text.indexOf("_closePanelsFor(\"edit\")", changed)
+            var refused = text.indexOf("editView = false", changed)
+            var end = text.indexOf("editSession.end()", changed)
+            verify(changed > 0 && begin > changed, "opening asks the handler")
+            verify(close > begin && refused > close && end > refused,
+                   "only once it agrees are the other panels closed; refused, the panel stays shut")
+            verify(text.indexOf("cursorSlideBegin") < 0, "the handler told through the session only")
+            verify(/onKeysAboutToSend: parrotfishLayout\.editSession\.beforeKeys\(\)/.test(text),
+                   "a word in preedit goes in before the panel's keys")
             verify(/onInputHandlerChanged: \{[^}]*editView = false/.test(text), "closed with another handler")
+            var block = text.slice(panel, text.indexOf("\n    }\n", panel))
+            verify(/\n        androidField: FieldText\.android\(MInputMethodQuick\)\n/.test(block),
+                   "the Android guess, latched by the panel")
+            verify(!/\n        android:/.test(block), "not bound live")
+            verify(/\n        hidden: MInputMethodQuick\.hiddenText \|\| parrotfishLayout\.passwordField\n/.test(block),
+                   "no Copy or Cut in a password field, also once shown")
             verify(text.indexOf("\"edit\": editPanelOn") >= 0, "the tool row's edit key with the switch")
             verify(text.indexOf("key: \"/apps/parrotfish-keyboard/edit-panel\"") >= 0, "the switch")
         }

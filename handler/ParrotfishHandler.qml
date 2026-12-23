@@ -796,9 +796,16 @@ InputHandler {
         return true
     }
 
+    // The text editing panel is open: its Backspace only deletes. A word
+    // reopened as preedit would sit under the panel's next arrow, which a
+    // TextEdit doesn't commit (the text would jump).
+    function _editPanelOpen() {
+        return !!keyboard.layout && keyboard.layout.editView === true
+    }
+
     // Backspace right after an undo: back into the word as it was typed.
     function _reopenUndone(undone) {
-        if (undone === null || !FieldText.readable(MInputMethodQuick))
+        if (undone === null || _editPanelOpen() || !FieldText.readable(MInputMethodQuick))
             return false
         var now = FieldText.before(MInputMethodQuick)
         var corrected = undone.corrected + undone.suffix
@@ -815,7 +822,7 @@ InputHandler {
 
     // Backspace right after a word: the character goes, the word is typed again.
     function _reopenWordBehind(fieldReported) {
-        if (!fieldReported || !FieldText.readable(MInputMethodQuick))
+        if (!fieldReported || _editPanelOpen() || !FieldText.readable(MInputMethodQuick))
             return false
         return _reopenBefore(MInputMethodQuick.surroundingText, MInputMethodQuick.cursorPosition - 1, [])
     }
