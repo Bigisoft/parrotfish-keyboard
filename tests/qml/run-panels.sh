@@ -29,8 +29,10 @@ cd "$TMP"
 HOME="$TMP/home" PARROTFISH_DATA_DIR="$BUILD/data" \
     QML2_IMPORT_PATH="$TMP/imports" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
     timeout 120 "$RUNNER" -input tst_panels.qml 2>&1 | tee "$TMP/log"
-# not Qt 5.15's about the Connections syntax Qt 5.6 needs
-if grep -E '\.(qml|js):[0-9]+(:[0-9]+)?: ' "$TMP/log" | grep -v 'Implicitly defined onFoo'; then
+# not Qt 5.15's about the Connections syntax Qt 5.6 needs, nor the theme's
+# icons (Silica's image provider, only on the phone)
+if grep -E '\.(qml|js):[0-9]+(:[0-9]+)?: ' "$TMP/log" | grep -v -e 'Implicitly defined onFoo' \
+        -e 'Invalid image provider: image://theme/'; then
     echo "FAIL!  : QML warnings above"
     exit 1
 fi
