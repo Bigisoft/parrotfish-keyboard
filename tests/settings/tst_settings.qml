@@ -332,6 +332,21 @@ Item {
             compare(ClipboardHistory.texts(4005 + 3600000), ["t10", "t9", "t8", "t7", "t6"], "after an hour: gone")
             ClipboardHistory.clear()
             compare(ClipboardHistory.texts(0), [])
+            ClipboardHistory.add("old", 0)
+            ClipboardHistory.add("new", 3600001)
+            compare(ClipboardHistory._items.length, 1, "an expired text goes as the next is copied")
+            ClipboardHistory.add("older", 7200000)
+            ClipboardHistory.prune(7200002 + 3600000)
+            compare(ClipboardHistory._items.length, 0, "pruned without being read")
+            verify(!ClipboardHistory.add(new Array(10002).join("x"), 0), "too long: not kept")
+            verify(ClipboardHistory.add(new Array(10001).join("x"), 0))
+            ClipboardHistory.clear()
+            // The panel's pages: perPage texts each, at least one.
+            compare(ClipboardHistory.pages(0, 3), 1)
+            compare(ClipboardHistory.pages(7, 3), 3)
+            compare(ClipboardHistory.clampPage(2, 7, 4), 1, "fewer pages after a rotation")
+            compare(ClipboardHistory.clampPage(-1, 7, 4), 0)
+            compare(ClipboardHistory.clampPage(1, 0, 4), 0)
         }
 
         function test_layout() {
@@ -343,6 +358,8 @@ Item {
             verify(find(p, function(i) { return i.__inputMethodExtensions !== undefined }) !== null, "preview")
             var clipboard = byLabel(p, "Clipboard history")
             verify(clipboard !== null && !clipboard.checked, "off by default")
+            verify(clipboard.description.indexOf("passwords copied in other apps too") >= 0,
+                   "says that every copy is kept: " + clipboard.description)
             clipboard.clicked(null)
             compare(Dconf.values["/apps/parrotfish-keyboard/clipboard-history"], true)
             Dconf.values = {}

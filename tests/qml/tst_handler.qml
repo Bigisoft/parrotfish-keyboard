@@ -35,6 +35,7 @@ Item {
         property bool numberRowOn: numberRow
         property bool automaticCapitals: true
         property bool emojiView: false
+        property bool passwordField: false
         width: 1080; height: 800
         Repeater {
             model: letters.numberRow ? "1234567890".split("") : []
@@ -426,6 +427,18 @@ Item {
             Clipboard.text = "secret"
             MInputMethodQuick.hiddenText = false
             compare(ClipboardHistory.texts(Clock.now()), ["third", "second"], "not while a password field is open")
+            MInputMethodQuick.extensions = { "maliit-inputmethod-hints": 1 }
+            Clipboard.text = "hinted"
+            MInputMethodQuick.extensions = { "maliit-inputmethod-hints": 2 }
+            Clipboard.text = "sensitive"
+            MInputMethodQuick.extensions = {}
+            withNumbers.passwordField = true   // a password, shown ("show password" drops the hints)
+            Clipboard.text = "shown"
+            withNumbers.passwordField = false
+            compare(ClipboardHistory.texts(Clock.now()), ["third", "second"], "nor a hidden, sensitive or shown password")
+            MInputMethodQuick.committedText = ""
+            plainHandler.pasteText("plain")
+            compare(MInputMethodQuick.committedText, "plain", "the plain handler types a pick too")
             context("Hi ")
             MInputMethodQuick.committedText = ""
             handler.pasteText("second")
