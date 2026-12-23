@@ -970,29 +970,29 @@ TestCase {
     }
 
     function test_editEnabled() {
-        var native = {"android": false, "hasSelection": false, "hidden": false, "pasteEnabled": true}
+        var plain = {"android": false, "hasSelection": false, "hidden": false, "pasteEnabled": true}
         var cursor = ["left", "right", "up", "down", "lineStart", "lineEnd", "textStart", "textEnd",
                       "select", "selectAll"]
         for (var i = 0; i < cursor.length; ++i) {
-            verify(EditKeys.enabled(cursor[i], native), cursor[i])
+            verify(EditKeys.enabled(cursor[i], plain), cursor[i])
             verify(!EditKeys.enabled(cursor[i], {"android": true, "hasSelection": true, "pasteEnabled": true}),
                    cursor[i] + " in an Android app")
         }
-        verify(!EditKeys.enabled("copy", native), "nothing selected")
-        verify(!EditKeys.enabled("cut", native))
+        verify(!EditKeys.enabled("copy", plain), "nothing selected")
+        verify(!EditKeys.enabled("cut", plain))
         var selected = {"android": false, "hasSelection": true, "hidden": false, "pasteEnabled": true}
         verify(EditKeys.enabled("copy", selected))
         verify(EditKeys.enabled("cut", selected))
         verify(!EditKeys.enabled("copy", {"android": false, "hasSelection": true, "hidden": true}), "a password")
         verify(!EditKeys.enabled("cut", {"android": false, "hasSelection": true, "hidden": true}))
         verify(!EditKeys.enabled("copy", {"android": true, "hasSelection": true}), "Android")
-        verify(EditKeys.enabled("paste", native))
+        verify(EditKeys.enabled("paste", plain))
         verify(!EditKeys.enabled("paste", {"pasteEnabled": false}), "an empty clipboard")
         verify(EditKeys.enabled("paste", {"android": true, "pasteEnabled": true}), "pasting works in Android apps")
         var live = ["delete", "backspace", "enter", "space", "keyboard"]
         for (i = 0; i < live.length; ++i) {
             verify(EditKeys.enabled(live[i], {"android": true, "hidden": true}), live[i])
-            verify(EditKeys.enabled(live[i], native), live[i])
+            verify(EditKeys.enabled(live[i], plain), live[i])
         }
     }
 
