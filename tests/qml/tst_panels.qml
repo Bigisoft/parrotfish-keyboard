@@ -30,6 +30,20 @@ Item {
         property bool moving: false
         property bool hasHorizontalPadding: false
         function cancelTouchPoint() {}
+
+        // Jolla's touch area, as TouchArea.find() knows it: the tests send
+        // its signals with { pointId, x, y } in its coordinates.
+        Item {
+            id: touchArea
+            width: root.width
+            height: root.height
+            property int maximumTouchPoints: 10
+            property bool mouseEnabled: true
+            signal pressed(var touchPoints)
+            signal updated(var touchPoints)
+            signal released(var touchPoints)
+            signal canceled(var touchPoints)
+        }
     }
     QtObject {
         id: geometry
@@ -517,10 +531,30 @@ Item {
             return null
         }
 
-        // A touch that starts on `key` (KeyboardBase sets lastInitialKey first).
+        // Finger `id` on the touch area at x, y of `item` (default: its
+        // middle).
+        function touchPoint(id, item, x, y) {
+            var p = touchArea.mapFromItem(item, x !== undefined ? x : item.width / 2,
+                                          y !== undefined ? y : item.height / 2)
+            return [{"pointId": id, "x": p.x, "y": p.y}]
+        }
+
+        // A touch that starts on `key` (KeyboardBase sets lastInitialKey
+        // first). The touch area's signal reaches the row as it reaches
+        // Jolla's handler, here after it.
         function toolTap(key) {
+            touchArea.pressed(touchPoint(1, key))
             keyboard.lastInitialKey = key
             tap(key)
+            touchArea.released(touchPoint(1, key))
+        }
+
+        // The same, held for `ms`.
+        function toolHold(key, ms) {
+            touchArea.pressed(touchPoint(1, key))
+            keyboard.lastInitialKey = key
+            hold(key, ms)
+            touchArea.released(touchPoint(1, key))
         }
 
         function toolRow(tools, props) {
@@ -600,6 +634,7 @@ Item {
             var activated = spy(row, "activated")
             var key = toolKey(row, "voice")
             var played = buttonPressEffect.played
+            touchArea.pressed(touchPoint(1, key))
             keyboard.lastInitialKey = key
             press(key)
             wait(300)
@@ -608,6 +643,7 @@ Item {
             compare(activated.signalArguments[0][1], true)
             compare(buttonPressEffect.played, played + 1, "felt as a long press")
             release(key)
+            touchArea.released(touchPoint(1, key))
             compare(activated.count, 1, "the release adds nothing")
         }
 
@@ -625,6 +661,49 @@ Item {
             row.visible = true
             tap(letter)
             verify(row.lastCharacterPress > 0, "shown")
+        }
+
+        // A touch that starts on no key (a gap, under a short list) and
+        // slides onto a tool key: Jolla takes the tool key as the touch's
+        // first key, the row knows better. Neither a tap nor a hold.
+        function test_toolKeyFromNoKeyRefused() {
+            var row = toolRow(["emoji", "clipboard", "voice"], {"delay": 100})
+            var activated = spy(row, "activated")
+            var key = toolKey(row, "clipboard")
+            var played = buttonPressEffect.played
+            touchArea.pressed(touchPoint(1, row, key.x + key.width / 2, row.height + 40))
+            keyboard.lastInitialKey = null
+            touchArea.updated(touchPoint(1, key))
+            keyboard.lastInitialKey = key   // KeyboardBase: the first key the touch meets
+            tap(key)
+            touchArea.released(touchPoint(1, key))
+            compare(activated.count, 0, "a slide from no key: no tap")
+            wait(10)
+            touchArea.pressed(touchPoint(2, row, key.x + key.width / 2, row.height + 40))
+            keyboard.lastInitialKey = null
+            touchArea.updated(touchPoint(2, key))
+            keyboard.lastInitialKey = key
+            hold(key, 300)
+            touchArea.released(touchPoint(2, key))
+            compare(activated.count, 0, "nor a hold")
+            compare(buttonPressEffect.played, played, "not felt")
+            wait(10)
+            toolTap(key)
+            compare(activated.count, 1, "a touch that starts on it counts")
+        }
+
+        // The row may hear of the lift before Jolla's handler clicks the
+        // key: the tap still counts.
+        function test_toolKeyLiftHeardFirst() {
+            var row = toolRow(["emoji", "clipboard", "voice"])
+            var activated = spy(row, "activated")
+            var key = toolKey(row, "voice")
+            touchArea.pressed(touchPoint(3, key))
+            keyboard.lastInitialKey = key
+            press(key)
+            touchArea.released(touchPoint(3, key))
+            release(key)
+            compare(activated.count, 1)
         }
 
         // A long press the tap rule refuses is not felt either.
@@ -687,8 +766,7 @@ Item {
             toolTap(key)
             compare(taken.count, 1)
             compare(activated.count, 0)
-            keyboard.lastInitialKey = key
-            hold(key, 300)
+            toolHold(key, 300)
             compare(activated.count, 1)
             compare(activated.signalArguments[0][0], "emoji")
             compare(activated.signalArguments[0][1], true)
