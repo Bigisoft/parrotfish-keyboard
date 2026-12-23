@@ -25,8 +25,8 @@ Item {
     signal picked(string text)
     signal closeRequested()
 
-    // Read when shown and after a change here: the list doesn't change
-    // while the panel is open (copying needs another app).
+    // Read when shown, after a change here and every minute while shown
+    // (texts expire, ages grow; copying needs another app).
     // Emptied when hidden: nothing is kept here past its hour or a Clear.
     property var texts: []
     property var minutes: []   // each text's age
@@ -45,6 +45,13 @@ Item {
             refresh()
         else
             texts = []
+    }
+
+    Timer {
+        interval: 60000
+        repeat: true
+        running: panel.visible
+        onTriggered: panel.refresh()
     }
 
     // Selecting: the texts ticked, across pages. Nothing is typed meanwhile.
