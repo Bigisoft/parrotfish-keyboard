@@ -64,6 +64,7 @@ ListItem {
         Label {
             width: parent.width
             truncationMode: TruncationMode.Fade
+            textFormat: Text.PlainText
             text: ChineseData.name
             color: item.highlighted ? Theme.highlightColor : Theme.primaryColor
         }

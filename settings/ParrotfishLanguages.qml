@@ -368,6 +368,7 @@ Page {
                                 Label {
                                     width: parent.width
                                     truncationMode: TruncationMode.Fade
+                                    textFormat: Text.PlainText
                                     text: installedItem.language.name
                                     color: installedItem.highlighted ? Theme.highlightColor : Theme.primaryColor
                                 }
@@ -376,6 +377,7 @@ Page {
                                     truncationMode: TruncationMode.Fade
                                     font.pixelSize: Theme.fontSizeExtraSmall
                                     color: installedItem.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                                    textFormat: Text.PlainText
                                     text: page.source(installedItem.language)
                                 }
                             }
