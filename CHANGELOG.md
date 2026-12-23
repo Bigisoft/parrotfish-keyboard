@@ -12,6 +12,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 - Bulgarian, and on some phones Russian and Ukrainian: the letters could
   become narrow after the phone was turned while the keyboard was closed.
 - *Auto (拼音)* typed `，` and `。` in password fields.
+- The field to try the keyboard in, on the settings pages: a long press
+  selects a word, and a tap elsewhere after it no longer removes letters.
 
 ## 1.6.1 (2026-12-22)
 
