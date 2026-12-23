@@ -35,6 +35,7 @@ Item {
         property bool numberRowOn: numberRow
         property bool automaticCapitals: true
         property bool emojiView: false
+        property bool editView: false
         property bool passwordField: false
         width: 1080; height: 800
         Repeater {
@@ -2318,6 +2319,77 @@ Item {
                 + ' property bool clipboardAllowed: true }', root)
             compare(c.available, true, "a layout without the row")
             c.destroy()
+        }
+
+        // The text editing panel's button, next to the clipboard button:
+        // only with the switch on (editAllowed), not during voice input
+        // (allowed), not with the tool row on, only with a layout that has
+        // the panel.
+        function test_editButton() {
+            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true;'
+                + ' property bool toolRowOn: false } }', root)
+            var toggled = 0
+            b.toggleRequested.connect(function() { toggled++ })
+            compare(b.available, true)
+            compare(b.visible, true)
+            compare(b.open, false)
+            verify(b.iconSource.indexOf("icon-m-text-input") >= 0, b.iconSource)
+            b.clicked(null)
+            compare(toggled, 1, "a tap asks for the panel")
+            b.layout.editView = true
+            compare(b.open, true)
+            verify(b.iconSource.indexOf("icon-m-keyboard") >= 0, "open: back to the keyboard")
+            b.layout.editView = false
+            b.layout.editAllowed = false
+            compare(b.available, false, "the switch off")
+            compare(b.visible, false)
+            b.layout.editAllowed = true
+            b.allowed = false
+            compare(b.available, false, "voice running")
+            b.allowed = true
+            b.layout.toolRowOn = true
+            compare(b.available, false, "the tool row has it")
+            b.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool emojiView: false }', root)
+            compare(b.available, false, "a layout without the panel")
+            b.layout = null
+            compare(b.available, false, "no layout")
+            b.destroy()
+        }
+
+        // Each bar puts the edit button right next to the clipboard button.
+        function test_editButtonInTheBars() {
+            var files = ["handlers/ParrotfishHandler.qml", "handlers/ParrotfishPlainHandler.qml"]
+            for (var i = 0; i < files.length; ++i) {
+                var x = new XMLHttpRequest()
+                x.open("GET", Qt.resolvedUrl(files[i]), false)
+                x.send()
+                var text = x.responseText
+                var bar = text.indexOf("topItem: Component")
+                var column = text.indexOf("verticalItem: Component")
+                verify(bar > 0 && column > bar, files[i])
+                var button = text.indexOf("EditBarButton {", bar)
+                verify(button > bar && button < column, files[i] + ": in the bar")
+                verify(/EditBarButton \{[^}]*anchors \{ right: clipboardButton\.left;/.test(text.slice(bar, column)),
+                       files[i] + ": left of the clipboard button")
+                verify(text.indexOf("EditBarButton {", column) > column, files[i] + ": in split's middle column")
+                verify(text.slice(bar, column).indexOf("right: editButton.left") > 0,
+                       files[i] + ": the suggestions end at it")
+            }
+        }
+
+        // The edit panel moves the cursor: no word is taken back while it
+        // is open; closing it (cursorSlideEnd) checks again.
+        function test_noTakeBackWhileEditing() {
+            context("I think ")
+            withNumbers.editView = true
+            putCursor("I think teh cat", 11)
+            compare(handler.preedit, "", "not while the panel is open")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            wait(450)
+            compare(handler.preedit, "teh", "taken back once it closes")
+            handler.reset()
         }
 
         // A tool row key (toolKey) as Jolla's touch area clicks it.
