@@ -311,6 +311,10 @@ Item {
             verify(!KeySettings.keysLeft("", false, "", "left", "right"), "... unless it was off")
             verify(KeySettings.keysLeft("", false, true, "right", "left"), "1.6.0's language keys on the left")
             verify(!KeySettings.keysLeft("", true, "", "right", "left"), "... unless they were off")
+            compare(KeySettings.stockLayouts(["en.qml", "parrotfish.qml", "bg.qml", "parrotfish_jcuken.qml"]),
+                    ["en.qml", "bg.qml"])
+            compare(KeySettings.stockLayouts(["parrotfish.qml"]), ["en.qml"], "none left: English")
+            compare(KeySettings.stockLayouts(undefined), ["en.qml"])
         }
 
         function test_layout() {
@@ -605,6 +609,25 @@ Item {
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
             p.destroy()
+        }
+
+        // Back to Jolla's keyboards asks first, then leaves only Jolla's
+        // layouts enabled and one of them in use; Restart keyboard is there.
+        function test_stockAndRestart() {
+            Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "bg.qml"],
+                            "/sailfish/text_input/active_layout": "parrotfish.qml"}
+            var s = load("ParrotfishSettings.qml")
+            verify(byLabel(s, "Restart keyboard") !== null)
+            Remorse.last = null
+            byLabel(s, "Back to Jolla's keyboards").clicked()
+            verify(Remorse.last !== null, "remorse first")
+            compare(Remorse.last.text, "Parrotfish keyboards off")
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "parrotfish.qml", "not before the timer")
+            Remorse.last.fn()
+            compare(Dconf.values["/sailfish/text_input/enabled_layouts"], ["en.qml", "bg.qml"])
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "en.qml")
+            s.destroy()
+            Dconf.values = {}
         }
 
         // Reset asks first (remorse), then unsets every key, hidden and
