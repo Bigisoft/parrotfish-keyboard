@@ -46,6 +46,13 @@ AccentedCharacterKey {
         text: letterKey.fontSizeMode === Text.HorizontalFit ? letterKey.keyText : ""
     }
 
+    // The typing diagnostics: which key typed (TypingDiag.qml).
+    onClicked: {
+        var layout = keyBackground.layout
+        if (layout && layout.typingDiag === true && layout._swipeGate)
+            layout._swipeGate.diag.click(text)
+    }
+
     KeyBackground {
         id: keyBackground
         functionLook: parent.sticky && !parent._symbols

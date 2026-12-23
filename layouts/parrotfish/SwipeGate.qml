@@ -20,6 +20,10 @@ Item {
     property QtObject pager: null     // Jolla's keyboard
     property real distance: 100       // sideways travel before the layouts follow the finger
     property int quietTime: 300       // ms without a press or release before a touch may swipe
+    property bool debug: false        // TypingDiag: the typing diagnostics
+    property bool shown: true         // the keyboard is up (TypingDiag's lag timer)
+    property real themeDragDistance: 0
+    readonly property Item diag: typingDiag
     readonly property bool open: _open
     property bool _open: false
     property int _id: -1              // the touch that may become a swipe
@@ -60,9 +64,34 @@ Item {
         id: touches
         area: gate.area
         pager: gate.pager
-        onPressed: gate._pressed(points)
-        onUpdated: gate._updated(points)
-        onReleased: gate._released(points)
+        onPressed: {
+            var quiet = gate._quiet
+            gate._pressed(points)
+            if (typingDiag.recording)
+                typingDiag.touch("press", points, quiet, touches.held)
+        }
+        onUpdated: {
+            var quiet = gate._quiet
+            gate._updated(points)
+            if (typingDiag.recording)
+                typingDiag.touch("update", points, quiet, touches.held)
+        }
+        onReleased: {
+            var quiet = gate._quiet
+            gate._released(points)
+            if (typingDiag.recording)
+                typingDiag.touch(canceled ? "cancel" : "release", points, quiet, touches.held)
+        }
+    }
+
+    TypingDiag {
+        id: typingDiag
+        debug: gate.debug
+        active: gate.active
+        shown: gate.shown
+        pager: gate.pager
+        owner: gate
+        themeDragDistance: gate.themeDragDistance
     }
 
     Connections {
@@ -120,8 +149,11 @@ Item {
             return
         }
         var dx = Math.abs(p.x - _x0), dy = Math.abs(p.y - _y0)
-        if (dx >= distance && dx >= 2 * dy)
+        if (dx >= distance && dx >= 2 * dy) {
             _open = true
+            if (typingDiag.recording)
+                typingDiag.gateOpened(_id, p.x - _x0, p.y - _y0)
+        }
     }
 
     function _released(points) {

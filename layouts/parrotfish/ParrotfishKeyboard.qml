@@ -561,8 +561,36 @@ KeyboardLayout {
         distance: typeof keyboard !== "undefined"
                   ? Math.max(parrotfishLayout._jollaDragThreshold * 2, Math.min(keyboard.width, keyboard.height) / 10)
                   : 100
+        debug: parrotfishLayout.typingDiag
+        shown: MInputMethodQuick.active
+        themeDragDistance: Theme.startDragDistance
     }
     readonly property bool swipeOpen: _swipeGate.open
+    // Typing diagnostics in the journal (TypingDiag.qml), for test builds:
+    // dconf write /apps/parrotfish-keyboard/debug-swipe true
+    readonly property bool typingDiag: debugSwipeConfig.value === true || debugSwipeConfig.value === "true"
+    ConfigurationValue {
+        id: debugSwipeConfig
+        key: "/apps/parrotfish-keyboard/debug-swipe"   // false (the default), true
+        defaultValue: false
+    }
+    // What the field got, for the diagnostics: no connection while they are off.
+    Connections {
+        target: parrotfishLayout._swipeGate.diag.recording ? MInputMethodQuick : null
+        onSurroundingTextChanged: {
+            var text = MInputMethodQuick.surroundingText || ""
+            var cursor = MInputMethodQuick.cursorPosition
+            parrotfishLayout._swipeGate.diag.fieldText("commit", text.substring(Math.max(0, cursor - 3), cursor))
+        }
+    }
+    Connections {
+        target: parrotfishLayout._swipeGate.diag.recording && typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+        ignoreUnknownSignals: true
+        onPreeditChanged: {
+            var preedit = keyboard.inputHandler.preedit
+            parrotfishLayout._swipeGate.diag.fieldText("preedit", typeof preedit === "string" ? preedit : String(preedit))
+        }
+    }
     // The layout's own handler, served or not (the plain one swipes with it).
     readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
     // Swipe typing in the plain handler's fields (handlerchoice.js).
@@ -890,6 +918,7 @@ KeyboardLayout {
         id: layoutMenu
         z: 10
         layout: parrotfishLayout
+        onLayoutPicked: parrotfishLayout._swipeGate.diag.note("layout-menu", "index " + index)
         onVoiceRequested: {
             var handler = keyboard.inputHandler
             if (handler && typeof handler.startVoice === "function")
@@ -913,6 +942,7 @@ KeyboardLayout {
     Connections {
         target: MInputMethodQuick
         onActiveChanged: {
+            parrotfishLayout._swipeGate.diag.note("keyboard", MInputMethodQuick.active ? "shown" : "hidden")
             if (!MInputMethodQuick.active) {
                 parrotfishLayout._swipeGate.reset()
                 parrotfishLayout.emojiView = false

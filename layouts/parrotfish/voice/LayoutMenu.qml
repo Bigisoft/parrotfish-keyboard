@@ -21,6 +21,7 @@ Item {
     readonly property bool open: _open
 
     signal voiceRequested()
+    signal layoutPicked(int index)   // before it is shown
 
     readonly property int _voiceCell: -2
     readonly property bool _geometry: typeof geometry !== "undefined" && geometry.languageSelectionCellMargin !== undefined
@@ -156,8 +157,10 @@ Item {
             return
         if (_active === _voiceCell)
             menu.voiceRequested()
-        else if (!opening && _active !== canvas.activeIndex)
+        else if (!opening && _active !== canvas.activeIndex) {
+            menu.layoutPicked(_active)
             canvas.switchLayout(_active)
+        }
     }
 
     function _close() {
