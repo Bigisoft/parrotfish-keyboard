@@ -139,6 +139,7 @@ Item {
                 anchors { right: parent.right; rightMargin: Theme.paddingLarge * 1.5; verticalCenter: parent.verticalCenter }
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
+                textFormat: Text.PlainText
                 text: textKey.age
             }
 
@@ -153,6 +154,8 @@ Item {
                 maximumLineCount: textKey.height > Theme.itemSizeMedium ? 2 : 1
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
+                objectName: "text"
+                textFormat: Text.PlainText   // as copied: no markup, no images fetched
                 text: textKey.value.slice(0, 200).replace(/\s+/g, " ")
             }
         }
@@ -251,6 +254,7 @@ Item {
             Label {
                 anchors { left: parent.horizontalCenter; leftMargin: Theme.paddingLarge * 1.5; verticalCenter: parent.verticalCenter }
                 font.pixelSize: Theme.fontSizeSmall
+                textFormat: Text.PlainText
                 text: panel.ticks.length > 0 ? String(panel.ticks.length) : ""
             }
         }
