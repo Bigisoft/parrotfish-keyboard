@@ -311,6 +311,12 @@ Item {
             verify(!KeySettings.keysLeft("", false, "", "left", "right"), "... unless it was off")
             verify(KeySettings.keysLeft("", false, true, "right", "left"), "1.6.0's language keys on the left")
             verify(!KeySettings.keysLeft("", true, "", "right", "left"), "... unless they were off")
+            verify(KeySettings.numberRowOn(true, undefined, false), "unset: the number row in landscape too")
+            verify(KeySettings.numberRowOn("true", "true", false))
+            verify(!KeySettings.numberRowOn(true, false, false), "portrait only: none in landscape")
+            verify(KeySettings.numberRowOn(true, "false", true), "... but in portrait")
+            verify(!KeySettings.numberRowOn(false, true, true) && !KeySettings.numberRowOn("false", undefined, true),
+                   "no row: none in either")
         }
 
         function test_layout() {
@@ -331,6 +337,13 @@ Item {
             compare(digits.description, "A keypad behind the ?123 key")
             Dconf.values = {"/apps/parrotfish-keyboard/number-row-height": "100"}
             compare(digits.currentIndex, 1)
+            var landscape = byLabel(p, "Number row in landscape")
+            verify(landscape !== null && landscape.visible && landscape.checked, "on until chosen")
+            landscape.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/number-row-landscape"], false)
+            verify(!landscape.checked)
+            Dconf.values = {"/apps/parrotfish-keyboard/numpad": true}
+            verify(!landscape.visible, "no number row: nothing to choose")
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": true,
                             "/apps/parrotfish-keyboard/language-keys-side": "left"}
             compare(byLabel(p, "Language keys").currentIndex, 2)   // the full set
