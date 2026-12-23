@@ -262,7 +262,7 @@ Page {
                 key: "edit-panel"
                 defaultValue: true
                 text: qsTr("Text editing keys")
-                description: qsTr("Arrow keys, select, copy, cut and paste on a panel. In Android apps only delete and paste work: they take no cursor keys")
+                description: qsTr("Arrow keys, select, copy, cut and paste on a panel. In Android apps only Backspace, Delete, Paste, Enter and space work: they take no cursor keys")
             }
 
             SettingSwitch {
