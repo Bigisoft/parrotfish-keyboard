@@ -226,7 +226,7 @@ Item {
             width: controls.keyWidth
             height: controls.height
             visible: panel.selecting
-            icon.source: "image://theme/icon-m-select-all"
+            icon.source: "image://theme/icon-m-acknowledge"
             onClicked: panel.ticks = panel.ticks.length === panel.texts.length ? [] : panel.texts.slice()
         }
         FunctionKey {
