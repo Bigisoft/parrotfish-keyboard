@@ -28,6 +28,7 @@ HoldKey {
     signal offerTaken()
 
     objectName: "tool-" + tool
+    holdable: _counts
     background.visible: false
     // Blocked (voice running): its own icon, also while lit.
     readonly property string _icon: Tools.keyIcon(tool, lit, !enabled)

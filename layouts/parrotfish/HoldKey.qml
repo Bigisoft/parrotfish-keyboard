@@ -13,6 +13,9 @@ FunctionKey {
     id: holdKey
 
     property int delay: 500
+    // false: a long press does nothing, not even felt (a key that refuses
+    // this touch).
+    property bool holdable: true
     property bool _held: false
 
     signal held()
@@ -32,6 +35,8 @@ FunctionKey {
         id: hold
         interval: holdKey.delay
         onTriggered: {
+            if (!holdKey.holdable)
+                return
             holdKey._held = true
             if (typeof SampleCache !== "undefined")
                 SampleCache.play("/usr/share/sounds/jolla-ambient/stereo/keyboard_letter.wav")
