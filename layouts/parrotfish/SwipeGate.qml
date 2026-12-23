@@ -31,7 +31,10 @@ Item {
     property int _ticks: 0
 
     Component.onCompleted: if (!area && pager) area = TouchArea.find(pager)
-    onActiveChanged: if (!active) reset()
+    // Hidden: closed, but KeyTouches keeps the fingers a swipe took, whose next
+    // touch on the layout shown again may swipe. Only reset() (the keyboard
+    // closing) forgets them.
+    onActiveChanged: if (!active) _drop()
 
     // After a stall the timer fires once, and the touches that waited are
     // handled before its next tick.
