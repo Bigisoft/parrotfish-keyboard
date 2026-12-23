@@ -6,6 +6,7 @@
 // lifting before that. Jolla's touch area still calls clicked() after a
 // long press; it is not a tap then.
 import QtQuick 2.6
+import com.jolla.keyboard 1.0
 import "../.."
 
 FunctionKey {
