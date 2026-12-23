@@ -721,6 +721,21 @@ Item {
             compare(loadedBar(header).objectName, "barB")
         }
 
+        // The split's emoji key goes while the tool row is on (the row has it).
+        function test_emojiKeyLeavesForToolRow() {
+            var c = Qt.createComponent("com/jolla/layouts/parrotfish/emoji/EmojiButtonKey.qml")
+            verify(c.status === Component.Ready, c.errorString())
+            var withRow = Qt.createQmlObject('import QtQuick 2.15; Item { property bool splitActive: true;'
+                + ' property bool emojiAllowed: true; property bool toolRowOn: true; property int longPressDelay: 400 }', root)
+            var key = createTemporaryObject(c, root, {"layout": withRow})
+            compare(key.active, false, "the row has it")
+            withRow.toolRowOn = false
+            compare(key.active, true)
+            key.layout = Qt.createQmlObject('import QtQuick 2.15; Item { property bool splitActive: true;'
+                + ' property bool emojiAllowed: true; property int longPressDelay: 400 }', root)
+            compare(key.active, true, "a layout without the row")
+        }
+
         function test_clipboardAges() {
             ClipboardHistory.add("old", Clock.now() - 12 * 60000)
             showClipboard(["new"])
