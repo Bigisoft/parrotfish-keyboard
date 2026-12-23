@@ -15,6 +15,7 @@ import "handlerchoice.js" as HandlerChoice
 import "emoji"
 import "voice"
 import "clipboard"
+import "tools"
 
 KeyboardLayout {
     id: parrotfishLayout
@@ -225,7 +226,61 @@ KeyboardLayout {
     readonly property bool clipboardAllowed: clipboardHistoryOn && !_fieldKind.password
                                              && !MInputMethodQuick.extensions.pasteDisabled
     onClipboardAllowedChanged: if (!clipboardAllowed) clipboardView = false
-    onClipboardViewChanged: if (clipboardView) emojiView = false
+    onClipboardViewChanged: if (clipboardView) _closePanelsFor("clipboard")
+    // One panel at a time (Tools.panelsClosedBy): two would stack, the
+    // keyboard twice as tall.
+    function _closePanelsFor(opened) {
+        var closed = Tools.panelsClosedBy(opened)
+        if (closed.indexOf("emoji") >= 0)
+            emojiView = false
+        if (closed.indexOf("clipboard") >= 0)
+            clipboardView = false
+    }
+    // The tool row above the bar (tools/ToolHeader.qml), which then hosts the
+    // bar in place of Jolla's loader. Its keys: the pinned tools available
+    // here (Tools.pinned); none, as in password fields: an empty strip.
+    readonly property bool toolRowOn: toolRowConfig.value === true || toolRowConfig.value === "true"
+    readonly property int toolRowHeight: toolRowOn ? Tools.rowHeight(Theme.itemSizeSmall) : 0
+    readonly property bool barHosted: toolRowOn && !splitActive
+    // Where the bar ends, from the layout's top (the Chinese candidate grid).
+    readonly property int barBottom: toolRowHeight + (splitActive ? 0 : Theme.itemSizeSmall)
+    useTopItem: !splitActive && !toolRowOn
+    readonly property var _handlerInUse: typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+    readonly property var toolsPinned: Tools.pinned(toolsConfig.value, {
+        "emoji": emojiAllowed, "clipboard": clipboardAllowed, "edit": false,
+        "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function"
+    }, false)
+    readonly property bool toolsBlocked: !!_handlerInUse && _handlerInUse.toolsBlocked === true
+    onToolRowOnChanged: {
+        _scaleKeyHeight()
+        updateSizes()
+        if (splitActive)
+            _relayoutLater.restart()   // the split's emoji key goes or comes back
+    }
+    onToolRowHeightChanged: {
+        _scaleKeyHeight()
+        updateSizes()
+    }
+    function runTool(tool, held) {
+        if (tool === "emoji") {
+            emojiView = !emojiView
+        } else if (tool === "clipboard") {
+            clipboardView = !clipboardView
+        } else if (tool === "voice") {
+            if (_handlerInUse && typeof _handlerInUse.startVoice === "function")
+                _handlerInUse.startVoice()
+        }
+    }
+    ConfigurationValue {
+        id: toolRowConfig
+        key: "/apps/parrotfish-keyboard/tool-row"   // false (the default), true
+        defaultValue: false
+    }
+    ConfigurationValue {
+        id: toolsConfig
+        key: "/apps/parrotfish-keyboard/tools"   // tool ids, space separated ("": Tools.defaultPinned)
+        defaultValue: ""
+    }
     // For the handler's clipboard history: a password field, also once shown.
     readonly property bool passwordField: _fieldKind.password
     ConfigurationValue {
@@ -235,6 +290,8 @@ KeyboardLayout {
     }
     // Voice input's panel (voice/VoicePanel.qml) instead of the rows.
     property bool voiceView: false
+    // Here, not in runTool: the handler sets it, also when voice comes back.
+    onVoiceViewChanged: if (voiceView) _closePanelsFor("voice")
     // The voice package and its model are installed, and voice isn't off.
     // Not on the Chinese layout: the speech model has no Chinese.
     readonly property bool voiceEnabled: Voice.available && voiceConfig.value !== false && voiceConfig.value !== "false"
@@ -335,7 +392,7 @@ KeyboardLayout {
     onEmojiViewChanged: {
         if (emojiView) {
             emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
-            clipboardView = false
+            _closePanelsFor("emoji")
         }
     }
     // An emoji typed (the handlers tell); not from the settings' preview
@@ -447,7 +504,7 @@ KeyboardLayout {
     readonly property real _keyRows: (arrangement && arrangement.rows ? arrangement.rows.length : 3) + 1
                                      + (numberRowOn ? numberRowPercent / 100 : 0)
     on_KeyRowsChanged: {
-        if (!portraitMode && keyHeightPercent > 100) {
+        if (!portraitMode && (keyHeightPercent > 100 || toolRowOn)) {
             _scaleKeyHeight()
             updateSizes()
         }
@@ -656,6 +713,31 @@ KeyboardLayout {
     // Not one of Jolla's rows, whose sizing doesn't fit a shorter row: placed
     // by _placeNumbers().
     readonly property int _numberRowHeight: numberRowOn ? Math.round(keyHeight * numberRowPercent / 100) : 0
+
+    // First of the layout's own rows: Jolla's bar loader is off while it shows.
+    ToolHeader {
+        id: toolHeader
+        layout: parrotfishLayout
+        visible: parrotfishLayout.toolRowOn
+        row.tools: parrotfishLayout.toolRowOn ? parrotfishLayout.toolsPinned : []
+        row.gap: parrotfishLayout.avoidanceWidth
+        row.openTool: Tools.openTool(parrotfishLayout.emojiView, parrotfishLayout.clipboardView,
+                                     parrotfishLayout.voiceView)
+        row.blocked: parrotfishLayout.toolsBlocked
+        row.delay: parrotfishLayout.longPressDelay
+        row.current: parrotfishLayout.layoutInUse
+        row.offer: parrotfishLayout._handlerInUse && parrotfishLayout._handlerInUse.emoticonBefore
+                   ? parrotfishLayout._handlerInUse.emoticonBefore.emoji : ""
+    }
+    Connections {
+        target: toolHeader.row
+        onActivated: parrotfishLayout.runTool(tool, held)
+        onOfferTaken: {
+            var handler = parrotfishLayout._handlerInUse
+            if (handler && typeof handler.replaceEmoticon === "function")
+                handler.replaceEmoticon()
+        }
+    }
 
     Item {
         id: numberRow
@@ -1083,7 +1165,7 @@ KeyboardLayout {
         var jolla = portraitMode ? geometry.keyHeightPortrait : geometry.keyHeightLandscape
         var scaled = KeySettings.keyHeight(jolla, keyHeightPercent, portraitMode,
                                            Math.min(Screen.width, Screen.height),
-                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows)
+                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows, toolRowHeight)
         if (keyHeight !== scaled)
             keyHeight = scaled
     }

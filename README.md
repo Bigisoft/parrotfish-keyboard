@@ -31,7 +31,8 @@ What it adds to Jolla's keyboard:
 - **Emoji.** A button at the end of the suggestion bar opens an emoji
   panel, with your recent emoji first, skin tones and gender forms on long
   press, in colour. Type an emoticon such as `:-)` and the button offers
-  its emoji.
+  its emoji. With the *Tool row* on, emoji, clipboard history and voice
+  typing sit on a row of keys above the suggestions instead.
 - **Voice input,** recognised on the phone (aarch64): hold the spacebar and lift the finger on the microphone. The
   text appears as you speak, phrase by phrase, and is typed when you tap ✓.
   Tap or drag over words and say the replacement; undo takes back the last

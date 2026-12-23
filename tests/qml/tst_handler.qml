@@ -2291,6 +2291,89 @@ Item {
             b.destroy()
         }
 
+        // With the tool row on, the bar's emoji and clipboard buttons go (the
+        // row has them); off, or a layout without the row: as before.
+        function test_barButtonsLeaveForToolRow() {
+            var e = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EmojiBarButton {'
+                + ' height: 100; layout: QtObject { property bool emojiView: false; property bool emojiAllowed: true;'
+                + ' property bool toolRowOn: true } }', root)
+            compare(e.available, false, "the row has it")
+            compare(e.visible, false)
+            compare(e.width, 0)
+            e.layout.toolRowOn = false
+            compare(e.available, true)
+            compare(e.width, 100)
+            e.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool emojiView: false;'
+                + ' property bool emojiAllowed: true }', root)
+            compare(e.available, true, "a layout without the row")
+            e.destroy()
+            var c = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; ClipboardBarButton {'
+                + ' height: 100; layout: QtObject { property bool clipboardView: false;'
+                + ' property bool clipboardAllowed: true; property bool toolRowOn: true } }', root)
+            compare(c.available, false, "the row has it")
+            compare(c.visible, false)
+            c.layout.toolRowOn = false
+            compare(c.available, true)
+            c.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool clipboardView: false;'
+                + ' property bool clipboardAllowed: true }', root)
+            compare(c.available, true, "a layout without the row")
+            c.destroy()
+        }
+
+        // A tool row key (toolKey) as Jolla's touch area clicks it.
+        function toolKeyStub() {
+            return Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
+                + ' property int keyType: KeyType.FunctionKey; property string caption: "";'
+                + ' property string text: ""; property int key: 0; readonly property bool toolKey: true }', root)
+        }
+
+        // A tool tap is no typing: taken (Jolla's InputHandler stops there),
+        // nothing sent, the correction still undone by the next Backspace.
+        function test_toolKeyLeavesTyping() {
+            var e = handler.engine
+            e.setContext("I think ")   // tgat: no undos (as in test_redo)
+            e.preedit = "tgat"
+            e.rejectCorrection("tgat")
+            e.acceptCorrection("tgat")
+            e.preedit = ""
+            context("I think ")
+            MInputMethodQuick.insertsCommits = true
+            type("tgat ")
+            compare(MInputMethodQuick.surroundingText, "I think that ")
+            MInputMethodQuick.sentKeys = []
+            MInputMethodQuick.commits = []
+            keyboard.expandedPaste = true
+            var tool = toolKeyStub()
+            compare(tap(tool), true, "taken")
+            compare(MInputMethodQuick.commits, [], "nothing committed")
+            compare(MInputMethodQuick.sentKeys, [], "no key sent")
+            compare(keyboard.expandedPaste, true, "the paste row left as it was")
+            keyboard.expandedPaste = false
+            backspace()
+            compare(MInputMethodQuick.surroundingText, "I think tgat ", "the correction still undone")
+            e.acceptCorrection("tgat")
+            tool.destroy()
+        }
+
+        function test_toolKeyPlain() {
+            var clicked = 0
+            var count = function() { clicked++ }
+            plainHandler.keyClicked.connect(count)
+            var tool = toolKeyStub()
+            plainHandler.pressedKey = tool
+            compare(plainHandler.handleKeyClick(), true, "taken")
+            compare(clicked, 0, "not a key of the field")
+            plainHandler.keyClicked.disconnect(count)
+            plainHandler.pressedKey = null
+            tool.destroy()
+        }
+
+        // The tool row's keys are off while voice input runs.
+        function test_toolsBlockedWithVoice() {
+            compare(handler.toolsBlocked, false, "at rest")
+            compare(handler.toolsBlocked, handler.voiceActive)
+        }
+
         // An emoticon before the cursor: the emoji button offers its emoji,
         // replaceEmoticon() (a tap on it) puts it in the emoticon's place.
         function test_emoticon() {

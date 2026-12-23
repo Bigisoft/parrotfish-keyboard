@@ -26,7 +26,7 @@ cp "$HERE"/stubs-jolla/*.qml "$TMP/com/jolla/"
 cp -r "$SRC/layouts/parrotfish" "$TMP/com/jolla/layouts/"
 cp "$HERE/tst_panels.qml" "$TMP/"
 cd "$TMP"
-HOME="$TMP/home" PARROTFISH_DATA_DIR="$BUILD/data" \
+HOME="$TMP/home" QML_XHR_ALLOW_FILE_READ=1 PARROTFISH_DATA_DIR="$BUILD/data" \
     QML2_IMPORT_PATH="$TMP/imports" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
     timeout 120 "$RUNNER" -input tst_panels.qml 2>&1 | tee "$TMP/log"
 # not Qt 5.15's about the Connections syntax Qt 5.6 needs, nor the theme's

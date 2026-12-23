@@ -436,6 +436,48 @@ Item {
             compare(findGrid(), null)
         }
 
+        // With the tool row the bar ends lower (barBottom): the grid starts there.
+        function test_gridUnderTheBar() {
+            typeLetters("nihao")
+            tryVerify(function() { return findEngine().rowCount() > 1 }, 3000)
+            var own = keyboard.layout
+            keyboard.layout = Qt.createQmlObject('import QtQuick 2.15; Item { property bool emojiView: false;'
+                + ' property bool useTopItem: false; property int barBottom: 200 }', root)
+            handler.gridOpen = true
+            verify(findGrid() !== null)
+            compare(findGrid().y, keyboard.height - keyboard.currentLayoutHeight + 200, "under the tool row and the bar")
+            handler.gridOpen = false
+            var other = keyboard.layout
+            keyboard.layout = own
+            other.destroy()
+            handler.gridOpen = true
+            compare(findGrid().y, keyboard.height - keyboard.currentLayoutHeight + Theme.itemSizeSmall, "as before")
+            handler.gridOpen = false
+        }
+
+        // The tool row's keys are off while pinyin is pending.
+        function test_toolsBlockedWhileComposing() {
+            compare(handler.toolsBlocked, false, "nothing pending")
+            typeLetters("ni")
+            tryVerify(function() { return findEngine().composing }, 3000)
+            compare(handler.toolsBlocked, true)
+            tap(space)
+            tryVerify(function() { return !findEngine().composing }, 3000)
+            compare(handler.toolsBlocked, false, "committed")
+        }
+
+        // A tool tap is no typing: taken, nothing composed.
+        function test_toolKeyIdle() {
+            var tool = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
+                + ' property int keyType: KeyType.FunctionKey; property string text: ""; property int key: 0;'
+                + ' readonly property bool toolKey: true }', root)
+            compare(tap(tool), true, "taken")
+            waitIdle()
+            verify(!findEngine().composing)
+            compare(MInputMethodQuick.preedits, [], "no preedit")
+            tool.destroy()
+        }
+
         function findLabel(item, text) {
             if (item.text === text && item.font !== undefined)
                 return item

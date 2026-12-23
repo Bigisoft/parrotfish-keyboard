@@ -28,6 +28,8 @@ InputHandler {
     property bool _resetting: false
     // The candidate grid is open (only while letters are pending).
     property bool gridOpen: false
+    // The layout's tool row is off meanwhile.
+    readonly property bool toolsBlocked: engine.composing
     property double _ownChangeTime: 0
 
     CompositionEngine {
@@ -53,9 +55,12 @@ InputHandler {
             CandidateGrid {
                 // keyboard, not parent: parent is gone first when the grid closes.
                 parent: keyboard
-                // Under the bar (currentLayoutHeight includes it), down to the bottom.
+                // Under the bar (currentLayoutHeight includes it; with the tool
+                // row, barBottom), down to the bottom.
                 y: keyboard.height - keyboard.currentLayoutHeight
-                   + (keyboard.layout && keyboard.layout.useTopItem === true ? Theme.itemSizeSmall : 0)
+                   + (!keyboard.layout ? 0
+                      : keyboard.layout.barBottom !== undefined ? keyboard.layout.barBottom
+                      : keyboard.layout.useTopItem === true ? Theme.itemSizeSmall : 0)
                 z: 100
                 width: keyboard.width
                 height: keyboard.height - y
@@ -359,6 +364,8 @@ InputHandler {
     // A script error here would leave Jolla's keyboard with a stuck touch
     // point: the key goes through instead.
     function handleKeyClick() {
+        if (pressedKey && pressedKey.toolKey === true)   // a tool row key: not typing
+            return true
         try {
             deleteDrag.stop()
             return _handleKey()

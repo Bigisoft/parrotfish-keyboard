@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // The handler's emoji button as a key, for split landscape (no suggestion
-// bar). symView makes Jolla's KeyboardRow size it as a letter.
+// bar). symView makes Jolla's KeyboardRow size it as a letter. None while
+// the tool row is on (it has the emoji key).
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import com.jolla.keyboard 1.0
@@ -19,7 +20,7 @@ CharacterKey {
     readonly property string offer: handler && handler.emoticonBefore ? handler.emoticonBefore.emoji : ""
     property bool _held: false
 
-    active: layout !== null && layout.splitActive && layout.emojiAllowed
+    active: layout !== null && layout.splitActive && layout.emojiAllowed && layout.toolRowOn !== true
     keyType: KeyType.FunctionKey
     caption: ""
     captionShifted: ""

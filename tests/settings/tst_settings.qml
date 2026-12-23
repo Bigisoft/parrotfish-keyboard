@@ -223,6 +223,124 @@ Item {
             compare(KeySettings.keyHeight(124, 105, false, 1032, 120, 4), 130, "above 100, under the cap")
         }
 
+        // With the tool row (120 px) above the bar: full-width landscape
+        // lowers the keys to stay within 3/4, never under 80% of Jolla's.
+        function test_keyHeightToolRow() {
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 120), 112, "a number row: lower keys")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4, 120), 124, "room enough: Jolla's")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 120), 112)
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4, 120), 133, "taller, up to the cap")
+            compare(KeySettings.keyHeight(124, 80, false, 1032, 120, 4.75, 120), 99, "under the cap")
+            compare(KeySettings.keyHeight(124, 100, false, 600, 120, 5, 120), 99, "never under 80% of Jolla's")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 0, 4.75, 120), 124, "split: never lower")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75, 120), 137, "split: the row in the cap")
+            compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4.75, 120), 146, "portrait: as set")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 0), 137, "no row: as before")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 0), 124)
+
+            // Full-width landscape with the row: within three quarters of
+            // the screen at every number row and key height the settings
+            // could hold (the number row rounded as the layout does it).
+            var limit = Math.floor(0.75 * 1032) + 1
+            for (var numbers = 40; numbers <= 100; ++numbers) {
+                for (var percent = 50; percent <= 130; ++percent) {
+                    var rows = 4 + numbers / 100
+                    var key = KeySettings.keyHeight(124, percent, false, 1032, 120, rows, 120)
+                    var total = 120 + 120 + Math.round(key * numbers / 100) + 4 * key
+                    verify(total <= limit, "number row " + numbers + "%, keys " + percent + "%: " + total)
+                }
+            }
+        }
+
+        function test_toolsRowHeight() {
+            compare(Tools.rowHeight(120), 120, "as tall as the bar")
+            compare(Tools.rowHeight(140), 140)
+        }
+
+        function test_toolsPinned() {
+            var all = {"emoji": true, "clipboard": true, "edit": true, "voice": true}
+            var some = {"emoji": true, "clipboard": true, "voice": true}
+            compare(Tools.pinned("", all, false), ["emoji", "clipboard", "edit", "voice"], "the default")
+            compare(Tools.pinned(undefined, some, false), ["emoji", "clipboard", "voice"], "edit not available")
+            compare(Tools.pinned(null, {"emoji": true}, false), ["emoji"])
+            compare(Tools.pinned("voice emoji", some, false), ["voice", "emoji"], "the order kept")
+            compare(Tools.pinned("emoji nothing emoji more voice", some, false), ["emoji", "voice"],
+                    "unknown ids, duplicates and a hand-written more dropped")
+            compare(Tools.pinned("", {"emoji": false, "clipboard": true, "voice": "true"}, false), ["clipboard"],
+                    "only what is available")
+            compare(Tools.pinned("", some, true), ["emoji", "clipboard", "voice", "more"], "the menu key last")
+            compare(Tools.pinned("", {}, true), ["more"])
+            compare(Tools.pinned("", {}, false), [], "nothing: an empty row")
+        }
+
+        function test_toolsPlace() {
+            compare(Tools.place(3, 1032, 0), [{"x": 0, "width": 344}, {"x": 344, "width": 344},
+                                              {"x": 688, "width": 344}])
+            compare(Tools.place(0, 1032, 0), [])
+            compare(Tools.place(1, 1000, 0), [{"x": 0, "width": 1000}])
+            var split = Tools.place(3, 2000, 500)
+            compare(split, [{"x": 0, "width": 375}, {"x": 375, "width": 375}, {"x": 1437.5, "width": 375}],
+                    "two on the left, one centred on the right")
+            for (var i = 0; i < split.length; ++i)
+                verify(split[i].x + split[i].width <= 750 || split[i].x >= 1250, "none in the middle strip")
+            compare(Tools.place(5, 2000, 500), [{"x": 0, "width": 250}, {"x": 250, "width": 250},
+                                                {"x": 500, "width": 250}, {"x": 1375, "width": 250},
+                                                {"x": 1625, "width": 250}])
+            compare(Tools.place(0, 2000, 500), [])
+        }
+
+        function test_toolsTapCounts() {
+            verify(Tools.tapCounts(true, 500))
+            verify(!Tools.tapCounts(true, 199), "a character key just before")
+            verify(Tools.tapCounts(true, 200))
+            verify(!Tools.tapCounts(false, 500), "the touch started elsewhere")
+            verify(!Tools.tapCounts(false, 100000))
+            verify(Tools.tapCounts(true, -1), "no character key yet")
+            verify(Tools.tapCounts(true, undefined))
+            compare(Tools.tapQuietMs, 200)
+        }
+
+        function test_toolsOpenTool() {
+            compare(Tools.openTool(true, false, false), "emoji")
+            compare(Tools.openTool(false, true, false), "clipboard")
+            compare(Tools.openTool(false, false, true), "voice")
+            compare(Tools.openTool(false, false, false), "")
+            compare(Tools.openTool(true, false, true), "voice", "voice lights its key over a panel")
+            compare(Tools.openTool(false, true, true), "voice")
+        }
+
+        // One panel at a time: opening one closes the layout's others
+        // (voice is the handler's to end, never closed from here).
+        function test_toolsPanelsClosedBy() {
+            compare(Tools.panelsClosedBy("voice"), ["emoji", "clipboard"], "voice closes both")
+            compare(Tools.panelsClosedBy("emoji"), ["clipboard"])
+            compare(Tools.panelsClosedBy("clipboard"), ["emoji"])
+            compare(Tools.panelsClosedBy(""), [])
+            compare(Tools.panelsClosedBy("nothing"), [])
+        }
+
+        function test_toolsIcon() {
+            compare(Tools.icon("clipboard"), "icon-m-clipboard")
+            compare(Tools.icon("edit"), "icon-m-text-input")
+            compare(Tools.icon("voice"), "icon-m-mic")
+            compare(Tools.icon("more"), "icon-m-menu")
+            compare(Tools.icon("emoji"), "", "drawn as an emoji")
+            compare(Tools.icon("nothing"), "")
+        }
+
+        // The icon a key shows: the keyboard while its panel is open, but
+        // its own while blocked (voice running), as it can't be tapped.
+        function test_toolsKeyIcon() {
+            compare(Tools.keyIcon("clipboard", false, false), "icon-m-clipboard")
+            compare(Tools.keyIcon("clipboard", true, false), "icon-m-keyboard", "lit: closes its panel")
+            compare(Tools.keyIcon("voice", true, false), "icon-m-keyboard")
+            compare(Tools.keyIcon("voice", true, true), "icon-m-mic", "lit but blocked: the mic")
+            compare(Tools.keyIcon("clipboard", false, true), "icon-m-clipboard")
+            compare(Tools.keyIcon("emoji", false, false), "", "drawn as an emoji")
+            compare(Tools.keyIcon("emoji", true, false), "icon-m-keyboard")
+            compare(Tools.keyIcon("emoji", true, true), "", "blocked: the emoji")
+        }
+
         function test_typingAids() {
             var p = load("ParrotfishTyping.qml")
             compare(byLabel(p, "Typing aids").value, "2 on", "the default")
@@ -418,6 +536,20 @@ Item {
             var clipboard = byLabel(p, "Clipboard history")
             verify(clipboard.description.indexOf("Long-press a text") >= 0,
                    "says how to delete some texts: " + clipboard.description)
+            p.destroy()
+        }
+
+        function test_toolRowSwitch() {
+            var p = load("ParrotfishLayout.qml")
+            var row = byLabel(p, "Tool row")
+            verify(row !== null, "the switch")
+            verify(!row.checked, "off by default")
+            verify(row.description.indexOf("above the suggestions") >= 0, row.description)
+            row.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/tool-row"], true)
+            verify(row.checked)
+            verify(byLabel(p, "Clipboard history").description.indexOf("or in the tool row") >= 0,
+                   "the clipboard's text knows the row")
             p.destroy()
         }
 
@@ -762,6 +894,7 @@ Item {
             verify(p.text.indexOf("\nnumber-row false\n") >= 0, p.text)
             verify(p.text.indexOf("\nenabled_layouts ") >= 0, p.text)
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
+            verify(p.text.indexOf("\ntool-row -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
             verify(labelOf(p, p.text) !== null, "the text's label")
             compare(labelOf(p, p.text).textFormat, Text.PlainText, "the text as it is")

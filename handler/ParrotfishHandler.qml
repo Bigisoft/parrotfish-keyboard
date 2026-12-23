@@ -137,6 +137,8 @@ InputHandler {
     property string _voiceBefore: ""
     property string _voicePrefix: ""
     readonly property bool voiceActive: Voice.state !== "off"
+    // The layout's tool row is off meanwhile.
+    readonly property bool toolsBlocked: voiceActive
     readonly property bool _emptyField: preedit === "" && MInputMethodQuick.surroundingText === ""
 
     // The layout's arrangement (qwerty, azerty, jcuken...): the language it
@@ -640,6 +642,10 @@ InputHandler {
 
     function _keyClick() {
         var key = pressedKey
+        // A tool row key (ToolKey): not typing; true, so that Jolla's
+        // InputHandler does nothing more either.
+        if (key.toolKey === true)
+            return true
         var fieldReported = _reported
         // Shift, ?123 and the like leave the field as it is: no report follows.
         if (key.text !== "" || key.key === Qt.Key_Backspace || key.key === Qt.Key_Return || key.key === Qt.Key_Paste)

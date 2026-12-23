@@ -77,6 +77,8 @@ InputHandler {
     }
 
     function handleKeyClick() {
+        if (pressedKey && pressedKey.toolKey === true)   // a tool row key: not typing
+            return true
         _clearSwipe()
         keyboard.expandedPaste = false
         keyClicked()

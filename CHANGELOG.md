@@ -5,6 +5,13 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## Unreleased
+
+- *Tool row* (*Layout*, off by default): emoji, clipboard history and
+  voice typing on a row of keys above the suggestions; the bar then shows
+  only suggestions. In landscape the keys get lower when needed, so the
+  keyboard stays within three quarters of the screen.
+
 ## 1.6.1.2 (2026-12-23)
 
 A test build of a fork, not a Parrotfish release: 1.6.1.1 with more
