@@ -237,6 +237,19 @@ Item {
             compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4.75, 120), 146, "portrait: as set")
             compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 0), 137, "no row: as before")
             compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 0), 124)
+
+            // Full-width landscape with the row: within three quarters of
+            // the screen at every number row and key height the settings
+            // could hold (the number row rounded as the layout does it).
+            var limit = Math.floor(0.75 * 1032) + 1
+            for (var numbers = 40; numbers <= 100; ++numbers) {
+                for (var percent = 50; percent <= 130; ++percent) {
+                    var rows = 4 + numbers / 100
+                    var key = KeySettings.keyHeight(124, percent, false, 1032, 120, rows, 120)
+                    var total = 120 + 120 + Math.round(key * numbers / 100) + 4 * key
+                    verify(total <= limit, "number row " + numbers + "%, keys " + percent + "%: " + total)
+                }
+            }
         }
 
         function test_toolsRowHeight() {
