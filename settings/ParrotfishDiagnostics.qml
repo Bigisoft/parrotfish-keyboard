@@ -32,6 +32,7 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 font.family: "monospace"
                 color: Theme.highlightColor
+                textFormat: Text.PlainText
                 text: page.text
             }
 

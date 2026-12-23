@@ -39,7 +39,7 @@ PredictionItem {
         font.bold: model.whole === true
         verticalAlignment: Text.AlignVCenter
         truncationMode: delegate.candidates ? TruncationMode.None : TruncationMode.Fade
-        textFormat: delegate.candidates ? Text.AutoText : Text.StyledText
+        textFormat: delegate.candidates ? Text.PlainText : Text.StyledText   // words: formatText() escapes them
     }
 
     IconButton {

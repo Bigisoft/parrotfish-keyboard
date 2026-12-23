@@ -52,6 +52,7 @@ ListItem {
         Label {
             width: parent.width
             truncationMode: TruncationMode.Fade
+            textFormat: Text.PlainText
             text: ChineseData.name
             color: item.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
@@ -60,6 +61,7 @@ ListItem {
             wrapMode: Text.Wrap
             font.pixelSize: Theme.fontSizeExtraSmall
             color: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+            textFormat: Text.PlainText
             text: {
                 var page = item.languagesPage
                 if (ChineseData.state !== "") {

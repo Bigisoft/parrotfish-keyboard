@@ -1511,7 +1511,7 @@ InputHandler {
         var label = typeof keyboard.layout.arrangementName === "string"
                 ? keyboard.layout.arrangementName : keyboard.layout.languageCode
         if (lead !== "") {
-            lead = lead.split("_")[0]   // pt_BR: pt
+            lead = _escape(lead.split("_")[0])   // pt_BR: pt; the label is styled text
             label = unsure && _spacebarLabel ? "<i>" + lead + "</i>" : lead
         }
         if (_spacebar.languageLabel !== label)
