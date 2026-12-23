@@ -10,7 +10,8 @@ import "com/jolla/layouts/parrotfish/clipboard"
 
 // The layout's panels (ctest: qml-panels), with the plugin and stand-ins
 // for Jolla's keys (stubs-jolla/). Keys are tapped as Jolla's touch area
-// does: pressed while the finger is down, clicked() when it lifts.
+// (KeyboardBase) does: lastPressedKey and pressed set while the finger is
+// down; on lifting clicked(), then pressed and lastPressedKey cleared.
 // run-panels.sh puts layouts/parrotfish in com/jolla/layouts.
 Item {
     id: root
@@ -24,6 +25,7 @@ Item {
         property QtObject inputHandler
         property bool interactive: true
         property Item lastInitialKey
+        property Item lastPressedKey
         function cancelTouchPoint() {}
     }
     QtObject {
@@ -101,24 +103,52 @@ Item {
             ClipboardHistory.clear()
             clipboard.visible = false
             clipboard.landscape = false
+            clipboard.longPressDelay = 500
+            keyboard.lastPressedKey = null
             picked.clear()
             closed.clear()
         }
 
-        function tap(key) {
-            verify(key !== null, "a key to tap")
+        // The finger comes down on `key`.
+        function press(key) {
+            verify(key !== null, "a key to press")
+            keyboard.lastPressedKey = key
             key.pressed = true
-            key.pressed = false
+        }
+
+        // The finger lifts from `key`: KeyboardBase's triggerKey().
+        function release(key) {
             key.clicked()
+            key.pressed = false
+            if (keyboard.lastPressedKey === key)
+                keyboard.lastPressedKey = null
+        }
+
+        // The touch area gives up the finger (cancelTouchPoint()): no click.
+        function cancel(key) {
+            key.pressed = false
+            if (keyboard.lastPressedKey === key)
+                keyboard.lastPressedKey = null
+        }
+
+        // The finger slides from `from` onto `to` (updatePressedKey()).
+        function slide(from, to) {
+            verify(to !== null, "a key to slide to")
+            from.pressed = false
+            keyboard.lastPressedKey = to
+            to.pressed = true
+        }
+
+        function tap(key) {
+            press(key)
+            release(key)
         }
 
         // Held for `ms` before lifting.
         function hold(key, ms) {
-            verify(key !== null, "a key to hold")
-            key.pressed = true
+            press(key)
             wait(ms)
-            key.pressed = false
-            key.clicked()
+            release(key)
         }
 
         // Shows the clipboard panel with `texts`, the first copied first.
@@ -223,9 +253,36 @@ Item {
 
         function test_clipboardShortPressPicks() {
             selectClipboard(["one", "two"])
+            clipboard.longPressDelay = 10000
             hold(textKeys(clipboard)[0], 10)
             compare(picked.count, 1, "lifted before the delay: a tap")
             compare(picked.signalArguments[0][0], "two")
+            verify(!clipboard.selecting)
+        }
+
+        // A press the touch area cancels is neither a tap nor a long press.
+        function test_clipboardPressCancelled() {
+            selectClipboard(["one", "two"])
+            var key = textKeys(clipboard)[0]
+            press(key)
+            cancel(key)
+            wait(300)
+            compare(picked.count, 0, "nothing typed")
+            verify(!clipboard.selecting, "no long press after the cancel")
+            tap(key)
+            compare(picked.count, 1, "the next tap types")
+            compare(picked.signalArguments[0][0], "two")
+        }
+
+        // Without a long press, the key under the finger when it lifts counts.
+        function test_clipboardSlidePicksLast() {
+            selectClipboard(["one", "two"])
+            var keys = textKeys(clipboard)
+            press(keys[0])
+            slide(keys[0], keys[1])
+            release(keys[1])
+            compare(picked.count, 1)
+            compare(picked.signalArguments[0][0], "one", "the text lifted from")
             verify(!clipboard.selecting)
         }
 
