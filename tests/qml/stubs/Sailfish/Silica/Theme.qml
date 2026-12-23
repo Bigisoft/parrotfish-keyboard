@@ -9,6 +9,7 @@ QtObject {
     readonly property real paddingMedium: 12 * pixelRatio
     readonly property real paddingLarge: 24 * pixelRatio
     readonly property real itemSizeSmall: 80 * pixelRatio
+    readonly property real itemSizeMedium: 100 * pixelRatio
     readonly property real fontSizeLarge: 40 * pixelRatio
     readonly property real fontSizeExtraLarge: 50 * pixelRatio
     readonly property real fontSizeSmall: 24 * pixelRatio
