@@ -331,6 +331,33 @@ Item {
             compare(label.text, "<b>x</b><img src=\"http://example.invalid/a.png\">")
         }
 
+        // The panel's own timer (no other Timer in it).
+        function refreshTimer() {
+            for (var i = 0; i < clipboard.data.length; ++i) {
+                var o = clipboard.data[i]
+                if (o && o.interval !== undefined && o.triggered !== undefined)
+                    return o
+            }
+            return null
+        }
+
+        // Left open, the panel keeps ages and the hour up to date.
+        function test_clipboardRefreshesWhileOpen() {
+            showClipboard(["old"])
+            var timer = refreshTimer()
+            verify(timer !== null, "a timer refreshes the open panel")
+            verify(timer.running && timer.repeat, "while it is open")
+            compare(timer.interval, 60000, "every minute")
+            Clock.advance(5 * 60000)
+            timer.triggered()
+            compare(textKeys(clipboard)[0].age, "5 min", "the age moves on")
+            Clock.advance(56 * 60000)
+            timer.triggered()
+            compare(shown(clipboard), [], "an expired text goes without a refresh()")
+            clipboard.visible = false
+            verify(!timer.running, "not while hidden")
+        }
+
         function test_clipboardAges() {
             ClipboardHistory.add("old", Clock.now() - 12 * 60000)
             showClipboard(["new"])
