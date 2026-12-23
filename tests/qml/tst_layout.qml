@@ -1104,6 +1104,221 @@ TestCase {
         swipeGate.reset()
     }
 
+    // The typing diagnostics (TypingDiag.qml) on a gate of their own.
+    QtObject {
+        id: diagArea
+        signal pressed(var touchPoints)
+        signal updated(var touchPoints)
+        signal released(var touchPoints)
+        signal canceled(var touchPoints)
+    }
+    QtObject {
+        id: diagPager
+        property bool moving: false
+        property bool dragging: false
+        property bool interactive: true
+        property real dragThreshold: 2000
+        property real width: 1000
+        property real height: 600
+        property int currentIndex: 0
+        property bool languageSelectionPopupVisible: false
+        property QtObject lastPressedKey: null
+    }
+    QtObject {
+        id: keyA
+        property string text: "a"
+        property int key: Qt.Key_A
+    }
+    QtObject {
+        id: keyBackspace
+        property string text: ""
+        property string caption: ""
+        property int key: Qt.Key_Backspace
+    }
+    SwipeGate {
+        id: diagGate
+        area: diagArea
+        pager: diagPager
+        distance: 100
+        quietTime: 30000
+        themeDragDistance: 25
+    }
+    property var diagLines: []
+    Connections {
+        target: diagGate.diag
+        onLogged: diagLines.push(text)
+    }
+    function diagCount(word) {
+        var n = 0
+        for (var i = 0; i < diagLines.length; ++i) {
+            if (diagLines[i].indexOf(word) >= 0)
+                ++n
+        }
+        return n
+    }
+    function diagSwipe(id, x0, x1) {
+        diagGate._tick()
+        diagGate._tick()
+        diagGate._tick()
+        diagArea.pressed(pt(id, x0, 50))
+        for (var x = x0 + 40; x <= x1; x += 40)
+            diagArea.updated(pt(id, x, 50))
+    }
+
+    // Switched off, the diagnostics record and log nothing; on, they keep
+    // the last 40 events, flag a jump of half a key at once, log the gate
+    // opening, and dump the events when a swipe starts, the layout changes
+    // or Backspace follows a jump.
+    function test_typingDiag() {
+        diagGate.diag.toConsole = false
+        diagLines = []
+
+        // off
+        diagSwipe(0, 200, 320)
+        verify(diagGate.open)
+        diagArea.updated(pt(0, 420, 50))
+        diagPager.lastPressedKey = keyA
+        diagPager.lastPressedKey = null
+        diagGate.diag.click("a")
+        diagGate.diag.fieldText("commit", "a")
+        diagGate.diag.note("keyboard", "hidden")
+        diagGate.diag.lagCheck(1000)
+        diagGate.diag.lagCheck(2000)
+        diagPager.dragging = true
+        diagPager.dragging = false
+        diagPager.height = 650
+        diagArea.released(pt(0, 420, 50))
+        diagGate.active = false
+        diagGate.active = true
+        compare(diagLines.length, 0, "off: nothing logged")
+        compare(diagGate.diag._buf.length, 0, "off: nothing recorded")
+        verify(!diagGate.diag._lag.running, "off: no lag timer")
+
+        // on: the sizes at once, and again when they change
+        diagGate.debug = true
+        compare(diagCount(" env "), 1, "the sizes when switched on")
+        verify(diagLines[0].indexOf("startDrag=25 ") > 0, diagLines[0])
+        verify(diagLines[0].indexOf("threshold=2000 ") > 0, diagLines[0])
+        verify(diagLines[0].indexOf("distance=100 ") > 0, diagLines[0])
+        diagPager.height = 600
+        compare(diagCount(" env "), 2, "the sizes when they change")
+        verify(diagGate.diag._lag.running, "on: the lag timer runs")
+        for (var i = 0; i < diagLines.length; ++i)
+            verify(diagLines[i].indexOf("pf-swipe: ") === 0, diagLines[i])
+
+        // the ring keeps the last 40 events
+        diagGate._tick()
+        diagGate._tick()
+        diagGate._tick()
+        diagArea.pressed(pt(0, 100, 50))
+        for (var x = 101; x <= 150; ++x)
+            diagArea.updated(pt(0, x, 50))
+        var buf = diagGate.diag._buf
+        compare(buf.length, 40, "a ring of 40")
+        compare(buf[0].x, 111, "the oldest dropped")
+        compare(buf[39].x, 150)
+        compare(buf[39].type, "update")
+        compare(buf[39].held, 1)
+        diagArea.released(pt(0, 150, 50))
+        compare(diagGate.diag._buf[39].type, "release")
+
+        // keys, clicks and the text
+        diagPager.lastPressedKey = keyA
+        compare(diagGate.diag._buf[39].kind, "key")
+        compare(diagGate.diag._buf[39].text, "a")
+        diagPager.lastPressedKey = null
+        diagGate.diag.click("a")
+        compare(diagGate.diag._buf[39].kind, "click")
+        diagGate.diag.fieldText("commit", "ca")
+        compare(diagGate.diag._buf[39].kind, "commit")
+        compare(diagGate.diag._buf[39].text, "ca")
+
+        // event loop lag
+        diagLines = []
+        diagGate.diag.lagCheck(10000)
+        diagGate.diag.lagCheck(10050)
+        compare(diagCount(" lag "), 0, "a tick on time")
+        diagGate.diag.lagCheck(10400)
+        compare(diagCount(" lag 350ms"), 1, "a stall")
+
+        // a jump of half a key or more: logged at once with the last events
+        diagLines = []
+        diagArea.pressed(pt(1, 100, 50))
+        diagArea.updated(pt(1, 140, 50))
+        compare(diagCount(" jump "), 0, "under half a key")
+        diagArea.updated(pt(1, 200, 50))
+        compare(diagCount(" jump 60px"), 1, "half a key or more")
+        verify(diagCount(" last ") >= 3, "with the last events")
+        diagArea.released(pt(1, 200, 50))
+        // Backspace soon after: the whole ring
+        diagLines = []
+        diagPager.lastPressedKey = keyBackspace
+        diagPager.lastPressedKey = null
+        compare(diagCount("DUMP backspace after jump"), 1)
+        compare(diagCount(" ring "), 40)
+        diagLines = []
+        diagPager.lastPressedKey = keyBackspace
+        diagPager.lastPressedKey = null
+        compare(diagCount("DUMP"), 0, "once per jump")
+
+        // the gate opens, then the swipe starts and the layout changes
+        diagLines = []
+        diagSwipe(0, 200, 320)
+        verify(diagGate.open)
+        compare(diagCount(" gate open dx=120 dy=0 "), 1)
+        diagPager.dragThreshold = 50
+        compare(diagCount(" threshold 2000 -> 50"), 1)
+        diagPager.dragging = true
+        compare(diagCount("DUMP drag start path=swipe"), 1)
+        compare(diagCount("threshold=50 (open) swipeOpen=1 interactive=1"), 1)
+        compare(diagCount(" ring "), 40)
+        diagPager.moving = true
+        diagPager.dragging = false
+        diagPager.currentIndex = 1
+        compare(diagCount(" index 1"), 1)
+        diagLines = []
+        diagGate.active = false
+        compare(diagCount("DUMP layout left path=swipe"), 1)
+        verify(diagCount(" ring ") > 0)
+        diagPager.moving = false
+        diagArea.released(pt(0, 320, 50))
+        compare(diagGate.diag._buf.length, 0, "hidden: forgotten")
+        diagArea.pressed(pt(0, 100, 50))
+        diagArea.released(pt(0, 100, 50))
+        compare(diagGate.diag._buf.length, 0, "hidden: nothing recorded")
+        diagPager.dragThreshold = 2000
+
+        // the layout menu, then Jolla's language popup
+        diagGate.active = true
+        diagGate.diag.note("layout-menu", "index 2")
+        diagLines = []
+        diagGate.active = false
+        compare(diagCount("DUMP layout left path=layout-menu"), 1)
+        diagGate.active = true
+        diagPager.languageSelectionPopupVisible = true
+        diagPager.languageSelectionPopupVisible = false
+        diagLines = []
+        diagGate.active = false
+        compare(diagCount("DUMP layout left path=jolla-popup"), 1)
+        diagGate.active = true
+        diagGate.diag.note("keyboard", "hidden")
+        compare(diagCount(" keyboard hidden"), 1)
+
+        // off again
+        diagGate.debug = false
+        compare(diagGate.diag._buf.length, 0, "off: forgotten")
+        var n = diagLines.length
+        diagSwipe(0, 200, 320)
+        diagArea.updated(pt(0, 420, 50))
+        diagPager.dragging = true
+        diagPager.dragging = false
+        diagArea.released(pt(0, 420, 50))
+        diagGate.active = false
+        diagGate.active = true
+        compare(diagLines.length, n, "off: nothing more logged")
+        compare(diagGate.diag._buf.length, 0)
+    }
+
     // After a layout swipe Jolla's area reports no press for the finger's
     // next touch.
     function test_keyTouches() {
