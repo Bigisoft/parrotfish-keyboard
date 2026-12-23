@@ -1037,6 +1037,69 @@ TestCase {
         verify(swipeGate.open, "the taken finger's next touch may swipe")
         gateArea.released(pt(0, 320, 50))
         verify(!swipeGate.open)
+
+        // another layout shown and back keeps the record of the taken finger
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        gatePager.dragging = true
+        gatePager.moving = true
+        gatePager.dragging = false
+        gatePager.moving = false
+        swipeGate.active = false        // swiped to the next layout and back
+        swipeGate.active = true
+        gateArea.updated(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open, "the taken finger's next touch may swipe after a layout change")
+        gateArea.released(pt(0, 320, 50))
+        verify(!swipeGate.open)
+
+        // a finger that landed alone, but not as the only one since the pause
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        quiet()
+        gateArea.pressed(pt(1, 300, 50))
+        glide(1, 300, 460, 50, 40)
+        verify(!swipeGate.open, "not alone: another finger is down")
+        gateArea.released(pt(1, 460, 50))
+        gateArea.released(pt(0, 100, 50))
+
+        // a release is typing too
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        quiet()
+        gateArea.released(pt(0, 100, 50))
+        gateArea.pressed(pt(0, 100, 50))
+        glide(0, 100, 260, 50, 40)
+        verify(!swipeGate.open, "a press right after a release is not quiet")
+        gateArea.released(pt(0, 260, 50))
+
+        // another layout shown closes an open gate
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        swipeGate.active = false
+        verify(!swipeGate.open, "hidden: closed")
+        gateArea.released(pt(0, 320, 50))
+        swipeGate.active = true
+
+        // touches while the layouts follow a finger belong to that swipe
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        gatePager.moving = true
+        gatePager.dragging = true
+        gateArea.pressed(pt(1, 100, 50))
+        verify(swipeGate.open, "a press while dragging leaves the swipe alone")
+        gateArea.released(pt(1, 100, 50))
+        verify(swipeGate.open, "a release while dragging leaves the swipe alone")
+        gatePager.dragging = false
+        gatePager.moving = false
+        verify(!swipeGate.open, "closed when the swipe's finger lifts")
+        swipeGate.reset()
     }
 
     // After a layout swipe Jolla's area reports no press for the finger's
