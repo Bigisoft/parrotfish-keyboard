@@ -5,6 +5,15 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.2 (unreleased)
+
+### Fixed
+
+- Typing fast no longer slides to another keyboard: a swipe between
+  keyboards now starts only after a short pause, from one finger that
+  goes about a key sideways. A tap that skids, two keys in a row or the
+  next key before the last one lifts type their letters.
+
 ## 1.6.1 (2026-12-22)
 
 ### New
