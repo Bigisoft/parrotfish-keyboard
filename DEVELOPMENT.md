@@ -288,13 +288,19 @@ by `ci/build-translate-engine.sh`, because it takes 15 to 30 minutes:
   file is there), and the notices (with PCRE2's and LLVM's C++ library's).
 
 In CI the Release workflow's job `engine` runs
-`.github/workflows/translate-engine.yml`, which keeps `translate/prebuilt`
-in the Actions cache, keyed on the method, the SDK release and the hashes
+`.github/workflows/translate-engine.yml`. A real release builds the engine
+afresh from the pinned sources every time and neither reads nor writes the
+Actions cache (`use_cache` false), so that no other run's cache entry can
+end up in a signed package. Dry runs (`use_cache` true) keep
+`translate/prebuilt` in the cache, keyed on the method, the SDK release and the hashes
 of the pins, the patch, the build scripts and the toolchain (with `zig`,
 also the helper's sources, since that route builds the helper): only the
-first release after one of them changes builds the engine. Its artifact
+first dry run after one of them changes builds the engine. Its artifact
 `translate-engine-aarch64` is downloaded into `translate/prebuilt` by the
-aarch64 RPM build. To force the zig route, run Release with
+aarch64 RPM build; `ci/build-rpm.sh` refuses a finished helper in
+`translate/prebuilt/bin` unless `TRANSLATE_METHOD=zig` (release.yml passes
+the chosen method), so the SDK route never ships a binary it didn't link.
+To force the zig route, run Release with
 `engine_method` set to `zig` (with `dry_run` to only try it), or change the
 `method` default in `translate-engine.yml` and the `engine_method` default
 in `release.yml`, with the reason here.

@@ -7,6 +7,9 @@
 # translate/prebuilt/, is the artifact translate-engine-aarch64, which the
 # Release workflow's aarch64 RPM build downloads. method sdk (the Sailfish
 # SDK image, the default) or zig (the cross-build fallback, DEVELOPMENT.md).
+# use_cache only for dry runs: a release builds the engine afresh from the
+# pinned sources and neither reads nor writes the cache, so that no other
+# run's cache entry can end up in a signed package.
 name: Translation engine
 
 on:
@@ -15,12 +18,18 @@ on:
       method:
         type: string
         default: sdk
+      use_cache:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       method:
         type: choice
         options: [sdk, zig]
         default: sdk
+      use_cache:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,7 +45,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Restore the built engine
         id: engine
-        uses: actions/cache@v4
+        if: inputs.use_cache
+        uses: actions/cache/restore@v6
         with:
           path: translate/prebuilt
           # The build script too (the SDK steps, zig's and PCRE2's pins); with
@@ -50,6 +60,13 @@ jobs:
       - name: Build the engine
         if: steps.engine.outputs.cache-hit != 'true'
         run: ci/build-translate-engine.sh "${{ inputs.method }}" "$SFOS_RELEASE"
+      # Saved now, so that a failure further on doesn't build it again.
+      - name: Save the built engine
+        if: inputs.use_cache && steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: translate/prebuilt
+          key: ${{ steps.engine.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7
         with:
           name: translate-engine-aarch64

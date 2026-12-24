@@ -4,7 +4,9 @@
 #
 # A Release dry run's packages never reach a release: its run and its
 # artifacts are named apart, and language-packages.yml skips dry runs and
-# verifies the provenance of what it attaches. Read as text (no YAML
+# verifies the provenance of what it attaches. A release builds the
+# translation engine afresh (the cache only for dry runs), and the RPM build
+# takes a prebuilt helper only from the zig route. Read as text (no YAML
 # library in the checks' image): test-release-workflows.py SOURCE_DIR
 import pathlib
 import re
@@ -14,6 +16,8 @@ import unittest
 SOURCE = pathlib.Path(sys.argv.pop(1))
 RELEASE = (SOURCE / ".github/workflows/release.yml").read_text(encoding="utf-8")
 PACKAGES = (SOURCE / ".github/workflows/language-packages.yml").read_text(encoding="utf-8")
+ENGINE = (SOURCE / ".github/workflows/translate-engine.yml").read_text(encoding="utf-8")
+BUILD_RPM = (SOURCE / "ci/build-rpm.sh").read_text(encoding="utf-8")
 DRY = "${{ inputs.dry_run && 'dry-run-' || '' }}"
 
 
@@ -46,6 +50,29 @@ class LanguagePackages(unittest.TestCase):
         self.assertGreater(attach, verify)
         self.assertIn('--signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"', PACKAGES)
         self.assertRegex(PACKAGES, r"(?m)^\s+attestations: read")
+
+
+class Engine(unittest.TestCase):
+    def test_release_uses_cache_only_in_dry_runs(self):
+        self.assertEqual(re.findall(r"(?m)^\s+use_cache: (.*)$", RELEASE), ["${{ inputs.dry_run }}"])
+        self.assertRegex(RELEASE, r"(?m)^\s+uses: \./\.github/workflows/translate-engine\.yml$")
+
+    def test_use_cache_defaults_off(self):
+        for m in re.finditer(r"(?m)^      use_cache:\n        type: boolean\n        default: (\w+)$", ENGINE):
+            self.assertEqual(m.group(1), "false")
+        self.assertEqual(len(re.findall(r"(?m)^      use_cache:$", ENGINE)), 2)
+
+    def test_cache_restore_and_save_gated(self):
+        steps = re.findall(r"(?m)^\s+uses: (actions/cache\S*)$", ENGINE)
+        self.assertEqual(sorted(steps), ["actions/cache/restore@v6", "actions/cache/save@v6"])
+        for step in ("Restore the built engine", "Save the built engine"):
+            m = re.search(r"- name: " + re.escape(step) + r"\n(?:\s+id: \w+\n)?\s+if: (.*)", ENGINE)
+            self.assertIsNotNone(m, step)
+            self.assertTrue(m.group(1).startswith("inputs.use_cache"), step)
+
+    def test_prebuilt_helper_needs_zig(self):
+        self.assertIn('[ -e translate/prebuilt/bin/parrotfish-translate ] && [ "${TRANSLATE_METHOD:-sdk}" != zig ]', BUILD_RPM)
+        self.assertRegex(RELEASE, r"(?m)^\s+TRANSLATE_METHOD: \$\{\{ inputs\.engine_method \|\| 'sdk' \}\}$")
 
 
 if __name__ == "__main__":

@@ -88,6 +88,8 @@ jobs:
     uses: ./.github/workflows/translate-engine.yml
     with:
       method: ${{ inputs.engine_method || 'sdk' }}
+      # A release builds it afresh; only dry runs take it from the cache.
+      use_cache: ${{ inputs.dry_run }}
 
   build:
     needs: [version, checks, engine]
@@ -110,6 +112,9 @@ jobs:
           name: translate-engine-aarch64
           path: translate/prebuilt
       - run: ci/build-rpm.sh ${{ matrix.arch }} "$SFOS_RELEASE"
+        env:
+          # A prebuilt helper is taken only from the zig route.
+          TRANSLATE_METHOD: ${{ inputs.engine_method || 'sdk' }}
       # Both builds make the same noarch language packages: only aarch64's
       # are kept (artifact rpm-aarch64, for language-packages.yml), as two
       # copies downloaded into one folder at once overwrite each other.
