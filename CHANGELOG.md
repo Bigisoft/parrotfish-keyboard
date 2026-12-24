@@ -5,6 +5,15 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.1.9 (2026-12-24)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.8 with fixes to
+the two-taps fix.
+
+- A slide during a short freeze is no longer typed as two letters.
+- The keyboard no longer keeps a timer running after a swipe to another
+  keyboard.
+
 ## 1.6.1.8 (2026-12-24)
 
 A test build of a fork, not a Parrotfish release: 1.6.1.6 with a fix for
