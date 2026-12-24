@@ -413,7 +413,7 @@ InputHandler {
                                                              : qsTr("Update languages in Settings")
     DeleteDrag {
         id: deleteDrag
-        field: inputHandler.field
+        fieldObject: inputHandler.field
         active: inputHandler.active
         onShowPending: fieldWriter.show(shown ? inputHandler.preedit : "", 0)
         onFieldChanged: inputHandler._ownChange()

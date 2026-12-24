@@ -65,7 +65,7 @@ Item {
 
     DeleteDrag {
         id: ownDrag
-        field: backspaceDrag._field
+        fieldObject: backspaceDrag._field
     }
 
     Connections {
