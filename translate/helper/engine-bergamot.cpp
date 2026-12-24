@@ -163,7 +163,10 @@ void Engine::forget()
 {
     // AsyncService::clear() only drops the queued requests; the cache has no
     // clear, so a new service (the models stay) starts with an empty one.
+    // The old one goes first: each service registers Marian's loggers by
+    // name, and a second registration throws.
     m->service->clear();
+    m->service.reset();
     m->service = std::make_unique<AsyncService>(serviceConfig());
 }
 
