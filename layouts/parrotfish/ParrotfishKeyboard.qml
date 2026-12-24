@@ -420,6 +420,12 @@ KeyboardLayout {
     readonly property Item _fieldKind: FieldKind { field: MInputMethodQuick }
     // The layout's own handler, served or not (the plain one swipes with it).
     readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
+    // The translation strip's session (plugin/qml/TranslateSession.qml); not a child.
+    readonly property QtObject translateSession: TranslateSession { inUse: parrotfishLayout.layoutInUse }
+    // The strip can open: not in a password field, and not with a handler
+    // that can't type into it (pinyin).
+    readonly property bool translateAllowed: !_fieldKind.password && ownHandler !== undefined
+                                             && typeof ownHandler.translateBegin === "function"
     // A password, or a field that says only Latin belongs.
     readonly property bool latinField: _fieldKind.password || _fieldKind.latinOnly
     // Swipe typing in the plain handler's fields (handlerchoice.js).

@@ -20,6 +20,8 @@ InputHandler {
 
     // The field typed into, as ParrotfishHandler's.
     readonly property QtObject field: keyboard.layout && keyboard.layout.translateSession && keyboard.layout.translateSession.open ? keyboard.layout.translateSession.field : MInputMethodQuick
+    readonly property bool translating: field !== MInputMethodQuick
+    readonly property string typingLanguage: ""
     readonly property var _own: keyboard.layout && keyboard.layout.ownHandler ? keyboard.layout.ownHandler : null
     // SwipeTyping.qml reads letters and logs with it.
     readonly property var engine: _own ? _own.engine : null
@@ -82,6 +84,8 @@ InputHandler {
         _clearSwipe()
         keyboard.expandedPaste = false
         keyClicked()
+        if (translating && pressedKey)
+            return _stripKey(pressedKey)
         if (pressedKey && pressedKey.key === Qt.Key_Backspace && !field.hiddenText
                 && FieldText.androidEmpty(field)) {
             // App Support drops a Backspace key there; a deleting commit gets through.
@@ -89,6 +93,31 @@ InputHandler {
             return true
         }
         return false
+    }
+
+    // The translation strip (TranslateSession), as ParrotfishHandler's hooks.
+    function translateBegin() {
+        _clearSwipe()
+    }
+    function translateFlush() {
+    }
+    function translateEnd() {
+        _clearSwipe()
+    }
+
+    // In the strip: what Jolla's keyboard would send to the app goes there.
+    function _stripKey(key) {
+        if (key.key === Qt.Key_Return)
+            return keyboard.layout.translateSession.accept()
+        if (key.key === Qt.Key_Backspace)
+            field.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+        else if (key.key === Qt.Key_Paste)
+            field.sendCommit(Clipboard.text)
+        else if (key.text !== "")
+            field.sendCommit(key.text)
+        else
+            return false
+        return true
     }
 
     onSelect: {

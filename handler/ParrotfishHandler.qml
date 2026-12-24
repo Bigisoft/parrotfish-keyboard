@@ -29,6 +29,11 @@ InputHandler {
     // The field typed into: the app's (MInputMethodQuick), or the translation
     // strip's while it is open.
     readonly property QtObject field: keyboard.layout && keyboard.layout.translateSession && keyboard.layout.translateSession.open ? keyboard.layout.translateSession.field : MInputMethodQuick
+    // Typing into the translation strip (TranslateSession): nothing typed
+    // reaches the app, nothing is learned.
+    readonly property bool translating: field !== MInputMethodQuick
+    // The language being typed (pt_BR: pt), for the strip's From.
+    readonly property string typingLanguage: predictionEngine.leadingLanguage.split("_")[0]
 
     readonly property bool showApplicationSuggestions: (field.surroundingText.length + preedit.length) < 1
                                                        && suggestionModel.count > 0
@@ -162,6 +167,7 @@ InputHandler {
         // A field can ask not to be learned from (the settings' preview); what
         // is typed in a terminal are commands, or a password.
         learnPaused: !!MInputMethodQuick.extensions.parrotfishNoLearning || fieldWriter.maybeTerminal()
+                     || inputHandler.translating
         slipsConfig: {
             var layout = keyboard.layout
             if (!layout || layout.keyHeightPercent === undefined)
@@ -622,9 +628,11 @@ InputHandler {
         if (key.key === Qt.Key_Space)
             return _space(last.spaceTime)
         if (key.key === Qt.Key_Return)
-            return _return()
+            return translating ? _translateReturn() : _return()
         if (key.key === Qt.Key_Backspace)
-            return _backspace(last, fieldReported)
+            return _backspace(last, fieldReported) || _stripBackspace()
+        if (key.key === Qt.Key_Paste && translating)
+            return _stripPaste()
         if (key.text === "")
             return false
         var text = key.text   // now: Shift can change with the commit
@@ -1115,7 +1123,7 @@ InputHandler {
     }
 
     function startVoice() {
-        if (Voice.state !== "off" || !Voice.available)
+        if (Voice.state !== "off" || !Voice.available || translating)
             return
         if (preedit !== "")
             commit(preedit)
@@ -1196,6 +1204,73 @@ InputHandler {
         takeBackCheck.restart()
     }
 
+    // The translation strip (TranslateSession) opens: the word being typed
+    // goes to the app as typed, as for a cursor slide.
+    function translateBegin() {
+        deleteDrag.stop()
+        if (preedit !== "") {
+            _ownChange()
+            commit(preedit)
+        }
+        _correctionKept(_correction)
+        _forgetRecent()
+        _resetKept = false
+        _committedDigit = false
+    }
+
+    // OK in the strip: the word being typed is part of the text translated.
+    function translateFlush() {
+        if (preedit !== "")
+            commit(preedit)
+    }
+
+    // The strip closes: its word and one-shots go (the strip empties).
+    function translateEnd() {
+        deleteDrag.stop()
+        fieldWriter.reset()
+        preedit = ""
+        _forgetRecent()
+        _correction = null
+        _resetKept = false
+        _committedDigit = false
+        _ownChange()   // no take-back of the app's last word right away
+    }
+
+    // The field switched: the strip's text (empty) or the app's is the
+    // context; the app's once it reports, as the translation may not be in
+    // its text yet.
+    onTranslatingChanged: {
+        if (translating) {
+            _awaitingReport = false
+            _setContext(FieldText.before(field), "translate")
+        } else {
+            _committedOutside(FieldText.before(field), "translate")
+        }
+    }
+
+    // Enter in the strip: OK, unless the strip is empty (then the app's).
+    function _translateReturn() {
+        translateFlush()
+        return keyboard.layout.translateSession.accept()
+    }
+
+    // In the strip, the Backspace Jolla's keyboard would send to the app.
+    function _stripBackspace() {
+        if (!translating)
+            return false
+        field.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+        return true
+    }
+
+    // In the strip, the paste Jolla's keyboard would send to the app.
+    function _stripPaste() {
+        if (preedit !== "")
+            commit(preedit)
+        field.sendCommit(Clipboard.text)
+        _awaitingReport = false
+        return true
+    }
+
     // A plain word stays in the field as it is; another field gets none of it.
     function _leaveField() {
         _undone = null
@@ -1204,6 +1279,8 @@ InputHandler {
     }
 
     function reset() {
+        if (translating)
+            return   // the app's reset: the strip's word stays
         deleteDrag.stop(true)
         fieldWriter.reset()
         if (preedit !== "") {
