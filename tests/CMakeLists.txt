@@ -229,7 +229,13 @@ endif()
 if(QMLTESTRUNNER)
     add_test(NAME qml-layout COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-layout.sh)
     set_tests_properties(qml-layout PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
+    # The translation strip's text model: no plugin needed either.
+    add_test(NAME qml-stripfield COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-stripfield.sh)
+    set_tests_properties(qml-stripfield PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
 endif()
+
+# The field seam: the handlers reach the field only through their field property.
+add_test(NAME qml-seam COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/seam-scan.sh ${PROJECT_SOURCE_DIR})
 
 # The settings pages (tests/settings), in a private D-Bus session with dconf.
 find_program(DBUS_RUN_SESSION dbus-run-session)

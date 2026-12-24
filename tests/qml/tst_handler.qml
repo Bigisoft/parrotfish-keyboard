@@ -197,6 +197,13 @@ Item {
             handler.swipeWord(swipePath(word))
         }
 
+        // The field seam: with no translation strip open, the handlers
+        // read and write the app's field.
+        function test_fieldIsTheAppsWhenClosed() {
+            compare(handler.field, MInputMethodQuick)
+            compare(plainHandler.field, MInputMethodQuick)
+        }
+
         function test_swipe() {
             context("")
             MInputMethodQuick.committedText = ""
