@@ -28,12 +28,19 @@ if [ ! -f "$inf/CMakeLists.txt" ]; then
     exit 1
 fi
 
+# On x86 Marian takes intgemm for the 8-bit products, but for the float ones
+# it wants a BLAS library (MKL, OpenBLAS) and has none without: ruy does
+# them there, as it does on the phone.
+case $ENGINE_ARCH in
+    x86*) sgemm="-DUSE_RUY=ON -DUSE_RUY_SGEMM=ON" ;;
+    *) sgemm= ;;
+esac
 # CMAKE_POLICY_VERSION_MINIMUM: some of the bundled projects ask for a CMake
 # older than 3.5, which CMake 4 refuses.
 cmake -S "$inf" -B "$bld" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_ARCH="$ENGINE_ARCH" \
     -DUSE_MKL=OFF -DUSE_THREADS=ON -DCOMPILE_TESTS=OFF \
-    -DSSPLIT_USE_INTERNAL_PCRE2=OFF -DSSPLIT_COMPILE_LIBRARY_ONLY=ON -DUSE_STATIC_LIBS=ON
+    -DSSPLIT_USE_INTERNAL_PCRE2=OFF -DSSPLIT_COMPILE_LIBRARY_ONLY=ON -DUSE_STATIC_LIBS=ON $sgemm
 # translator-cli too: one more file, and proof that the libraries link.
 cmake --build "$bld" --target bergamot-translator-source translator-cli -j "$JOBS"
 
