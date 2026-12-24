@@ -220,15 +220,19 @@ def pinned_file(base, records, record, kind, listed):
     digest = hashlib.sha256(data).hexdigest()
     if ROLES[kind] == "model" and digest != record["decompressedHash"]:
         raise Failed(f"{path} is not the registry's model")
-    # Remote Settings' file of the same name and release, where it has one.
+    # Remote Settings' file of the same release and role: not of the same
+    # name, which differs for some (hbsen in the registry, bsen there). Every
+    # role of every released model has one.
     same = ("sourceLanguage", "targetLanguage", "version", "filter_expression")
-    for r in records:
-        if r["name"] == name and all(r[k] == record[k] for k in same):
-            if (r["decompressedHash"], r["decompressedSize"]) != (digest, len(data)):
-                if REVIEWED.get(path) == digest:
-                    print(f"{name}: differs from Remote Settings, as reviewed")
-                    continue
+    listed_there = [r for r in records
+                    if r["fileType"] == ROLES[kind] and all(r[k] == record[k] for k in same)]
+    if not listed_there:
+        raise Failed(f"{name}: Remote Settings lists no {ROLES[kind]} to check {path} against")
+    for r in listed_there:
+        if (r["decompressedHash"], r["decompressedSize"]) != (digest, len(data)):
+            if REVIEWED.get(path) != digest:
                 raise Failed(f"{name}: the file at {path} is not the one Remote Settings lists")
+            print(f"{name}: differs from Remote Settings, as reviewed")
     return {"name": name, "path": path, "role": ROLES[kind], "size": len(data), "sha256": digest,
             "gzSize": len(packed), "gzSha256": hashlib.sha256(packed).hexdigest()}
 
