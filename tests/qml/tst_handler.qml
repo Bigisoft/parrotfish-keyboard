@@ -96,7 +96,8 @@ Item {
     }
 
     // The layout's translation strip.
-    readonly property QtObject session: keyboard.layout.translateSession
+    readonly property QtObject session: keyboard.layout && keyboard.layout.translateSession
+                                        ? keyboard.layout.translateSession : null
 
     // A key that is not among the letters (Return, Paste), tapped; returns
     // what the handler returned.

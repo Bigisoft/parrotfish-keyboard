@@ -28,17 +28,36 @@ QtObject {
 
     // The word being typed, shown at the cursor.
     property string preedit: ""
-    // The whole text: surroundingText with the preedit at the cursor.
-    readonly property string text: surroundingText.substring(0, cursorPosition) + preedit
-                                   + surroundingText.substring(cursorPosition)
+    // The whole text: surroundingText with the preedit at the cursor. Set
+    // once a send is done, never in between (a commit empties the preedit
+    // before the text holds the word).
+    readonly property string text: _text
+    property string _text: ""
+    property bool _changing: false
+    onSurroundingTextChanged: _sync()
+    onCursorPositionChanged: _sync()
+    onPreeditChanged: _sync()
+    function _sync() {
+        if (!_changing)
+            _text = surroundingText.substring(0, cursorPosition) + preedit + surroundingText.substring(cursorPosition)
+    }
+    function _begin() {
+        _changing = true
+    }
+    function _end() {
+        _changing = false
+        _sync()
+    }
     // The most characters the text may hold; more is cut and capped() told.
     property int maxLength: 1000
     signal capped()
 
     function clear() {
+        _begin()
         preedit = ""
         surroundingText = ""
         cursorPosition = 0
+        _end()
     }
 
     // `text` cut to `room` characters, a surrogate pair kept whole; capped()
@@ -67,11 +86,13 @@ QtObject {
         var r = _range(replaceStart, replaceLength)
         var rest = surroundingText.substring(0, r.from) + surroundingText.substring(r.to)
         var shown = _fit(text || "", maxLength - rest.length)
+        _begin()
         if (r.to > r.from) {
             surroundingText = rest
             cursorPosition = r.from
         }
         preedit = shown
+        _end()
     }
 
     // Commits `text` in place of the preedit and of the replace range;
@@ -82,9 +103,11 @@ QtObject {
         var after = surroundingText.substring(r.to)
         var added = _fit(text || "", maxLength - before.length - after.length)
         var at = cursorPos === undefined || cursorPos < 0 ? added.length : Math.min(added.length, cursorPos)
+        _begin()
         preedit = ""
         surroundingText = before + added + after
         cursorPosition = r.from + at
+        _end()
     }
 
     // The code units of the code point before (way -1) or after (way 1) `pos`.
@@ -107,8 +130,10 @@ QtObject {
             if (pos === 0)
                 return
             var start = pos - _step(pos, -1)
+            _begin()
             surroundingText = surroundingText.substring(0, start) + surroundingText.substring(pos)
             cursorPosition = start
+            _end()
         } else if (key === Qt.Key_Left) {
             if (pos > 0)
                 cursorPosition = pos - _step(pos, -1)

@@ -97,4 +97,25 @@ TestCase {
         compare(f.text, "")
         compare(f.cursorPosition, 0)
     }
+
+    // A send changes the text once, never through a state in between (a
+    // commit empties the preedit before the text holds the word): the
+    // session translates every text it sees.
+    function test_textChangesOncePerSend() {
+        var seen = []
+        function note() { seen.push(f.text) }
+        f.sendPreedit("Hallo")
+        f.textChanged.connect(note)
+        f.sendCommit("Hallo")
+        compare(seen, [], "the same text: no change")
+        f.sendCommit(" ")
+        f.sendPreedit("W")
+        f.sendPreedit("")
+        f.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+        f.sendCommit("Welt", -5, 5)
+        f.clear()
+        f.textChanged.disconnect(note)
+        compare(seen, ["Hallo ", "Hallo W", "Hallo ", "Hallo", "Welt", ""])
+        compare(f.surroundingText, "")
+    }
 }
