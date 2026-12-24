@@ -86,6 +86,29 @@ if(PARROTFISH_PLUGIN)
     target_link_libraries(languages-test PRIVATE Qt5::Core)
     add_test(NAME languages COMMAND languages-test)
 endif()
+# Translation language packs (plugin/src/translatestore.cpp, translatepacks.cpp).
+if(PARROTFISH_PLUGIN)
+    find_package(Qt5 REQUIRED COMPONENTS Core)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(DCONF REQUIRED IMPORTED_TARGET dconf)
+    add_executable(translatestore-test unit/translatestore-test.cpp
+                   ${PROJECT_SOURCE_DIR}/plugin/src/translatestore.cpp)
+    target_include_directories(translatestore-test PRIVATE ${PROJECT_SOURCE_DIR}/plugin/src)
+    target_compile_definitions(translatestore-test PRIVATE QT_NO_CAST_FROM_ASCII)
+    target_link_libraries(translatestore-test PRIVATE Qt5::Core)
+    add_test(NAME translatestore COMMAND translatestore-test ${PROJECT_SOURCE_DIR})
+
+    add_executable(translatepacks-test unit/translatepacks-test.cpp
+                   ${PROJECT_SOURCE_DIR}/plugin/src/translatepacks.cpp ${PROJECT_SOURCE_DIR}/plugin/src/translatepacks.h
+                   ${PROJECT_SOURCE_DIR}/plugin/src/translatestore.cpp
+                   ${PROJECT_SOURCE_DIR}/plugin/src/downloadjob.cpp ${PROJECT_SOURCE_DIR}/plugin/src/downloadjob.h)
+    set_target_properties(translatepacks-test PROPERTIES AUTOMOC ON)
+    target_include_directories(translatepacks-test PRIVATE ${PROJECT_SOURCE_DIR}/plugin/src)
+    target_compile_definitions(translatepacks-test PRIVATE QT_NO_CAST_FROM_ASCII PARROTFISH_DATA_DIR="/nonexistent"
+                               PARROTFISH_LIBEXEC_DIR="/nonexistent" PARROTFISH_TRANSLATE_LIBEXEC_DIR="/nonexistent")
+    target_link_libraries(translatepacks-test PRIVATE Qt5::Core PkgConfig::DCONF)
+    add_test(NAME translatepacks COMMAND translatepacks-test)
+endif()
 # learning.db (plugin/src/learningstore.cpp).
 if(PARROTFISH_PLUGIN)
     find_package(PkgConfig REQUIRED)
