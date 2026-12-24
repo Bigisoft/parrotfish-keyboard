@@ -12,6 +12,7 @@ import copy
 import gzip
 import hashlib
 import http.server
+import importlib.util
 import json
 import os
 import subprocess
@@ -227,6 +228,20 @@ for r in bad["data"]:
         r["decompressedHash"] = "0" * 64
 out = build(os.path.join(tmp, "mismatch.json"), reg, save("bad-records.json", bad))
 check(out.returncode != 0 and "lex.50.50.ende.s2t.bin" in out.stderr, "Remote Settings cross-check", out.stderr)
+
+# A difference that was looked at passes, for that very file only.
+spec = importlib.util.spec_from_file_location("catalog_tool", TOOL)
+tool = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tool)
+listed = registry["models"]["en-de"][0]["files"]["lexicalShortlist"]
+record = next(r for r in bad["data"] if r["name"] == "model.ende.intgemm.alphas.bin")
+for digest, passes in ((sha(listed["path"].encode()), True), ("1" * 64, False)):
+    tool.REVIEWED = {listed["path"]: digest}
+    try:
+        got = tool.pinned_file(base, bad["data"], record, "lexicalShortlist", listed)["sha256"] == digest
+    except tool.Failed:
+        got = False
+    check(got == passes, "a reviewed file" if passes else "another file at a reviewed path")
 
 print(f"{failures} failures")
 sys.exit(1 if failures else 0)

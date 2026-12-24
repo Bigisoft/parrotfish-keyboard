@@ -20,6 +20,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    # 2.5 GB, one file at a time.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Build the catalog

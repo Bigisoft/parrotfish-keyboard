@@ -39,6 +39,16 @@ ROLE_SETS = [{"model", "lex", "vocab"}, {"model", "lex", "srcvocab", "trgvocab"}
 CODE = re.compile(r"[a-z]{2,3}(-[A-Z][a-z]{3})?")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 
+# Files that differ from Remote Settings' and were looked at: path -> SHA-256
+# of the unpacked file. Anything else that differs stops the build.
+REVIEWED = {
+    # en-zh-Hans: the model is Remote Settings' one, the shortlist is the one
+    # of the model's own training run (Remote Settings has a longer one). The
+    # Translation check workflow translates with it.
+    "models/en-zh/llmaat_finetune10M_qe8_f2_ByQcSxGXQRqGi-UTxYE43g/exported/lex.50.50.enzh.s2t.bin.gz":
+        "8575d8daa10e2dbff316dcdf8e1ce475357bcc2c92bdc63b736a2d5add22f681",
+}
+
 # code: (English name, the language's own name)
 NAMES = {
     "af": ("Afrikaans", "Afrikaans"),
@@ -215,6 +225,9 @@ def pinned_file(base, records, record, kind, listed):
     for r in records:
         if r["name"] == name and all(r[k] == record[k] for k in same):
             if (r["decompressedHash"], r["decompressedSize"]) != (digest, len(data)):
+                if REVIEWED.get(path) == digest:
+                    print(f"{name}: differs from Remote Settings, as reviewed")
+                    continue
                 raise Failed(f"{name}: the file at {path} is not the one Remote Settings lists")
     return {"name": name, "path": path, "role": ROLES[kind], "size": len(data), "sha256": digest,
             "gzSize": len(packed), "gzSha256": hashlib.sha256(packed).hexdigest()}
