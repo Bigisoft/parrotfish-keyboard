@@ -10,10 +10,18 @@
 # packages' links, followed by GitHub's generated notes (contributors, full
 # changelog link). Publishing the draft starts language-packages.yml, which
 # takes the language packages from this run's artifact rpm-aarch64.
+#
+# dry_run: on any branch, without the version gates, and without signing,
+# drafting or attaching anything: the builds and the package checks only.
 name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and check only (no gates, no draft release)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,9 +41,15 @@ jobs:
           # All of the history, to compare the commit with main
           fetch-depth: 0
       - id: spec
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           version=$(sed -n 's/^Version:[[:space:]]*//p' rpm/parrotfish-keyboard.spec)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: $version, no release gates"
+            exit 0
+          fi
           case "$version" in
             *~*)
               echo "::error::$version is a test version; a release has no ~ suffix"
@@ -108,8 +122,22 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends rpm > /dev/null
           ls -l rpms
           rpm -K --nosignature rpms/*.rpm
+          # Offline translation's helper: in the aarch64 package, not in
+          # armv7hl's. (Here-strings, not pipes: grep -q stopping early
+          # would fail rpm with SIGPIPE under pipefail.)
+          aarch64=$(rpm -qlp rpms/parrotfish-keyboard-[0-9]*.aarch64.rpm)
+          armv7hl=$(rpm -qlp rpms/parrotfish-keyboard-[0-9]*.armv7hl.rpm)
+          if ! grep -qx /usr/libexec/parrotfish-keyboard-translate/parrotfish-translate <<< "$aarch64"; then
+            echo "::error::the aarch64 package has no translation helper"
+            exit 1
+          fi
+          if grep -q parrotfish-keyboard-translate <<< "$armv7hl"; then
+            echo "::error::the armv7hl package has the translation helper"
+            exit 1
+          fi
       # Harpoon can refuse packages without it.
       - name: Sign the packages' build provenance
+        if: ${{ !inputs.dry_run }}
         uses: actions/attest@v4
         with:
           subject-path: rpms/*.rpm
@@ -122,6 +150,7 @@ jobs:
           mkdir sources
           cp cjk/deps/downloads/*.tar.zst cjk/patches/*.patch sources/
       - name: Create release
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
