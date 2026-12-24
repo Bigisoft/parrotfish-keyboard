@@ -122,6 +122,11 @@ if(TARGET parrotfish-voice-standin)
     target_link_libraries(voiceinput-test PRIVATE parrotfish-helper-common Qt5::Core)
     add_test(NAME voiceinput COMMAND voiceinput-test $<TARGET_FILE:parrotfish-voice-standin>)
 endif()
+# The translation helper's protocol, routes and sandbox, with its stand-in.
+if(TARGET parrotfish-translate-standin)
+    add_test(NAME translate-helper COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/translate/test-helper.py
+                                           $<TARGET_FILE:parrotfish-translate-standin>)
+endif()
 # The Chinese helper with the real pinyin data, when a PC build has both
 # (cjk/build-deps.sh, tools/data/build-chinese.sh).
 set(PARROTFISH_CJK_TEST_DATA "" CACHE PATH "Chinese data for the cjk-helper test")

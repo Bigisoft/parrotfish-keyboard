@@ -79,6 +79,19 @@ if(PARROTFISH_PLUGIN AND (PARROTFISH_VOICE OR PARROTFISH_VOICE_UI OR PARROTFISH_
     add_subdirectory(voice)
 endif()
 
+# Offline translation: the helper (translate/), which needs only helper-common.
+option(PARROTFISH_TRANSLATE "Build offline translation (needs PARROTFISH_TRANSLATE_PREFIX)" OFF)
+set(PARROTFISH_TRANSLATE_PREFIX "" CACHE PATH "The built translation engine")
+# PARROTFISH_TRANSLATE_UI without it: a stand-in helper (no engine), for the
+# emulator.
+option(PARROTFISH_TRANSLATE_UI "Install a stand-in translation helper" OFF)
+if(PARROTFISH_TRANSLATE AND NOT EXISTS "${PARROTFISH_TRANSLATE_PREFIX}/engine.cmake")
+    message(FATAL_ERROR "PARROTFISH_TRANSLATE_PREFIX has no engine.cmake")
+endif()
+if(PARROTFISH_TRANSLATE OR (PARROTFISH_PLUGIN AND (PARROTFISH_TRANSLATE_UI OR PARROTFISH_TESTS)))
+    add_subdirectory(translate)
+endif()
+
 # Chinese input: libime and fcitx5-utils, built from source by
 # cjk/build-deps.sh (after cjk/fetch-deps.sh) into PARROTFISH_CJK_PREFIX.
 option(PARROTFISH_CJK "Build Chinese input (needs cjk/build-deps.sh)" OFF)
