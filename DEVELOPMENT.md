@@ -280,7 +280,8 @@ by `ci/build-translate-engine.sh`, because it takes 15 to 30 minutes:
   their notices in `translate/prebuilt/licenses`. The RPM build links the
   helper with them (`-DPARROTFISH_TRANSLATE_PREFIX`).
 - `zig` (the fallback, proved by the feasibility study): on plain Ubuntu,
-  zig 0.13 cross-compiles for aarch64 with glibc 2.28
+  zig 0.13 cross-compiles for aarch64 with glibc 2.28 and its `generic`
+  CPU (zig reads `-march` as a CPU name; this is the plain armv8-a baseline)
   (`translate/zig-aarch64.cmake`), PCRE2 10.39 statically, the engine and
   then the helper itself. Result: the stripped helper in
   `translate/prebuilt/bin`, which the RPM build installs as it is
