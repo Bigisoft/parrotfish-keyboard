@@ -82,8 +82,9 @@ zig)
     cmake --build "$z/pcre2-build" --target install
 
     # The engine (CMake takes the toolchain from the environment), then the
-    # helper with it, linked statically with PCRE2.
-    CMAKE_TOOLCHAIN_FILE=$tc translate/build-deps.sh build-translate-zig
+    # helper with it, linked statically with PCRE2. zig takes -march as a
+    # CPU name, not armv8-a: "generic" is its plain armv8-a baseline.
+    CMAKE_TOOLCHAIN_FILE=$tc ENGINE_ARCH=generic translate/build-deps.sh build-translate-zig
     cmake -S . -B build-translate-zig/helper -G Ninja -DCMAKE_TOOLCHAIN_FILE="$tc" \
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="-L$z/pcre2/lib" \
         -DPARROTFISH_PLUGIN=OFF -DPARROTFISH_TESTS=OFF -DPARROTFISH_TRANSLATE=ON \
