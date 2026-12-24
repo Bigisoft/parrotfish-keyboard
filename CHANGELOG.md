@@ -5,6 +5,24 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.2.1 (2026-12-24)
+
+A test build of a fork, not a Parrotfish release: Parrotfish 1.6.2 with
+the changes of the 1.6.1.x test builds below.
+
+## 1.6.2 (2026-12-24)
+
+### Fixed
+
+- Bulgarian, and on some phones Russian and Ukrainian: the letters could
+  become narrow after the phone was turned while the keyboard was closed.
+- *Auto (拼音)* typed `，` and `。` in password fields.
+- The field to try the keyboard in, on the settings pages: a long press
+  selects a word, and a tap elsewhere after it no longer removes letters.
+- Terminals in Android apps (Termux, Termius): the letters show as you type,
+  Backspace works on them, and nothing is autocorrected or learned (based
+  on DaDosDude's patch, issue #3).
+
 ## 1.6.1.9 (2026-12-24)
 
 A test build of a fork, not a Parrotfish release: 1.6.1.8 with fixes to

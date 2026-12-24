@@ -41,8 +41,8 @@ KeyboardRow {
     }
 
     readonly property var _punctuation: parent && parent.punctuation !== undefined ? parent.punctuation : null
-    // Chinese full-width signs (the pinyin layout), not in e-mail and URL fields.
-    readonly property bool _chinese: parent && parent.script === "Hans"
+    // Chinese full-width signs (the pinyin layout), not where only Latin belongs.
+    readonly property bool _chinese: !!parent && parent.script === "Hans" && !parent.latinField
     readonly property bool _numpad: !!parent && parent.numpadShown === true
     readonly property var _numpadSpec: parent && parent.numpad !== undefined ? parent.numpad : Arrangements.numpad
     readonly property string _numpadBottom: _numpadSpec.bottom
@@ -152,7 +152,9 @@ KeyboardRow {
         // ?123 and Enter as on the ten-key rows up to 100 %, from there down to
         // Shift and Backspace at the widest spacebar; the spacebar takes the rest.
         if (extra.active && !splitActive && _letterWidth > 0) {
-            punctuation = _letterWidth
+            // At most a ten-key row's: _letterWidth can be landscape's until
+            // relayout(), and the spacebar's rest would then narrow the letters.
+            punctuation = Math.min(unit, _letterWidth)
             if (percent > 100 && widest > 100)
                 end -= (end - Math.min(end, parent.endWidth())) * (percent - 100) / (widest - 100)
         }
@@ -231,7 +233,7 @@ KeyboardRow {
         // sets the language, the Chinese one doesn't, other scripts' rows
         // are set here (_fitSpaceLabel).
         Component.onCompleted: {
-            if (bottomRow._chinese)
+            if (bottomRow.parent && bottomRow.parent.script === "Hans")
                 languageLabel = "拼音"
             // Jolla's language label (centred, shrunk to its width).
             for (var i = 0; i < children.length; ++i) {

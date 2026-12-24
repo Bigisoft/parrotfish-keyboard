@@ -156,10 +156,11 @@ InputHandler {
         languages: languagesConfig.value
         script: inputHandler._script
         strength: strengthConfig.value
-        capitals: !keyboard.layout || keyboard.layout.automaticCapitals !== false
+        capitals: (!keyboard.layout || keyboard.layout.automaticCapitals !== false) && !fieldWriter.maybeTerminal()
         learning: learningConfig.value
-        // A field can ask not to be learned from (the settings' preview).
-        learnPaused: !!MInputMethodQuick.extensions.parrotfishNoLearning
+        // A field can ask not to be learned from (the settings' preview); what
+        // is typed in a terminal are commands, or a password.
+        learnPaused: !!MInputMethodQuick.extensions.parrotfishNoLearning || fieldWriter.maybeTerminal()
         slipsConfig: {
             var layout = keyboard.layout
             if (!layout || layout.keyHeightPercent === undefined)
@@ -384,6 +385,7 @@ InputHandler {
         onPredictionEnabledChanged: inputHandler._logField("prediction enabled")
         onFocusTargetChanged: {
             inputHandler._leaveField()
+            inputHandler._awaitingReport = false   // else a terminal's text would stay the context
             inputHandler._logField("focus target, active editor " + activeEditor)
         }
     }
@@ -398,6 +400,7 @@ InputHandler {
             predictionEngine.log("field (" + why + "): hidden " + MInputMethodQuick.hiddenText
                                  + ", content type " + MInputMethodQuick.contentType
                                  + ", prediction " + MInputMethodQuick.predictionEnabled
+                                 + ", autocapitalization " + MInputMethodQuick.autoCapitalizationEnabled
                                  + ", layout changes allowed " + keyboard.allowLayoutChanges
                                  + ", keyboard handler is " + (keyboard.inputHandler === inputHandler ? "ours" : "another")
                                  + ", layout wants " + (layoutHandler === inputHandler ? "ours" : "another")
@@ -472,7 +475,7 @@ InputHandler {
 
     // repeated: Backspace has repeated (DeleteDrag.begin's settle).
     function dragBegin(repeated) {
-        if (!active || voiceActive || !FieldText.draggable(MInputMethodQuick))
+        if (!active || voiceActive || !FieldText.draggable(MInputMethodQuick) || fieldWriter.maybeTerminal())
             return false
         _leaveField()   // a plain word (Android apps) is text in the field
         return deleteDrag.begin(_textBeforeWord(), preedit, repeated === true)
@@ -714,7 +717,7 @@ InputHandler {
 
     function _space(spaceTime) {
         var emoticon = emoticonBefore
-        if (emoticon !== null && (replaceEmoticonsConfig.value === true
+        if (emoticon !== null && !fieldWriter.maybeTerminal() && (replaceEmoticonsConfig.value === true
                                   || replaceEmoticonsConfig.value === "true")) {
             replaceEmoticon(" ")
             _emoticonReplaced = emoticon
@@ -739,6 +742,8 @@ InputHandler {
             _checkManual(preedit)
             commit(preedit)
         }
+        if (fieldWriter.maybeTerminal())
+            _committedOutside("", "return")   // a new line, never reported
         _setShift(ShiftState.AutoShift)
         return false
     }
@@ -750,7 +755,16 @@ InputHandler {
             return _deleteLetter()
         return _undoCorrection(last.correction) || _undoEmoticon(last.emoticonReplaced)
                 || _undoPeriod(last.periodAdded) || _reopenUndone(last.undone) || _reopenWordBehind(fieldReported)
-                || _deleteEmoji()
+                || _deleteEmoji() || _deleteUnseen()
+    }
+
+    // In a terminal: the last character, which no report tells of.
+    function _deleteUnseen() {
+        if (!fieldWriter.maybeTerminal())
+            return false
+        fieldWriter.backspace()
+        _committedOutside(EmojiUtil.withoutLastCodePoint(_currentTextBefore()), "deleted")
+        return true
     }
 
     // Undo, keeping the space or punctuation.
@@ -860,6 +874,7 @@ InputHandler {
                 }
             } else {
                 _afterDigit = _committedDigit || _isDigit(FieldText.before(MInputMethodQuick).slice(-1))
+                fieldWriter.beginWord()
             }
         }
         var tapped = _tappedText(text)
@@ -915,6 +930,7 @@ InputHandler {
         _afterDigit = false
         _tapKeys = []
         _swiped = word
+        fieldWriter.beginWord()
         preedit = word
         _setShift(ShiftState.NoShift)
         fieldWriter.show(preedit, 0)
@@ -952,7 +968,7 @@ InputHandler {
             return true
         }
         var afterSign = _autoSpacedSign
-        if (autoSpaced !== "" && (afterSign ? ".?!" : ",.;:?!").indexOf(sign) >= 0
+        if (autoSpaced !== "" && !fieldWriter.maybeTerminal() && (afterSign ? ".?!" : ",.;:?!").indexOf(sign) >= 0
                 && (_endsTextBefore(autoSpaced) || FieldText.before(MInputMethodQuick) === _autoSpacedBefore)) {
             var reported = FieldText.before(MInputMethodQuick)   // as at a pick: unchanged if the app is late
             commit(sign + " ", afterSign || !_spaceBefore(sign) ? " " : "")
@@ -978,7 +994,7 @@ InputHandler {
         _emojiDeleting = { "rest": EmojiUtil.withoutLastCodePoint(emoji),
                            "before": EmojiUtil.withoutLastCodePoint(before) }
         emojiDeletingTimeout.restart()
-        MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+        fieldWriter.backspace()
         return true
     }
 
@@ -997,7 +1013,7 @@ InputHandler {
         _emojiDeleting = { "rest": EmojiUtil.withoutLastCodePoint(deleting.rest),
                            "before": EmojiUtil.withoutLastCodePoint(deleting.before) }
         emojiDeletingTimeout.restart()
-        MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+        fieldWriter.backspace()
     }
 
     // The text and the cursor are reported one after the other: checked
@@ -1126,9 +1142,10 @@ InputHandler {
 
     // Space autocorrects a word taken back only once changed, and only where
     // its end is known (a sign after it): else it may be inside a word.
+    // Nothing in a terminal: commands.
     function _autocorrects() {
-        return _tappedBack === null
-                || (preedit !== _tappedBack.word && _tappedBack.next !== "" && !_tappedBack.nextInWord)
+        return !fieldWriter.maybeTerminal() && (_tappedBack === null
+                || (preedit !== _tappedBack.word && _tappedBack.next !== "" && !_tappedBack.nextInWord))
     }
 
     // Only once the field is quiet: a tap on a word being shown is reported
@@ -1351,7 +1368,7 @@ InputHandler {
 
     // Whether this Space, within a second of the last after a word, types a period.
     function _periodOnDoubleSpace(spaceTime) {
-        if (spaceTime === 0 || Clock.now() - spaceTime > 1000
+        if (spaceTime === 0 || Clock.now() - spaceTime > 1000 || fieldWriter.maybeTerminal()
                 || doubleSpacePeriodConfig.value === false || doubleSpacePeriodConfig.value === "false")
             return false
         var before = _currentTextBefore()

@@ -47,6 +47,27 @@ Item {
             color: Theme.secondaryHighlightColor
             font.pixelSize: Theme.fontSizeMedium
         }
+
+        // As Silica's fields: the word being typed goes in before the cursor
+        // moves (a click at its end makes Qt and maliit lose it).
+        MouseArea {
+            anchors.fill: parent
+
+            function moveCursor(mouse) {
+                preview.forceActiveFocus()
+                Qt.inputMethod.commit()
+                preview.cursorPosition = preview.positionAt(mouse.x, mouse.y)
+            }
+
+            onClicked: {
+                moveCursor(mouse)
+                Qt.inputMethod.show()
+            }
+            onPressAndHold: {
+                moveCursor(mouse)
+                preview.selectWord()
+            }
+        }
     }
 
     // What the field doesn't keep (the handler: no learning, no recent emoji).

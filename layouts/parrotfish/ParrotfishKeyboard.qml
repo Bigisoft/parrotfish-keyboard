@@ -574,6 +574,8 @@ KeyboardLayout {
     }
     // The layout's own handler, served or not (the plain one swipes with it).
     readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
+    // A password, or a field that says only Latin belongs.
+    readonly property bool latinField: _fieldKind.password || _fieldKind.latinOnly
     // Swipe typing in the plain handler's fields (handlerchoice.js).
     readonly property bool swipeAllowed: _fieldKind.swipeAllowed
     // The rule: handlerchoice.js.

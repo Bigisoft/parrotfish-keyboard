@@ -168,6 +168,7 @@ Item {
             MInputMethodQuick.cursorPosition = 0
             MInputMethodQuick.anchorPosition = -1
             MInputMethodQuick.surroundingTextValid = false
+            MInputMethodQuick.autoCapitalizationEnabled = true
             keyboard.layout = withNumbers
             handler.active = false
             handler.active = true
@@ -813,6 +814,198 @@ Item {
             compare(MInputMethodQuick.commits, data.commit ? [[-1, 1, undefined]] : [])
             compare(MInputMethodQuick.sentKeys, [])
             MInputMethodQuick.hiddenText = false
+        }
+
+        // A terminal in an Android app (issue #3), as Termux on the Jolla
+        // Phone (2026-12-20): no anchor, no capitals asked for, no text ever
+        // reported; a preedit isn't shown.
+        function terminal() {
+            context("")
+            MInputMethodQuick.autoCapitalizationEnabled = false
+            MInputMethodQuick.focusTargetChanged(true)
+            MInputMethodQuick.committedText = ""
+            MInputMethodQuick.preedits = []
+            MInputMethodQuick.commits = []
+            MInputMethodQuick.sentKeys = []
+        }
+        readonly property var deletion: [-1, 1, undefined]
+
+        function test_terminal() {
+            terminal()
+            compare(type("tgat"), "tgat", "each letter at once")
+            MInputMethodQuick.report()
+            wait(20)
+            compare(handler.preedit, "tgat", "still the word being typed")
+            MInputMethodQuick.commits = []
+            compare(backspace(), true)
+            compare(MInputMethodQuick.commits, [deletion])
+            compare(handler.preedit, "tga")
+            compare(type("t "), "t ", "not autocorrected")
+            compare(type(" "), " ", "no period on double space")
+            MInputMethodQuick.commits = []
+            compare(backspace(), true, "no word being typed: not left to Jolla's key")
+            compare(MInputMethodQuick.commits, [deletion])
+            compare(type("ls"), "ls", "the next word too")
+            MInputMethodQuick.report()
+            wait(20)
+            compare(handler.preedit, "ls", "not dropped for the words before it")
+            compare(MInputMethodQuick.preedits, [])
+            compare(MInputMethodQuick.sentKeys, [])
+        }
+
+        // Empty fields that aren't a terminal: as ever.
+        function test_notTerminal_data() {
+            return [
+                { tag: "asks for capitals", capitals: true, anchor: -1, hidden: false },
+                { tag: "native", capitals: false, anchor: 0, hidden: false },
+                { tag: "hidden", capitals: false, anchor: -1, hidden: true }
+            ]
+        }
+        function test_notTerminal(data) {
+            terminal()
+            MInputMethodQuick.autoCapitalizationEnabled = data.capitals
+            MInputMethodQuick.anchorPosition = data.anchor
+            MInputMethodQuick.hiddenText = data.hidden
+            compare(backspace(), false, "Jolla's key")
+            type("x")
+            compare(MInputMethodQuick.preedits, [["x", undefined, undefined, undefined]])
+            compare(MInputMethodQuick.commits, [])
+            MInputMethodQuick.hiddenText = false
+        }
+
+        // A field that reported text is no terminal, also once emptied (a
+        // message sent), until the focus changes; a drag or the keyboard
+        // closing doesn't make it one.
+        function test_terminalUntilReported() {
+            terminal()
+            field("Hi there ")
+            verify(handler.dragBegin())
+            handler.deleteDrag.mark(1)
+            handler.deleteDrag.end()
+            field("")
+            handler.active = false
+            handler.active = true
+            MInputMethodQuick.preedits = []
+            compare(type("x"), "")
+            compare(MInputMethodQuick.preedits, [["x", undefined, undefined, undefined]])
+            handler.reset()
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(type("x"), "x", "another field")
+        }
+
+        // The same start in an app that does report (an address bar): the
+        // first word is plain text, corrected like any other.
+        function test_terminalFirstWordReported() {
+            terminal()
+            handler.engine.acceptCorrection("tgat")
+            MInputMethodQuick.insertsCommits = true
+            type("tgat")
+            compare(MInputMethodQuick.preedits, [])
+            compare(handler.preedit, "tgat")
+            type(" ")
+            compare(MInputMethodQuick.surroundingText.toLowerCase(), "that ")
+            type("i")
+            compare(MInputMethodQuick.preedits, [["i", undefined, undefined, undefined]], "the next word: underlined")
+        }
+
+        // The drag can't know the text, nor the signs their place.
+        function test_terminalDrag() {
+            terminal()
+            type("ls foo")
+            MInputMethodQuick.commits = []
+            verify(!handler.dragBegin())
+            compare(MInputMethodQuick.commits, [])
+            compare(handler.preedit, "foo")
+        }
+
+        function test_terminalSignsAfterPick() {
+            terminal()
+            type("c")
+            handler.applyPrediction("cd", 0)
+            compare(type(".."), "..")
+            compare(handler._currentTextBefore(), "cd ..")
+        }
+
+        // The text before the cursor, for a swipe's space.
+        function test_terminalSwipe() {
+            terminal()
+            swipe("hello")
+            compare(MInputMethodQuick.committedText, "hello", "at once")
+            swipe("world")
+            compare(MInputMethodQuick.committedText, "hello world")
+            type(" ")
+            backspace()
+            MInputMethodQuick.committedText = ""
+            swipe("good")
+            compare(MInputMethodQuick.committedText, " good", "the space deleted, one again")
+            handler.pressedKey = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item { property int keyType: KeyType.FunctionKey; property string text: ""; property int key: Qt.Key_Return }', root)
+            compare(handler.handleKeyClick(), false, "Jolla's key")
+            MInputMethodQuick.committedText = ""
+            swipe("hello")
+            compare(MInputMethodQuick.committedText, "hello", "a new line: no space")
+            type(" .")
+            MInputMethodQuick.committedText = ""
+            swipe("world")
+            compare(MInputMethodQuick.committedText, " world", "no capital after a full stop")
+            compare(MInputMethodQuick.preedits, [])
+        }
+
+        // The text typed in a terminal isn't the next field's.
+        function test_terminalLeft() {
+            terminal()
+            type("cd ..")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(handler._currentTextBefore(), "")
+        }
+
+        // Nothing is learned (it may be a password); the same word is in
+        // other fields.
+        function test_terminalLearnsNothing() {
+            learningMode("on")
+            function offered() {
+                context("Today I met ")
+                type("flonk")
+                var found = bar().split(" ").indexOf("flonker") >= 0
+                handler.reset()
+                return found
+            }
+            for (var i = 0; i < 3; ++i) {
+                terminal()
+                compare(type("yesterday flonker "), "yesterday flonker ")
+            }
+            MInputMethodQuick.autoCapitalizationEnabled = true
+            verify(!offered(), "not from a terminal")
+            for (i = 0; i < 3; ++i) {
+                context("Yesterday I met ")
+                type("flonker ")
+            }
+            verify(offered(), "from another field")
+        }
+
+        // Nor does a pick there forget the undos of an autocorrection.
+        function test_terminalKeepsUndos() {
+            learningMode("on")
+            context("I think ")
+            handler.engine.rejectCorrection("tgat")
+            handler.engine.rejectCorrection("tgat")
+            terminal()
+            type("tgat")
+            handler.applyPrediction("that", 0)
+            MInputMethodQuick.autoCapitalizationEnabled = true
+            context("I think ")
+            type("tgat")
+            compare(handler.engine.autocorrection, "")
+            handler.reset()
+            handler.engine.acceptCorrection("tgat")
+        }
+
+        function test_terminalEmoticon() {
+            Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                             "/apps/parrotfish-keyboard/autocorrect": "normal",
+                             "/apps/parrotfish-keyboard/replace-emoticons": true }
+            terminal()
+            compare(type(":) "), ":) ", "typed as it is")
+            learningMode("on")
         }
 
         // A web page in Firefox (Android) resets the input method in the
