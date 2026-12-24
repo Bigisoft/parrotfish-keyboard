@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# Run by hand (Actions > Translation catalog > Run workflow) when Mozilla's
+# models changed: writes data/translate.json from Mozilla's registry and
+# Remote Settings, downloading every model once (about 2.5 GB). Review the
+# artifact "catalog" and commit it as data/translate.json.
+name: Translation catalog
+
+on:
+  workflow_dispatch:
+  # main is protected and can't hold this file before a merge, and GitHub
+  # starts workflow_dispatch only for files on main: so a push that adds or
+  # changes this file runs it too. Not a change of the tool alone.
+  push:
+    branches-ignore: [main]
+    paths:
+      - ".github/workflows/translate-catalog.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the catalog
+        run: |
+          python3 -I tools/translate-catalog.py build data/translate.json
+          python3 -I tools/translate-catalog.py check data/translate.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: catalog
+          path: data/translate.json
+          if-no-files-found: error
