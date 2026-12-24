@@ -152,7 +152,9 @@ KeyboardRow {
         // ?123 and Enter as on the ten-key rows up to 100 %, from there down to
         // Shift and Backspace at the widest spacebar; the spacebar takes the rest.
         if (extra.active && !splitActive && _letterWidth > 0) {
-            punctuation = _letterWidth
+            // At most a ten-key row's: _letterWidth can be landscape's until
+            // relayout(), and the spacebar's rest would then narrow the letters.
+            punctuation = Math.min(unit, _letterWidth)
             if (percent > 100 && widest > 100)
                 end -= (end - Math.min(end, parent.endWidth())) * (percent - 100) / (widest - 100)
         }

@@ -5,6 +5,13 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.2 (unreleased)
+
+### Fixed
+
+- Bulgarian, and on some phones Russian and Ukrainian: the letters could
+  become narrow after the phone was turned while the keyboard was closed.
+
 ## 1.6.1 (2026-12-22)
 
 ### New
