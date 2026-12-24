@@ -1321,6 +1321,34 @@ TestCase {
         k.release(0, 250, 50)
         typed()
 
+        k.press(0, 50, 50)
+        tapSplit._lastTick = Date.now() - 2000
+        tapSplit._tick()   // the late tick runs first, the batched update after it
+        k.move(0, 250, 50)
+        compare(k.typed, "", "a late tick marks the stall for the updates that follow it")
+        k.release(0, 250, 50)
+        typed()
+        tapSplit._stallAt = 0
+
+        k.press(0, 50, 50)
+        verify(tapSplit.ticking, "ticks while a finger is down")
+        tapSplit.active = false   // a layout swipe took the touch: no release comes
+        verify(!tapSplit.ticking, "hidden: no ticks")
+        tapSplit.active = true
+        k.release(0, 50, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        tapSplit._lastActivity = Date.now() - 2000
+        tapSplit._tick()
+        verify(!tapSplit.ticking, "a finger left alone stops the ticks")
+        k.move(0, 250, 50)
+        compare(k.typed, "", "the first update after that is no new tap")
+        verify(tapSplit.ticking, "and ticks again")
+        k.release(0, 250, 50)
+        typed()
+        tapSplit._stallAt = 0
+
         k.deadKeyAccent = "x"
         k.press(0, 50, 50)
         k.move(0, 250, 50)
