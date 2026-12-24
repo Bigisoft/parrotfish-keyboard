@@ -113,12 +113,12 @@ Item {
         return h.handleKeyClick()
     }
     // The app's field as a native app's: it reports its text and an anchor.
-    function native() {
+    function nativeField() {
         MInputMethodQuick.surroundingTextValid = true
         MInputMethodQuick.anchorPosition = 0
     }
     // The app's field as an Android app's: no anchor.
-    function android() {
+    function androidField() {
         MInputMethodQuick.anchorPosition = -1
     }
     // Opens the strip with `h` (the main handler if none), on a field that
@@ -2678,7 +2678,7 @@ Item {
         }
 
         function test_liveNativeShowsPreedit() {
-            native()
+            nativeField()
             openStrip()
             Translator.from = "de"
             Translator.to = "en"
@@ -2689,7 +2689,7 @@ Item {
         }
 
         function test_liveNativeUpdates() {
-            native()
+            nativeField()
             openStrip()
             type("Hallo ")
             waitResult("en:Hallo ")
@@ -2700,7 +2700,7 @@ Item {
         }
 
         function test_translateOkFinalisesOnce() {
-            native()
+            nativeField()
             openStrip()
             type("Hallo")
             waitResult("en:Hallo")
@@ -2712,7 +2712,7 @@ Item {
         }
 
         function test_translateOkWaitsForCurrentText() {
-            native()
+            nativeField()
             openStrip()
             type("!slowa")
             type("b")
@@ -2723,7 +2723,7 @@ Item {
         }
 
         function test_translateEnterRules() {
-            native()
+            nativeField()
             openStrip()
             type("Hallo")
             waitResult("en:Hallo")
@@ -2733,7 +2733,7 @@ Item {
         }
 
         function test_translateSpaceBeforeLive() {
-            native()
+            nativeField()
             MInputMethodQuick.surroundingText = "ok"
             MInputMethodQuick.cursorPosition = 2
             openStrip()
@@ -2745,7 +2745,7 @@ Item {
         }
 
         function test_translateCloseKeepsField() {
-            native()
+            nativeField()
             openStrip()
             type("Hallo")
             waitResult("en:Hallo")
@@ -2756,7 +2756,7 @@ Item {
         }
 
         function test_translateEmptyStripRemovesLive() {
-            native()
+            nativeField()
             openStrip()
             type("ab")
             waitResult("en:ab")
@@ -2767,7 +2767,7 @@ Item {
         }
 
         function test_translateFocusLossSendsNothing() {
-            native()
+            nativeField()
             openStrip()
             type("Hallo")
             waitResult("en:Hallo")
@@ -2780,7 +2780,7 @@ Item {
         }
 
         function test_translateResetIsImplicitOk() {
-            native()
+            nativeField()
             openStrip()
             type("Hallo")
             waitResult("en:Hallo")
@@ -2827,7 +2827,7 @@ Item {
         }
 
         function test_translateFailureFinalisesNothing() {
-            native()
+            nativeField()
             openStrip()
             type("Hallo ")
             waitResult("en:Hallo ")
@@ -2840,7 +2840,7 @@ Item {
         }
 
         function test_translatePlainFieldCommitsOnOk() {
-            android()
+            androidField()
             openStrip()
             type("Hallo")
             waitResult("en:Hallo")
