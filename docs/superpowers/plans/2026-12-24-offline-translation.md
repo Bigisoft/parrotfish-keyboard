@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 ccontino84
+SPDX-License-Identifier: LGPL-2.1-or-later
+-->
+
 # Offline Translation While Typing Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
