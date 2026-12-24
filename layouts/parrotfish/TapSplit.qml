@@ -11,6 +11,8 @@
 // keyboard did move the press: not while a long press menu is open or the
 // layouts follow the finger. Not straight down either: a flick down may be
 // closing the keyboard. Not after a stall: then one update carries a slide.
+// The overdue tick of a stall fires before the batched update, so a late
+// tick marks the stall for the next 100 ms.
 // Jolla's handler runs first: its area connected before this listener.
 import QtQuick 2.6
 import "toucharea.js" as TouchArea
@@ -25,10 +27,17 @@ Item {
     property int characterKey: 1      // KeyType.CharacterKey
     property int stallLimit: 48       // ms without a timer tick: the keyboard was stalled
     property var _points: ({})        // pointId: { x, y, key, done }
+    readonly property bool ticking: tick.running
     property double _lastTick: 0
+    property double _stallAt: 0       // when a late tick came
+    property double _lastActivity: 0  // the last press or update
 
     Component.onCompleted: if (!area && pager) area = TouchArea.find(pager)
-    onActiveChanged: _points = ({})
+    // A touch a layout swipe took reports no release: stop here.
+    onActiveChanged: {
+        _points = ({})
+        tick.stop()
+    }
 
     // The keyboard closed.
     function reset() {
@@ -37,12 +46,21 @@ Item {
         tick.stop()
     }
 
-    // Ticks while a finger is down: a late tick means the updates waited.
+    // Ticks while fingers move: a late tick means the updates waited. A
+    // second without a press or update stops it.
     Timer {
         id: tick
         interval: 16
         repeat: true
-        onTriggered: split._lastTick = Date.now()
+        onTriggered: split._tick()
+    }
+    function _tick() {
+        var now = Date.now()
+        if (now - _lastTick > stallLimit)
+            _stallAt = now
+        _lastTick = now
+        if (now - _lastActivity > 1000)
+            tick.stop()
     }
 
     KeyTouches {
@@ -74,7 +92,7 @@ Item {
     }
 
     function _pressed(points) {
-        _lastTick = Date.now()
+        _lastTick = _lastActivity = Date.now()
         tick.start()
         for (var i = 0; i < points.length; ++i) {
             var p = points[i]
@@ -88,7 +106,13 @@ Item {
     function _updated(points) {
         if (!pager)
             return
-        var stalled = Date.now() - _lastTick > stallLimit
+        var now = Date.now()
+        _lastActivity = now
+        if (!tick.running) {   // stopped while a finger stayed still: no record of the wait
+            tick.start()
+            _lastTick = _stallAt = now
+        }
+        var stalled = now - _lastTick > stallLimit || now - _stallAt < 100
         for (var i = 0; i < points.length; ++i) {
             var p = points[i]
             var was = _points[p.pointId]
