@@ -71,7 +71,7 @@ QtObject {
                 session.accepting = false   // nothing finalised; the strip keeps its text
         }
     }
-    property Connections _text: Connections {
+    property Connections _stripWatch: Connections {
         target: session._strip
         onTextChanged: session._textChanged()
     }
