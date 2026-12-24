@@ -3,12 +3,15 @@
 //
 // How the word being typed reaches the field: a preedit, or plain text for a
 // word already in an Android app's field (it applies replacing preedits late
-// and redraws the word). Every change is one message: per letter is slow there.
+// and redraws the word) and for every word in a terminal (it shows no
+// preedit). Every change is one message: per letter is slow there.
 import QtQuick 2.6
 import com.meego.maliitquick 1.0
 import "fieldtext.js" as FieldText
 
 QtObject {
+    id: writer
+
     // The word being typed is plain text in the field (_shown).
     property bool _plain: false
     property string _shown: ""
@@ -20,6 +23,38 @@ QtObject {
     // Every state the word being typed had (the handler's preedit): a late
     // report may show any.
     property var _states: []
+    // The field reported some text since it got the focus.
+    property bool _textSeen: false
+
+    property Connections _field: Connections {
+        target: MInputMethodQuick
+        onSurroundingTextChanged: if (MInputMethodQuick.surroundingText !== "") writer._textSeen = true
+        // Maliit tells it before the new field's text.
+        onFocusTargetChanged: writer._textSeen = false
+    }
+
+    // Whether the field may be a terminal in an Android app. App Support
+    // doesn't say so (TYPE_NULL comes as free text with prediction on), but a
+    // terminal never reports text or asks for capitals.
+    function maybeTerminal() {
+        return !_textSeen && !MInputMethodQuick.autoCapitalizationEnabled && !MInputMethodQuick.hiddenText
+                && FieldText.androidEmpty(MInputMethodQuick)
+    }
+
+    // A new word starts: in a terminal plain text from its first letter.
+    function beginWord() {
+        if (maybeTerminal())
+            _plainWord("")
+    }
+
+    // Deletes the character before the cursor. App Support drops the key in a
+    // field that reports no text; a deleting commit gets through.
+    function backspace() {
+        if (maybeTerminal())
+            MInputMethodQuick.sendCommit("", -1, 1)
+        else
+            MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+    }
 
     // The word being typed; its first `replaced` letters are in the field
     // already (a word taken back).
@@ -55,9 +90,9 @@ QtObject {
     }
 
     // `text` in place of the `old` text right before the cursor (spaceAfter:
-    // and of the space after it). Backspace events where a replacing commit
-    // may not work: a field that doesn't report its text, and an empty
-    // commit (Android apps drop those).
+    // and of the space after it). One backspace() a character where a
+    // replacing commit may not work: a field that doesn't report its text, and
+    // an empty commit (Android apps that report theirs drop those).
     function replace(old, text, spaceAfter) {
         if (MInputMethodQuick.surroundingTextValid && text !== "") {
             MInputMethodQuick.sendCommit(text, -old.length, old.length + (spaceAfter ? 1 : 0))
@@ -65,7 +100,7 @@ QtObject {
         }
         var codePoints = old.replace(/[\uDC00-\uDFFF]/g, "").length   // one Backspace each
         for (var n = 0; n < codePoints; ++n)
-            MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+            backspace()
         _commit(text, spaceAfter)
     }
 
@@ -81,7 +116,7 @@ QtObject {
             if (text.length > _shown.length)
                 _commit(text.substring(_shown.length), spaceAfter)   // letters added
         } else if (_shown.substring(0, text.length) === text && _shown.length - text.length === 1) {
-            MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+            backspace()
         } else {
             replace(_shown, text, spaceAfter)
         }
@@ -141,7 +176,7 @@ QtObject {
     // The same, a Backspace first (deleting the character after the word);
     // `earlier`: what the field may still report in its place.
     function reopenAfterBackspace(word, plain, earlier) {
-        MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+        backspace()
         reopen(word, plain)
         if (plain)
             _earlier = earlier
@@ -161,7 +196,7 @@ QtObject {
     // True, and the word forgotten, if the field's text before the cursor no
     // longer ends with `context` and a state of the plain word, late or not.
     function dropIfMoved(before, context) {
-        if (!_plain || _shown === "")
+        if (!_plain || _shown === "" || maybeTerminal())
             return false
         if (FieldText.sameEnd(before, FieldText.tail(context + _shown)))
             _earlier = []   // up to date: no late report follows
