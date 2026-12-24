@@ -112,6 +112,13 @@ QString state(const TranslatePacks &packs, const char *code)
     return packs.jobs().value(QLatin1String(code)).toMap().value(QStringLiteral("state")).toString();
 }
 
+// The run is over and failed: a running one reports its progress too.
+bool failed(const TranslatePacks &packs, const char *code)
+{
+    return state(packs, code) == QStringLiteral("failed")
+           && !packs.jobs().value(QLatin1String(code)).toMap().contains(QStringLiteral("received"));
+}
+
 bool toldKeyboard()
 {
     DConfClient *client = dconf_client_new();
@@ -180,7 +187,7 @@ int main(int argc, char **argv)
     packs.download(QStringLiteral("yy"));
     check(state(packs, "xx") == QStringLiteral("downloading") && state(packs, "yy") == QStringLiteral("queued"),
           "one at a time");
-    check(waitFor([&] { return state(packs, "yy") == QStringLiteral("failed"); }), "both runs end");
+    check(waitFor([&] { return failed(packs, "yy"); }), "both runs end");
     check(states.contains(QStringLiteral("downloading")) && !packs.jobs().contains(QStringLiteral("xx")),
           "downloading, then gone", states.join(QLatin1Char(',')));
     check(flags(packs, "xx") == QStringLiteral("installed"), "installed", flags(packs, "xx"));
@@ -203,7 +210,7 @@ int main(int argc, char **argv)
     packs.download(QStringLiteral("yy"));
     packs.cancel(QStringLiteral("zz"));
     check(!packs.jobs().contains(QStringLiteral("zz")), "cancelled");
-    check(waitFor([&] { return state(packs, "yy") == QStringLiteral("failed"); }), "the next one runs");
+    check(waitFor([&] { return failed(packs, "yy"); }), "the next one runs");
     packs.cancel(QStringLiteral("yy"));
     check(packs.jobs().isEmpty(), "a failed one is forgotten");
 
