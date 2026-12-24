@@ -524,6 +524,8 @@ Item {
             var s = load("ParrotfishSettings.qml")
             verify(byLabel(s, "Translation") !== null, "row shown when the helper is installed")
             compare(byLabel(s, "Translation").value, "2 languages")
+            compare(s.translationText(0), "No languages")
+            compare(s.translationText(1), "1 language")
             byLabel(s, "Translation").clicked(null)
             verify(pageStack.pushed[pageStack.pushed.length - 1].indexOf("ParrotfishTranslate.qml") >= 0)
             s.destroy()
@@ -546,7 +548,18 @@ Item {
             packRow(p, "de", "installed").removePack()
             verify(Remorse.last !== null, "remorse first")
             compare(Remorse.last.text, "Deleting Deutsch")
+            // A download that failed on Wi-Fi, then mobile data: the first
+            // tap still warns.
+            packRow(p, "es", "download").clicked(null)
+            tryCompare(packRow(p, "es", "download"), "subtitle", "No connection. Tap to continue")
             MobileData.route = "cellular"
+            packRow(p, "es", "download").clicked(null)
+            compare(p.armed, "es")
+            compare(packRow(p, "es", "download").subtitle, "Mobile data: tap again to download (%1 MB)"
+                    .arg(p.megabytes(packRow(p, "es", "download").pack.downloadSize)))
+            compare(TranslatePacks.jobs["es"].state, "failed", "no new download")
+            compare(TranslatePacks.jobs["es"].error, "network test")
+            TranslatePacks.cancel("es")
             packRow(p, "fr", "download").clicked(null)
             compare(p.armed, "fr", "first tap on mobile data only warns")
             compare(TranslatePacks.jobs["fr"], undefined)
