@@ -24,7 +24,10 @@ if(PARROTFISH_TRANSLATE_UI AND NOT PARROTFISH_TRANSLATE)
     install(TARGETS parrotfish-translate DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/parrotfish-keyboard-translate)
 endif()
 
-if(PARROTFISH_TRANSLATE)
+if(PARROTFISH_TRANSLATE AND PARROTFISH_TRANSLATE_PREBUILT_HELPER)
+    install(PROGRAMS ${PARROTFISH_TRANSLATE_PREBUILT_HELPER}
+            DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/parrotfish-keyboard-translate)
+elseif(PARROTFISH_TRANSLATE)
     include(${PARROTFISH_TRANSLATE_PREFIX}/engine.cmake)
     add_executable(parrotfish-translate helper/main.cpp helper/packs.cpp helper/engine-bergamot.cpp)
     target_link_libraries(parrotfish-translate PRIVATE parrotfish-helper-common bergamot::engine Threads::Threads)

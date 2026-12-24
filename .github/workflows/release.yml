@@ -25,6 +25,11 @@ on:
         description: Build and check only (no gates, no draft release)
         type: boolean
         default: false
+      engine_method:
+        description: How the translation engine is built (sdk, or the zig fallback)
+        type: choice
+        options: [sdk, zig]
+        default: sdk
 
 permissions:
   contents: read
@@ -77,8 +82,15 @@ jobs:
     needs: version
     uses: ./.github/workflows/checks.yml
 
+  # The translation engine for the aarch64 package (cached between runs).
+  engine:
+    needs: version
+    uses: ./.github/workflows/translate-engine.yml
+    with:
+      method: ${{ inputs.engine_method || 'sdk' }}
+
   build:
-    needs: [version, checks]
+    needs: [version, checks, engine]
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -92,6 +104,11 @@ jobs:
         with:
           name: dictionaries
           path: prebuilt
+      - if: matrix.arch == 'aarch64'
+        uses: actions/download-artifact@v8
+        with:
+          name: translate-engine-aarch64
+          path: translate/prebuilt
       - run: ci/build-rpm.sh ${{ matrix.arch }} "$SFOS_RELEASE"
       # Both builds make the same noarch language packages: only aarch64's
       # are kept (artifact rpm-aarch64, for language-packages.yml), as two
@@ -144,14 +161,18 @@ jobs:
         uses: actions/attest@v4
         with:
           subject-path: rpms/*.rpm
-      # The exact sources of the Chinese input libraries in the aarch64
-      # package, with our patch: the LGPL wants them from the same place.
-      - name: Chinese input's sources
+      # The exact sources of the Chinese input libraries and of the
+      # translation engine in the aarch64 package, with our patches: the
+      # LGPL and the MPL want them from the same place.
+      - name: Chinese input's and translation's sources
         run: |
           sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd > /dev/null
           cjk/fetch-deps.sh
+          translate/fetch-deps.sh
           mkdir sources
           cp cjk/deps/downloads/*.tar.zst cjk/patches/*.patch sources/
+          cp translate/deps/downloads/* translate/patches/*.patch sources/
+          ls -l sources
       - name: Create release
         if: ${{ !inputs.dry_run }}
         env:

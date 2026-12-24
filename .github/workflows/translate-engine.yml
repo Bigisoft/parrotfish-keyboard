@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# The translation engine for aarch64 (ci/build-translate-engine.sh), kept in
+# the cache until a pin, the patch or a build script changes: only the
+# first release after such a change pays the long build. The result,
+# translate/prebuilt/, is the artifact translate-engine-aarch64, which the
+# Release workflow's aarch64 RPM build downloads. method sdk (the Sailfish
+# SDK image, the default) or zig (the cross-build fallback, DEVELOPMENT.md).
+name: Translation engine
+
+on:
+  workflow_call:
+    inputs:
+      method:
+        type: string
+        default: sdk
+  workflow_dispatch:
+    inputs:
+      method:
+        type: choice
+        options: [sdk, zig]
+        default: sdk
+
+permissions:
+  contents: read
+
+env:
+  # As release.yml's: the Sailfish SDK target of the RPMs
+  SFOS_RELEASE: 5.1.0.11
+
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore the built engine
+        id: engine
+        uses: actions/cache@v4
+        with:
+          path: translate/prebuilt
+          # The build script too (the SDK steps, zig's and PCRE2's pins); with
+          # zig the helper is built here, so its sources too.
+          key: translate-engine-${{ inputs.method }}-${{ env.SFOS_RELEASE }}-${{ hashFiles('translate/fetch-deps.sh', 'translate/build-deps.sh', 'translate/patches/**', 'translate/zig-aarch64.cmake', 'ci/build-translate-engine.sh') }}${{ inputs.method == 'zig' && format('-{0}', hashFiles('translate/helper/**', 'translate/CMakeLists.txt', 'helper-common/**', 'CMakeLists.txt')) || '' }}
+      - name: Install the build tools
+        if: steps.engine.outputs.cache-hit != 'true' && inputs.method == 'zig'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cmake ninja-build xz-utils file > /dev/null
+      - name: Build the engine
+        if: steps.engine.outputs.cache-hit != 'true'
+        run: ci/build-translate-engine.sh "${{ inputs.method }}" "$SFOS_RELEASE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: translate-engine-aarch64
+          path: translate/prebuilt
+          if-no-files-found: error
