@@ -1,0 +1,49 @@
+Three fixes to mozilla/translations' inference/ found when building it for
+the phone (translate/fetch-deps.sh applies them):
+- the translator's sources include Marian's headers but don't get Marian's
+  ARM definitions, which Marian sets for its own folder only;
+- Marian's CMake runs "git submodule update", which here would act on the
+  enclosing repository: the submodules come from pinned archives;
+- clang (not GCC) warns about a variable length array in
+  ExceptionWithCallStack.cpp, and Marian builds with -Werror.
+
+diff -ruN a/inference/marian-fork/CMakeLists.txt b/inference/marian-fork/CMakeLists.txt
+--- a/inference/marian-fork/CMakeLists.txt
++++ b/inference/marian-fork/CMakeLists.txt
+@@ -195,8 +195,8 @@
+ message(STATUS "Project name: ${PROJECT_NAME}")
+ message(STATUS "Project version: ${PROJECT_VERSION_STRING_FULL}")
+ 
+-execute_process(COMMAND git submodule update --init --recursive --no-fetch
+-                WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
++# The submodules are unpacked from pinned archives: no git here, and a git
++# run inside an enclosing repository would touch that one.
+ 
+ # Note that with CMake MSVC build, the option CMAKE_BUILD_TYPE is automatically derived from the key
+ # 'configurationType' in CMakeSettings.json configurations
+diff -ruN a/inference/marian-fork/src/3rd_party/ExceptionWithCallStack.cpp b/inference/marian-fork/src/3rd_party/ExceptionWithCallStack.cpp
+--- a/inference/marian-fork/src/3rd_party/ExceptionWithCallStack.cpp
++++ b/inference/marian-fork/src/3rd_party/ExceptionWithCallStack.cpp
+@@ -1,3 +1,7 @@
++#ifdef __clang__
++#pragma clang diagnostic ignored "-Wunknown-warning-option"
++#pragma clang diagnostic ignored "-Wvla-cxx-extension"
++#endif
+ //
+ // Copyright (c) Microsoft. All rights reserved.
+ // Licensed under the MIT license. See LICENSE.md file in the project root for full license information.
+diff -ruN a/inference/src/translator/CMakeLists.txt b/inference/src/translator/CMakeLists.txt
+--- a/inference/src/translator/CMakeLists.txt
++++ b/inference/src/translator/CMakeLists.txt
+@@ -48,3 +48,11 @@
+ target_include_directories(bergamot-translator-source
+     PUBLIC ${PROJECT_SOURCE_DIR}
+            ${PROJECT_SOURCE_DIR}/src)
++
++# Marian's ARM definitions and options are set for its own directory only;
++# the translator's sources include its headers and need them too.
++if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|arm)")
++  target_compile_definitions(bergamot-translator-source PUBLIC
++      ARM FMA SSE USE_RUY_SGEMM=1 USE_PTHREADS COMPILE_CPU=1 USE_SENTENCEPIECE)
++  target_compile_options(bergamot-translator-source PUBLIC -flax-vector-conversions -fno-strict-aliasing)
++endif()

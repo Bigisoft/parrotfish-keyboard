@@ -1,9 +1,11 @@
 # SPDX-FileCopyrightText: 2026 ccontino84
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
-# Offline translation: the helper (parrotfish-translate). Without the engine
-# (PARROTFISH_TRANSLATE_UI, the emulator; the PC tests), a stand-in that
-# "translates" by putting the language in front (helper/engine-standin.cpp).
+# Offline translation: the helper (parrotfish-translate), linked with the
+# engine translate/build-deps.sh built into PARROTFISH_TRANSLATE_PREFIX.
+# Without the engine (PARROTFISH_TRANSLATE_UI, the emulator; the PC tests), a
+# stand-in that "translates" by putting the language in front
+# (helper/engine-standin.cpp).
 find_package(Threads REQUIRED)
 
 function(parrotfish_translate_standin name)
@@ -19,5 +21,15 @@ endif()
 
 if(PARROTFISH_TRANSLATE_UI AND NOT PARROTFISH_TRANSLATE)
     parrotfish_translate_standin(parrotfish-translate)
+    install(TARGETS parrotfish-translate DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/parrotfish-keyboard-translate)
+endif()
+
+if(PARROTFISH_TRANSLATE)
+    include(${PARROTFISH_TRANSLATE_PREFIX}/engine.cmake)
+    add_executable(parrotfish-translate helper/main.cpp helper/packs.cpp helper/engine-bergamot.cpp)
+    target_link_libraries(parrotfish-translate PRIVATE parrotfish-helper-common bergamot::engine Threads::Threads)
+    target_compile_options(parrotfish-translate PRIVATE -Wall -Wextra)
+    # Stripped: the engine's static libraries make it large otherwise.
+    target_link_options(parrotfish-translate PRIVATE -s)
     install(TARGETS parrotfish-translate DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/parrotfish-keyboard-translate)
 endif()

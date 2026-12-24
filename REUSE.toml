@@ -110,3 +110,8 @@ SPDX-License-Identifier = "BSL-1.0"
 path = "cjk/patches/*.patch"
 SPDX-FileCopyrightText = "fcitx5 contributors; 2026 ccontino84"
 SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = "translate/patches/*.patch"
+SPDX-FileCopyrightText = "Mozilla Foundation and the Bergamot contributors; Marian contributors; Microsoft Corporation; 2026 ccontino84"
+SPDX-License-Identifier = "MPL-2.0 AND MIT"
