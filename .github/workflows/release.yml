@@ -13,7 +13,10 @@
 #
 # dry_run: on any branch, without the version gates, and without signing,
 # drafting or attaching anything: the builds and the package checks only.
+# Its run is named "Release (dry run)" and its packages dry-run-rpm-<arch>,
+# so that language-packages.yml never takes them for a release's.
 name: Release
+run-name: ${{ inputs.dry_run && 'Release (dry run)' || 'Release' }}
 
 on:
   workflow_dispatch:
@@ -97,7 +100,7 @@ jobs:
         run: rm -f out/*.noarch.rpm
       - uses: actions/upload-artifact@v7
         with:
-          name: rpm-${{ matrix.arch }}
+          name: ${{ inputs.dry_run && 'dry-run-' || '' }}rpm-${{ matrix.arch }}
           path: out/*.rpm
           if-no-files-found: error
 
@@ -112,7 +115,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: rpm-*
+          pattern: ${{ inputs.dry_run && 'dry-run-' || '' }}rpm-*
           path: rpms
           merge-multiple: true
       # Every package whole (header and payload digests) before it's

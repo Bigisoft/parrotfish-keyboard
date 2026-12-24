@@ -167,6 +167,11 @@ endif()
 add_test(NAME language-packages COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test-language-packages.py
          ${PROJECT_SOURCE_DIR})
 
+# A Release dry run's packages never reach a release (release.yml,
+# language-packages.yml).
+add_test(NAME release-workflows COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test-release-workflows.py
+         ${PROJECT_SOURCE_DIR})
+
 # The corpus tools (tools/data/corpus-ngrams.py, corpus-forms.py) on made-up archives.
 add_test(NAME corpus-tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test-corpus-tools.py
          ${PROJECT_SOURCE_DIR})
