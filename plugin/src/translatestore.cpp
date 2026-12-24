@@ -150,7 +150,7 @@ QList<InstalledPack> TranslateStore::installed(const QString &packsDir)
         else if (pair.startsWith(QStringLiteral("en-")) && languageCode(pair.mid(3)))
             codes.insert(pair.mid(3));
     }
-    QStringList sorted = codes.toList();
+    QStringList sorted = codes.values();
     sorted.sort();
 
     QList<InstalledPack> out;

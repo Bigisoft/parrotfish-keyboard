@@ -64,7 +64,7 @@ QByteArray language(const char *code, const char *native)
            + "\", \"pairs\": [" + pairs + "]}";
 }
 
-// translate CODE PACKS_DIR: xx is downloaded (model 2.0), slow stays
+// translate CODE PACKS_DIR: xx is downloaded (model 2.0), zz stays
 // running, anything else fails.
 const char *const Downloader = R"(#!/bin/sh
 echo "$@" >> "$0.log"
@@ -78,7 +78,7 @@ xx)
     done
     echo done
     ;;
-slow)
+zz)
     echo progress 1 80
     exec sleep 30
     ;;
@@ -146,7 +146,7 @@ int main(int argc, char **argv)
     QFile::setPermissions(script, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     write(data + QStringLiteral("/translate.json"),
           "{\"catalog\": 1, \"languages\": [" + language("xx", "Zed") + "," + language("yy", "Ypsilon") + ","
-                  + language("slow", "Aaa") + "]}");
+                  + language("zz", "Aaa") + "]}");
 
     {
         qputenv("PARROTFISH_TRANSLATE_HELPER", "/nonexistent");
@@ -157,7 +157,7 @@ int main(int argc, char **argv)
     TranslatePacks packs;
     check(packs.available(), "available");
     check(packs.languages().size() == 3, "every language of the catalog");
-    check(packs.languages().value(0).toMap().value(QStringLiteral("code")).toString() == QStringLiteral("slow"),
+    check(packs.languages().value(0).toMap().value(QStringLiteral("code")).toString() == QStringLiteral("zz"),
           "sorted by the language's own name");
     const QVariantMap xx = entry(packs, "xx");
     check(xx.value(QStringLiteral("name")).toString() == QStringLiteral("Name xx")
@@ -199,10 +199,10 @@ int main(int argc, char **argv)
     check(arguments == QStringLiteral("translate xx %1\ntranslate yy %1\n").arg(packsDir), "arguments", arguments);
 
     // Cancel stops the running one and starts the next.
-    packs.download(QStringLiteral("slow"));
+    packs.download(QStringLiteral("zz"));
     packs.download(QStringLiteral("yy"));
-    packs.cancel(QStringLiteral("slow"));
-    check(!packs.jobs().contains(QStringLiteral("slow")), "cancelled");
+    packs.cancel(QStringLiteral("zz"));
+    check(!packs.jobs().contains(QStringLiteral("zz")), "cancelled");
     check(waitFor([&] { return state(packs, "yy") == QStringLiteral("failed"); }), "the next one runs");
     packs.cancel(QStringLiteral("yy"));
     check(packs.jobs().isEmpty(), "a failed one is forgotten");
