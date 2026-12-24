@@ -23,6 +23,12 @@ TranslatePacks::TranslatePacks(QObject *parent)
     scan();
 }
 
+TranslatePacks::~TranslatePacks()
+{
+    // m_job says "changed" as it is destroyed, after the members jobs() reads.
+    m_job.disconnect(this);
+}
+
 bool TranslatePacks::available() const
 {
     return !m_catalog.isEmpty() && QFileInfo(TranslatePaths::helper()).isExecutable();

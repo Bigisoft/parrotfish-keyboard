@@ -29,6 +29,7 @@ class TranslatePacks : public QObject
 
 public:
     explicit TranslatePacks(QObject *parent = nullptr);
+    ~TranslatePacks() override;
 
     bool available() const;
     QVariantList languages() const;
