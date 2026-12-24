@@ -5,6 +5,15 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.1.8 (2026-12-24)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.6 with a fix for
+fast typing.
+
+- Two quick taps no longer lose a letter. When the screen reports two
+  fast taps as one finger jumping from one key to another, both keys are
+  typed, in order.
+
 ## 1.6.1.6 (2026-12-24)
 
 A test build of a fork, not a Parrotfish release: 1.6.1.5 with a fix for
