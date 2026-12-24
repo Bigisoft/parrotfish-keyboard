@@ -67,10 +67,20 @@ copy_headers() {
         *) return 0 ;;   # the system's
     esac
     mkdir -p "$dest"
-    # Not ssplit's prefix data (LGPL, neither shipped nor loaded).
-    (cd "$1" && find . -type f \( -name '*.h' -o -name '*.hh' -o -name '*.hpp' -o -name '*.hxx' \
-        -o -name '*.inc' -o -name '*.inl' -o -name '*.ipp' \) -not -path '*/CMakeFiles/*' \
-        -not -path '*/nonbreaking_prefixes/*' | tar -cf - -T -) | (cd "$dest" && tar -xf -)
+    (
+        cd "$1"
+        # Not ssplit's prefix data (LGPL, neither shipped nor loaded).
+        find . -type f \( -name '*.h' -o -name '*.hh' -o -name '*.hpp' -o -name '*.hxx' \
+            -o -name '*.inc' -o -name '*.inl' -o -name '*.ipp' \) -not -path '*/CMakeFiles/*' \
+            -not -path '*/nonbreaking_prefixes/*' > "$B/headers.txt"
+        # And the sources some headers include (spdlog's format.cc,
+        # Bergamot's threadsafe_batching_pool.cpp).
+        tr '\n' '\0' < "$B/headers.txt" | xargs -0 grep -hoE '^[[:space:]]*#[[:space:]]*include[[:space:]]*"[^"]+\.(cc|cpp)"' \
+            | sed -E 's/.*"([^"]+)"/\1/; s|.*/||' | sort -u | while read -r n; do
+                find . -type f -name "$n" -not -path '*/CMakeFiles/*'
+            done >> "$B/headers.txt"
+        tar -cf - -T "$B/headers.txt"
+    ) | (cd "$dest" && tar -xf -)
     echo "$dest"
 }
 
@@ -84,6 +94,7 @@ for w in $compile; do
         continue
     fi
     case $w in
+        -DNDEBUG) ;;   # the helper's build type decides
         -D*) defs="$defs;${w#-D}" ;;
         -I) next=1 ;;
         -isystem) next=1 ;;
