@@ -9,11 +9,11 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 **Goal:** Let the user type in one language in a strip above the keys and insert an offline translation (Mozilla's Bergamot engine and models) into the app's field, with nothing typed ever leaving the phone.
 
-**Architecture:** A new helper program `parrotfish-translate` (plain C++17, Bergamot linked statically, seccomp cut off from the network, idle exit) is started by the keyboard plugin over the existing stdin/stdout line protocol (`HelperProcess`, `helper::serve`). Language packs are fetched by `parrotfish-download` from Mozilla's public bucket, pinned by a catalog shipped in the package, and managed on a new settings page. In the keyboard, a `TranslateSession` in the layout redirects the handlers' text operations from `MInputMethodQuick` to a `StripField` through one new `field` property, and the strip inserts the translation with one plain commit on OK (step 1), later also as live preedit in native fields (step 2).
+**Architecture:** A new helper program `parrotfish-translate` (plain C++17, Bergamot linked statically, seccomp cut off from the network, idle exit) is started by the keyboard plugin over the existing stdin/stdout line protocol (`HelperProcess`, `helper::serve`). Language packs are fetched by `parrotfish-download` from Mozilla's public bucket, pinned by a catalog shipped in the package, and managed on a new settings page. In the keyboard, a `TranslateSession` in the layout redirects the handlers' text operations from `MInputMethodQuick` to a `StripField` through one new `field` property, and the translation appears live in the app's field while the user types (preedit in native fields, plain text replaced with Backspace in Android fields and terminals), finalised on OK (spec section 17.1).
 
 **Tech Stack:** C++17 (no Qt in the helper; Qt 5.6 in the plugin and downloader), QML on Qt 5.6, mozilla/translations `inference/` (Bergamot v0.6.0, Marian fork with ruy), CMake, RPM spec built in the Sailfish SDK Docker image, GitHub Actions, Python 3 test scripts.
 
-**Spec:** `docs/superpowers/specs/2026-12-24-offline-translation-design.md` (decisions in its section 17 override anything earlier in it).
+**Spec:** `docs/superpowers/specs/2026-12-24-offline-translation-design.md` (decisions in its section 17, as changed by 17.1, override anything earlier in it).
 
 ## Global Constraints
 
@@ -29,7 +29,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 - Paths: helper `/usr/libexec/parrotfish-keyboard-translate/parrotfish-translate`; packs `~/.local/share/parrotfish-keyboard/translate/<from>-<to>/`; catalog `/usr/share/parrotfish-keyboard/translate.json`.
 - dconf keys: `/apps/parrotfish-keyboard/translate-from`, `/apps/parrotfish-keyboard/translate-to`, `/apps/parrotfish-keyboard/translate-changed`.
 - Strip: source text capped at 1000 characters; translate at once when a word ends (space or punctuation), otherwise after 350 ms without typing.
-- Decisions from spec section 17: insert on OK first, live preedit for native apps second; closing the strip with text drops it; "From" follows the active layout's typing language when that language is installed; the bar button appears only once the first pack is installed; words typed in the strip are not learned.
+- Decisions from spec section 17 and 17.1: the translation is live in the app's field from the first build, in every app (native fields: preedit; Android fields, terminals and fields where preedit is unreliable: plain text, the previous translation deleted with Backspace and the new one committed, replacement stopped if the field changes under it); OK or Enter with strip text finalises and clears the strip, Enter with an empty strip goes to the app; closing the strip keeps what is in the field and drops only the untranslated strip text; "From" follows the active layout's typing language when that language is installed; the bar button appears only once the first pack is installed; words typed in the strip are not learned.
 - Never typed into a password or hidden field. No download without a tap. Mobile data: warn on the first tap, start on the second.
 - Test environment overrides (same pattern as voice): `PARROTFISH_TRANSLATE_HELPER` (helper path), `PARROTFISH_TRANSLATE_IDLE` (idle seconds), `PARROTFISH_DATA_DIR` (catalog), `HOME` (packs).
 - Licences: REUSE-compliant; the helper binary is offered as LGPL-3.0-or-later (Apache-2.0 linked in, as the voice helper); Bergamot files stay MPL-2.0.
@@ -43,11 +43,12 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 ## Review Focus
 
-1. OK (or Enter) pressed while the translation is still running or belongs to an older text: exactly the translation of the text now in the strip is inserted, once; nothing is inserted if that translation fails. Test in Task 10 (`test_translateOkWaitsForCurrentText`).
-2. The helper crashes, is killed for memory or hangs while the user types: the keyboard keeps working, the strip keeps its text, shows "Translation stopped. Tap to try again", and nothing reaches the app. Test in Task 8 (`crashKeepsSource`, `hangTimesOut`).
-3. The field loses focus, the keyboard hides or the app changes with the strip open (and in step 2 with a live preedit shown): nothing is committed, the live preedit is cleared, the helper is told to forget, learning resumes. Tests in Task 10 (`test_translateFocusLossDropsText`) and Task 13 (`test_liveFocusLossClearsPreedit`).
+1. OK (or Enter) pressed while the translation is still running or belongs to an older text: the field ends holding exactly the translation of the text now in the strip, finalised once; if that translation fails, nothing is finalised, the last live translation stays in the field (still tracked, so a retry replaces it) and the strip keeps its text. Tests in Task 10 (`test_translateOkWaitsForCurrentText`, `test_translateFailureFinalisesNothing`) and Task 11 (`test_livePlainOkWaits`).
+2. The helper crashes, is killed for memory or hangs while the user types: the keyboard keeps working, the strip keeps its text, shows "Translation stopped. Tap to try again", and nothing more reaches the app (a live translation already shown stays as it is). Test in Task 8 (`crashKeepsSource`, `hangTimesOut`).
+3. The field loses focus, the keyboard hides or the app changes with the strip open and a live translation shown: the keyboard sends nothing more to any field (the app keeps or drops its preedit as it does for a normal word; plain text already there stays), the strip text is dropped, the helper is told to forget, learning resumes. Tests in Task 10 (`test_translateFocusLossSendsNothing`) and Task 11 (`test_livePlainFocusLoss`).
 4. A pack is deleted or replaced in the settings while the keyboard has it selected or the helper has it open: the keyboard rescans, stops the helper, the pickers no longer offer it, and the strip shows the repair text instead of failing silently. Test in Task 8 (`rescanStopsHelper`).
 5. Text with tabs, newlines or 1000+ characters (a paste, a long message): the protocol escapes it, the strip stops at the cap and says so, the reply is never split or mismatched. Tests in Task 1 (`escaped text round trip`) and Task 9 (`test_capStopsInput`).
+6. Android live replacement: each update deletes exactly the previously inserted text that differs (never a character the user or the app put there) and stops for good, keeping the field as it is, when the field's text or cursor no longer matches what the keyboard inserted (late reports from App Support tolerated as `FieldWriter.dropIfMoved` does). Tests in Task 11 (`test_livePlainReplacesOnlyItsText`, `test_livePlainStopsWhenMoved`, `test_livePlainLateReportKeepsTracking`).
 
 ## Rulings on the spec
 
@@ -58,7 +59,7 @@ Where the spec is unclear or contradicts itself, this plan rules as follows (dec
 3. "A newer translate request replaces any that has not started" is done in `Translator` (one in flight, the newest text queued), not in the helper; stale sequence numbers are still ignored.
 4. Strip position: spec 9.7 (first child of the layout, like the tool row) wins over the mock in 9.6; in upstream that puts the strip between Jolla's bar and the keys.
 5. Landscape: the mock (translation inside the one-row strip) wins over the sentence saying it replaces the suggestions; suggestions stay.
-6. X with text: decision 2 (drop) wins over 9.6 (insert if live had shown it); in live mode closing clears the preedit.
+6. X with text (spec 17.1 rule 2): what is already in the field stays (native: the preedit is committed; plain: tracking stops) and the untranslated strip text is dropped.
 7. Decision 4 (no button until a pack is installed) wins over 9.6's bar hint for the no-pack case.
 8. `from`, `to` and `translate-changed` are dconf values read by `ConfigurationValue` in `TranslateSession` and passed to `Translator`, rather than dconf code in the C++ class (spec 9.3), as the plugin's other QML-facing settings are.
 9. Language names: the catalog has the English name and the autonym only; the page and pickers show the autonym, with the English name as secondary text, sorted by autonym.
@@ -67,7 +68,14 @@ Where the spec is unclear or contradicts itself, this plan rules as follows (dec
 12. `checks.yml` needs no new flag: the stand-in builds whenever tests are on, as voice's does; `PARROTFISH_TRANSLATE_UI` only installs it (emulator).
 13. The strip's controls and pickers live in `layouts/parrotfish/translate/` rather than `plugin/qml` (spec 9.1), because they must hear touches from Jolla's touch area as `VoicePanel` does.
 14. The optional search field on the settings page is left out (YAGNI) until 58 rows prove tedious on the device.
-15. Engine compiled for the plain armv8-a baseline; Task 12 confirms the speed on the phone.
+15. Engine compiled for the plain armv8-a baseline; Task 13 confirms the speed on the phone.
+16. Live mode choice (spec 17.1): preedit when, at the moment the session opens, `MInputMethodQuick.surroundingTextValid && MInputMethodQuick.anchorPosition >= 0 && !FieldText.android(MInputMethodQuick)`; plain replacement otherwise (Android fields, terminals, fields that report no text).
+17. Focus loss, keyboard hidden, app changed: the session ends without sending anything to the field (Maliit announces the change before the new field's text, so anything sent then may land in the new field); this matches what the handler does with its own preedit today. Only X sends something (it commits a native preedit).
+18. Tracking lost in a plain field (the field changed under the keyboard) or the app resets the input method under a native preedit: treated as an implicit OK on what the field holds now: nothing more is sent, the strip is cleared, `Translator.clear()`. This avoids a second copy of the translation appearing at the new cursor.
+19. Strip text emptied by the user while a live translation is shown: the live translation is removed (empty preedit, or its plain text deleted with Backspace while still tracked).
+20. Plain replacement deletes only the part after the common prefix of the old and new translation (one Backspace per code point, through `FieldWriter.backspace()` so terminals get the deleting commit they need) and commits the rest; same visible result as deleting the whole old translation, with far fewer key events on long text.
+21. The leading space (`" "` when the text before the cursor is non-empty, does not end in whitespace and the translation does not start with punctuation) is decided once when a live insertion starts and is part of the tracked text.
+22. Spec change 17.1 restructures Phase C: Task 10 builds the session, key routing and live preedit for native fields (plain fields get a single commit on OK in that task only); Task 11 adds the live Backspace replacement for Android fields and terminals; the strip UI moves to Task 12 and the device round to Task 13; the former live-preedit Task 13 is merged into Task 10. Task 14 is unchanged.
 
 ---
 
@@ -92,7 +100,8 @@ New:
 - `plugin/src/translator.{h,cpp}`: `Translator` singleton (keyboard side).
 - `plugin/src/translatepacks.{h,cpp}`: `TranslatePacks` singleton (settings side).
 - `plugin/qml/StripField.qml`: the strip's text model with the `MInputMethodQuick` subset.
-- `plugin/qml/TranslateSession.qml`: entering, leaving, debounce, accept, live preedit.
+- `plugin/qml/TranslateSession.qml`: entering, leaving, debounce, accept.
+- `plugin/qml/LiveOutput.qml`: the live translation in the app's field (preedit in native fields, plain text replaced with Backspace in Android fields and terminals).
 - `plugin/qml/TranslateBarButton.qml`: the bar button.
 - `layouts/parrotfish/translate/TranslateStrip.qml`: the strip (portrait two rows plus language row, landscape one row), touches from Jolla's touch area as `VoicePanel`.
 - `layouts/parrotfish/translate/LanguageGrid.qml`: the From/To picker shown in place of the key rows.
@@ -536,7 +545,7 @@ git add settings/ParrotfishTranslate.qml settings/TranslatePackItem.qml settings
 git commit -m "feat(settings): add the translation languages page" -m "Show the languages Mozilla publishes with their sizes, download one on a tap (two on mobile data), show progress, plain error texts and a repair action for a damaged pack, and delete with the usual remorse timer. The page and its row appear only on builds that include the translation helper."
 ```
 
-## Phase C: The strip with insert on OK (spec step 4)
+## Phase C: The strip with live translation (spec step 4, section 17.1)
 
 ### Task 8: `Translator` (keyboard side, C++) [GHA]
 
@@ -646,66 +655,116 @@ git add handler/ParrotfishHandler.qml handler/ParrotfishPlainHandler.qml plugin/
 git commit -m "refactor(handler): reach the field through one property" -m "Let the handlers, the field writer and the delete and cursor gestures use a field property instead of naming Maliit's object directly. It is still Maliit's field everywhere, so typing is unchanged; the translation strip will point it at its own text. A scan fails the checks if a merge brings a direct reference back."
 ```
 
-### Task 10: `TranslateSession` and key routing [GHA]
+### Task 10: `TranslateSession`, key routing and live preedit [GHA]
 
 **Files:**
-- Create: `plugin/qml/TranslateSession.qml`
-- Modify: `plugin/qmldir`, `layouts/parrotfish/ParrotfishKeyboard.qml` (session instance, `translateAllowed`), `handler/ParrotfishHandler.qml`, `handler/ParrotfishPlainHandler.qml`, `tests/qml/run.sh` (stand-in helper, packs), `tests/qml/tst_handler.qml`
+- Create: `plugin/qml/TranslateSession.qml`, `plugin/qml/LiveOutput.qml`
+- Modify: `plugin/qmldir`, `layouts/parrotfish/ParrotfishKeyboard.qml` (session instance, `translateAllowed`), `handler/ParrotfishHandler.qml`, `handler/ParrotfishPlainHandler.qml`, `tests/qml/run.sh` (stand-in helper, packs), `tests/qml/tst_handler.qml`, `tests/qml/stubs/com/meego/maliitquick/MInputMethodQuick.qml` (a `preedit` property set by `sendPreedit`, only if missing)
 - Create: `tests/qml/stubs/Sailfish/Silica/Clipboard.qml` (copy of `tests/settings/stubs/Sailfish/Silica/Clipboard.qml`) and its line in `tests/qml/stubs/Sailfish/Silica/qmldir`; upstream's handler stubs have none
 
 **Interfaces:**
-- Consumes: `StripField`, `field` seam (Task 9), `Translator` (Task 8).
+- Consumes: `StripField`, `field` seam (Task 9), `Translator` (Task 8), `FieldWriter` (for Task 11), `fieldtext.js`.
+- Produces (`LiveOutput`, a `QtObject` owned by the session, the only writer of translations to the real field `MInputMethodQuick`):
+  - `property string mode` (`"preedit"` or `"plain"`), chosen by `function start()` per plan ruling 16; `readonly property string shown` (the text now in the field, prefix included, `""` when nothing is shown); `readonly property bool tracking`.
+  - `function show(result)`: the translation of the current strip text. The first non-empty show decides the prefix (ruling 21). Preedit mode: `MInputMethodQuick.sendPreedit(prefix + result)`; `show("")` sends `sendPreedit("")`. Plain mode in this task: nothing is sent while typing (Task 11 adds the live replacement); the result is only remembered.
+  - `function finalise()`: preedit mode: `sendCommit(shown)` (which replaces the preedit); plain mode in this task: one plain `sendCommit(prefix + result)` of the remembered result. Then forgets everything (`shown = ""`, prefix undecided).
+  - `function keep()` (X): preedit mode commits the preedit as `finalise()` does; plain mode forgets without sending. `function abandon()` (focus loss, hide, app reset): forgets without sending anything (ruling 17).
 - Produces (`TranslateSession`, a `QtObject`, instantiated in the layout as `readonly property QtObject translateSession: TranslateSession {}`, not a child):
-  - `readonly property bool open`, `readonly property QtObject field` (its `StripField`), `property bool accepting`, `property string notice` (`""`, `"cap"`, `"empty"`), `property bool liveAllowed: false` (Task 13).
-  - `function begin(handler)` -> bool: refuses (false) when `handler.translateBegin` is not a function, `MInputMethodQuick.hiddenText`, or `!Translator.available`; else calls `handler.translateBegin()` while the field is still the app's (the word being typed is committed to the app), sets `From` per decision 3 (`handler.typingLanguage` if it is in `Translator.languages` and differs from `to`), `Translator.prepare()`, then `open = true`.
-  - `function end()`: `handler.translateEnd()` while open (strip state dropped), `field.clear()`, `Translator.clear()` (sends `forget`), `open = false`, `accepting = false`. Never commits anything (decision 2).
-  - `function accept()` -> bool: false when `field.text` is blank; else `handler.translateFlush()`, then if `Translator.source === field.text` and `Translator.state === ""` and `result !== ""` insert now, otherwise set `accepting`, call `Translator.translate(field.text)` and insert when `Translator.source === field.text` arrives; on `Translator.state === "failed"` stop accepting, insert nothing.
-  - insert: `prefix` = `" "` when `FieldText.before(MInputMethodQuick)` is non-empty, does not end in whitespace and the result does not start with punctuation; `MInputMethodQuick.sendCommit(prefix + result)` (the real field, one plain commit), `field.clear()`, `Translator.clear()`; the strip stays open.
+  - `readonly property bool open`, `readonly property QtObject field` (its `StripField`), `readonly property QtObject live` (its `LiveOutput`), `property bool accepting`, `property string notice` (`""`, `"cap"`, `"empty"`).
+  - `function begin(handler)` -> bool: refuses (false) when `handler.translateBegin` is not a function, `MInputMethodQuick.hiddenText`, or `!Translator.available`; else calls `handler.translateBegin()` while the field is still the app's (the word being typed is committed to the app), sets `From` per decision 3 (`handler.typingLanguage` if it is in `Translator.languages` and differs from `to`), `Translator.prepare()`, `live.start()`, then `open = true`.
+  - Live: on `Translator.resultChanged`, while open, when `Translator.source === field.text`, call `live.show(Translator.result)`. When `field.text` becomes empty: `live.show("")` (ruling 19) and `Translator.clear()`.
+  - `function accept()` -> bool: false when `field.text` is blank; else `handler.translateFlush()`, then if `Translator.source === field.text` and `Translator.state === ""` and `result !== ""` finalise now, otherwise set `accepting`, call `Translator.translate(field.text)` and finalise when `Translator.source === field.text` arrives; on `Translator.state === "failed"` stop accepting and finalise nothing (the last live text stays, the strip keeps its text). Finalise: `live.show(result)` if not shown yet, `live.finalise()`, `field.clear()`, `Translator.clear()`; the strip stays open.
+  - `function end()` (X and the bar button): `live.keep()`, then `handler.translateEnd()` while open, `field.clear()`, `Translator.clear()` (sends `forget`), `open = false`, `accepting = false`. `function drop()` (focus loss, hide, layout out of use): the same with `live.abandon()` instead of `live.keep()`.
   - Debounce: on `field.text` change, translate at once when the last character is whitespace or punctuation (`/[\s.,;:!?)\]"']$/`), otherwise restart a 350 ms `Timer`.
   - dconf: `ConfigurationValue`s for `translate-from` (default `""`), `translate-to` (default `"en"`, or the first non-English installed language when From is English), `translate-changed` (on change: `Translator.refresh()`; if From or To is no longer installed, pick per the defaults).
-  - Closes itself (`end()`) on `MInputMethodQuick.activeChanged` to false, `MInputMethodQuick.focusTargetChanged`, `MInputMethodQuick.hiddenText` becoming true, and when the layout's `layoutInUse` becomes false.
-- Produces (handler hooks, both handlers): `function translateBegin()` (as `cursorSlideBegin`: commit preedit to the app, keep corrections, forget recent), `function translateFlush()` (`if (preedit !== "") commit(preedit)`), `function translateEnd()` (`fieldWriter.reset()`, `preedit = ""`, one-shots cleared, then `_committedOutside(FieldText.before(MInputMethodQuick), "translate")` so the next app report sets the context), `readonly property string typingLanguage` (`predictionEngine.leadingLanguage.split("_")[0]`, `""` in the plain handler), `readonly property bool translating: field !== MInputMethodQuick`. `PredictionEngine.learnPaused` binding gains `|| translating` (decision 5).
+  - Calls `drop()` on `MInputMethodQuick.activeChanged` to false, `MInputMethodQuick.focusTargetChanged`, `MInputMethodQuick.hiddenText` becoming true, and when the layout's `layoutInUse` becomes false. On `MInputMethodQuick.inputMethodReset` while a live preedit is shown: implicit OK (ruling 18): `live.abandon()`, `field.clear()`, `Translator.clear()`, the strip stays open.
+- Produces (handler hooks, both handlers): `function translateBegin()` (as `cursorSlideBegin`: commit preedit to the app, keep corrections, forget recent), `function translateFlush()` (`if (preedit !== "") commit(preedit)`), `function translateEnd()` (`fieldWriter.reset()`, `preedit = ""`, one-shots cleared, then `_committedOutside(FieldText.before(MInputMethodQuick), "translate")` so the next app report sets the context), `readonly property string typingLanguage` (`predictionEngine.leadingLanguage.split("_")[0]`, `""` in the plain handler), `readonly property bool translating: field !== MInputMethodQuick`. `PredictionEngine.learnPaused` binding gains `|| translating` (decision 5). The handler's own reactions to the app's field (`onSurroundingTextChanged`, `onInputMethodReset` and so on) must not treat the session's live preedit or live text as the user's word.
 - Produces (routing in `_keyClick`, main handler; the plain handler mirrors it): while `translating`, a key path that would return false must not reach the app: Return -> `translateFlush()`, then `return keyboard.layout.translateSession.accept()` (false only for a blank strip, which lets Jolla's keyboard send Return to the app); Backspace returning false -> `field.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)`, return true; any other key with text returning false -> `field.sendCommit(text)`, return true; `Qt.Key_Paste` -> `field.sendCommit(Clipboard.text)`, return true. `startVoice()` refuses while translating.
 
 - [ ] **Step 1: Write the failing tests in `tests/qml/tst_handler.qml`**
 
-`run.sh`: `export PARROTFISH_TRANSLATE_HELPER="$BUILD/translate/parrotfish-translate-standin"`, make `de` and `es` packs under `$TMP/home/.local/share/parrotfish-keyboard/translate` with `fakepack.py`. The `Letters` stand-in layout gains `property QtObject translateSession: TranslateSession {}` and `property bool layoutInUse: true`. Helpers: `type(s)` taps keys; `openStrip()` calls `keyboard.layout.translateSession.begin(handler)`; `waitResult(text)`.
+`run.sh`: `export PARROTFISH_TRANSLATE_HELPER="$BUILD/translate/parrotfish-translate-standin"`, make `de` and `es` packs under `$TMP/home/.local/share/parrotfish-keyboard/translate` with `fakepack.py`. The `Letters` stand-in layout gains `property QtObject translateSession: TranslateSession {}` and `property bool layoutInUse: true`. Helpers: `type(s)` taps keys; `native()` sets the stub to a native field (`surroundingTextValid = true`, `anchorPosition = 0`); `android()` sets `anchorPosition = -1`; `openStrip()` calls `keyboard.layout.translateSession.begin(handler)`; `waitResult(text)`.
 
 ```js
 function test_translateOpenCommitsWordToApp() { type("hel"); openStrip(); compare(MInputMethodQuick.committedText, "hel"); compare(handler.preedit, "") }
 function test_translateKeysGoToStrip() { openStrip(); type("hallo welt"); compare(MInputMethodQuick.committedText, ""); compare(MInputMethodQuick.sentKeys.length, 0); compare(session.field.text, "hallo welt") }
 function test_translateBackspaceInStrip() { openStrip(); type("ab "); tap(backspace); tap(backspace); compare(session.field.text, "a"); compare(MInputMethodQuick.sentKeys.length, 0) }
 function test_translateSuggestionActsOnStrip() { openStrip(); type("helo"); handler.applyPrediction("hello", 0); compare(session.field.text.indexOf("hello"), 0); compare(MInputMethodQuick.committedText, "") }
-function test_translateOkInsertsOnce() { openStrip(); Translator.from = "de"; Translator.to = "en"; type("Hallo"); waitResult("en:Hallo"); verify(session.accept()); compare(MInputMethodQuick.committedText, "en:Hallo"); verify(session.open); compare(session.field.text, "") }
-function test_translateOkWaitsForCurrentText() { openStrip(); type("!slowa"); type("b"); verify(session.accept()); wait(50); compare(MInputMethodQuick.committedText, ""); tryCompare(MInputMethodQuick, "committedText", "en:!slowab", 2000) }
-function test_translateEnterRules() { openStrip(); type("Hallo"); waitResult("en:Hallo"); verify(tapReturn() === true); compare(MInputMethodQuick.committedText, "en:Hallo"); verify(tapReturn() === false, "empty strip: Return goes to the app") }
-function test_translateSpaceBeforeInsert() { MInputMethodQuick.surroundingText = "ok"; MInputMethodQuick.cursorPosition = 2; openStrip(); type("Hallo"); waitResult("en:Hallo"); session.accept(); compare(MInputMethodQuick.committedText, " en:Hallo") }
-function test_translateCloseDropsText() { openStrip(); type("Hallo"); waitResult("en:Hallo"); session.end(); compare(MInputMethodQuick.committedText, ""); verify(!session.open) }
-function test_translateFocusLossDropsText() { openStrip(); type("Hallo"); MInputMethodQuick.focusTargetChanged(true); verify(!session.open); compare(MInputMethodQuick.committedText, ""); compare(Translator.result, "") }
+function test_liveNativeShowsPreedit() { native(); openStrip(); Translator.from = "de"; Translator.to = "en"; type("Hallo"); waitResult("en:Hallo"); compare(MInputMethodQuick.preedit, "en:Hallo"); compare(MInputMethodQuick.committedText, "") }
+function test_liveNativeUpdates() { native(); openStrip(); type("Hallo "); waitResult("en:Hallo "); type("Welt"); waitResult("en:Hallo Welt"); compare(MInputMethodQuick.preedit, "en:Hallo Welt"); compare(MInputMethodQuick.committedText, "") }
+function test_translateOkFinalisesOnce() { native(); openStrip(); type("Hallo"); waitResult("en:Hallo"); verify(session.accept()); compare(MInputMethodQuick.committedText, "en:Hallo"); compare(MInputMethodQuick.preedit, ""); verify(session.open); compare(session.field.text, "") }
+function test_translateOkWaitsForCurrentText() { native(); openStrip(); type("!slowa"); type("b"); verify(session.accept()); wait(50); compare(MInputMethodQuick.committedText, ""); tryCompare(MInputMethodQuick, "committedText", "en:!slowab", 2000) }
+function test_translateEnterRules() { native(); openStrip(); type("Hallo"); waitResult("en:Hallo"); verify(tapReturn() === true); compare(MInputMethodQuick.committedText, "en:Hallo"); verify(tapReturn() === false, "empty strip: Return goes to the app") }
+function test_translateSpaceBeforeLive() { native(); MInputMethodQuick.surroundingText = "ok"; MInputMethodQuick.cursorPosition = 2; openStrip(); type("Hallo"); waitResult("en:Hallo"); compare(MInputMethodQuick.preedit, " en:Hallo"); session.accept(); compare(MInputMethodQuick.committedText, " en:Hallo") }
+function test_translateCloseKeepsField() { native(); openStrip(); type("Hallo"); waitResult("en:Hallo"); session.end(); compare(MInputMethodQuick.committedText, "en:Hallo"); verify(!session.open); compare(session.field.text, "") }
+function test_translateEmptyStripRemovesLive() { native(); openStrip(); type("ab"); waitResult("en:ab"); tap(backspace); tap(backspace); tryCompare(MInputMethodQuick, "preedit", "", 1000); compare(MInputMethodQuick.committedText, "") }
+function test_translateFocusLossSendsNothing() { native(); openStrip(); type("Hallo"); waitResult("en:Hallo"); var n = MInputMethodQuick.preedits.length; MInputMethodQuick.focusTargetChanged(true); verify(!session.open); compare(MInputMethodQuick.committedText, ""); compare(MInputMethodQuick.preedits.length, n, "nothing sent to the new field"); compare(Translator.result, "") }
+function test_translateResetIsImplicitOk() { native(); openStrip(); type("Hallo"); waitResult("en:Hallo"); MInputMethodQuick.inputMethodReset(); verify(session.open); compare(session.field.text, ""); compare(session.live.shown, "") }
 function test_translateHideCloses() { openStrip(); MInputMethodQuick.active = false; verify(!session.open); MInputMethodQuick.active = true }
 function test_translateNoLearning() { openStrip(); verify(handler.engine.learnPaused); session.end(); verify(!handler.engine.learnPaused) }
 function test_translatePasswordRefused() { MInputMethodQuick.hiddenText = true; verify(!session.begin(handler)); MInputMethodQuick.hiddenText = false }
 function test_translateFromFollowsLayout() { /* leadingLanguage "es" installed */ openStrip(); compare(Translator.from, "es") }
-function test_translateFailureInsertsNothing() { openStrip(); type("!crash"); session.accept(); tryCompare(Translator, "state", "failed", 3000); compare(MInputMethodQuick.committedText, ""); compare(session.field.text, "!crash") }
+function test_translateFailureFinalisesNothing() { native(); openStrip(); type("Hallo "); waitResult("en:Hallo "); type("!crash"); session.accept(); tryCompare(Translator, "state", "failed", 3000); compare(MInputMethodQuick.committedText, ""); compare(MInputMethodQuick.preedit, "en:Hallo ", "last live text stays"); compare(session.field.text, "Hallo !crash") }
+function test_translatePlainFieldCommitsOnOk() { android(); openStrip(); type("Hallo"); waitResult("en:Hallo"); session.accept(); compare(MInputMethodQuick.committedText, "en:Hallo"); compare(MInputMethodQuick.preedits.length, 0, "no preedit in an Android field") }
 function test_translatePasteGoesToStrip() { Clipboard.text = "Guten Tag"; openStrip(); tapKey(Qt.Key_Paste); compare(session.field.text, "Guten Tag"); compare(MInputMethodQuick.committedText, "") }
 function test_translateVoiceRefused() { openStrip(); handler.startVoice(); compare(Voice.state, "off") }
 function test_translatePlainHandler() { openStrip(plainHandler); tapWith(plainHandler, "a"); compare(MInputMethodQuick.committedText, ""); compare(session.field.text, "a") }
 ```
+(`test_translatePlainFieldCommitsOnOk` is replaced by Task 11's live tests; Task 11 changes its expectation.)
 
 - [ ] **Step 2: Run to verify it fails [GHA]**
 
-- [ ] **Step 3: Implement** `TranslateSession.qml` (register in `plugin/qmldir`), the layout's instance and `readonly property bool translateAllowed: !_fieldKind.password && ownHandler !== undefined && typeof ownHandler.translateBegin === "function"` (the pinyin handler has no `translateBegin`, so it is refused), and the handler hooks and routing above.
+- [ ] **Step 3: Implement** `LiveOutput.qml` and `TranslateSession.qml` (register both in `plugin/qmldir`), the layout's instance and `readonly property bool translateAllowed: !_fieldKind.password && ownHandler !== undefined && typeof ownHandler.translateBegin === "function"` (the pinyin handler has no `translateBegin`, so it is refused), and the handler hooks and routing above.
 
 - [ ] **Step 4: Run to verify it passes [GHA]**; all earlier `tst_handler` tests unchanged and green.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add plugin/qml/TranslateSession.qml plugin/qmldir layouts/parrotfish/ParrotfishKeyboard.qml handler/ParrotfishHandler.qml handler/ParrotfishPlainHandler.qml tests/qml/run.sh tests/qml/tst_handler.qml
-git commit -m "feat(handler): type into the translation strip and insert on ok" -m "Add TranslateSession: opening it commits the word being typed into the app, then every key, suggestion, gesture and paste acts on the strip's text and nothing reaches the app until OK or Enter inserts the translation of exactly that text with one plain commit. Closing, losing focus or hiding the keyboard drops the strip's text, strip words are not learned, and password fields and the pinyin handler cannot open it."
+git add plugin/qml/TranslateSession.qml plugin/qml/LiveOutput.qml plugin/qmldir layouts/parrotfish/ParrotfishKeyboard.qml handler/ParrotfishHandler.qml handler/ParrotfishPlainHandler.qml tests/qml/run.sh tests/qml/tst_handler.qml tests/qml/stubs
+git commit -m "feat(handler): type into the translation strip and show the translation live" -m "Add TranslateSession: opening it commits the word being typed into the app, then every key, suggestion, gesture and paste acts on the strip's text, and in native fields the translation of that text appears in the field as preedit while typing. OK or Enter commits exactly the translation of the text in the strip and clears the strip, X keeps what the field shows, and losing focus or hiding the keyboard sends nothing more. Strip words are not learned, and password fields and the pinyin handler cannot open it."
 ```
 
-### Task 11: Strip UI, bar button, landscape and height [GHA] [DEVICE]
+### Task 11: Live translation in Android fields and terminals [GHA]
+
+**Files:**
+- Modify: `plugin/qml/LiveOutput.qml`, `plugin/qml/TranslateSession.qml` (only if the tracking signal needs wiring), `tests/qml/tst_handler.qml`, `tests/qml/stubs/com/meego/maliitquick/MInputMethodQuick.qml` (only if a missing behaviour shows up: Backspace applied to the text when `insertsCommits`)
+
+**Interfaces:**
+- Consumes: `LiveOutput` and `TranslateSession` (Task 10), `FieldWriter.backspace()` and the late-report tolerance of `FieldWriter.dropIfMoved` (reuse, do not copy logic blocks: a `FieldWriter` instance on the real field, or a small shared function in `fieldtext.js` if extraction is cleaner).
+- Produces (plain mode of `LiveOutput`, spec 17.1 rule 1 and plan rulings 18 to 21):
+  - `show(result)`: while `tracking`, replace the shown text with `prefix + result`: keep the common prefix of old and new, one `backspace()` per code point of the old remainder, then `sendCommit` of the new remainder (ruling 20). `show("")` deletes everything it inserted. Not tracking: nothing is sent.
+  - Tracking starts with the first insertion and is lost for good (for this strip sentence) when a field report no longer matches: the text before the cursor does not end with what the keyboard inserted, allowing for late App Support reports of earlier states as `dropIfMoved` does, or the cursor moved away from the end of the inserted text. On loss: `signal lost()`; the session treats it as an implicit OK (ruling 18): nothing more sent, strip cleared, `Translator.clear()`.
+  - `finalise()` and `keep()` in plain mode: stop tracking, send nothing (the text is already there). If no translation was shown yet (OK before the first result), `finalise()` inserts it once with one plain commit.
+  - Terminals (`FieldWriter.maybeTerminal()`): the same path; `backspace()` already sends the deleting commit they need.
+
+- [ ] **Step 1: Write the failing tests in `tests/qml/tst_handler.qml`** (stub with `insertsCommits = true` so commits and Backspace change `surroundingText`; `android()` sets `anchorPosition = -1`)
+
+```js
+function test_livePlainShowsWhileTyping() { android(); openStrip(); type("Hallo"); waitResult("en:Hallo"); compare(MInputMethodQuick.surroundingText, "en:Hallo"); compare(MInputMethodQuick.preedits.length, 0) }
+function test_livePlainReplacesOnlyItsText() { android(); MInputMethodQuick.surroundingText = "Hi "; MInputMethodQuick.cursorPosition = 3; openStrip(); type("Hallo "); waitResult("en:Hallo "); type("Welt"); waitResult("en:Hallo Welt"); compare(MInputMethodQuick.surroundingText, "Hi en:Hallo Welt"); verify(backspacesSent() === 0, "only appended: no Backspace") }
+function test_livePlainChangedWordUsesBackspace() { android(); openStrip(); type("ab"); waitResult("en:ab"); tap(backspace); type("c"); waitResult("en:ac"); compare(MInputMethodQuick.surroundingText, "en:ac"); compare(backspacesSent(), 1) }
+function test_livePlainOkWaits() { android(); openStrip(); type("!slowa"); type("b"); verify(session.accept()); tryCompare(MInputMethodQuick, "surroundingText", "en:!slowab", 2000); compare(session.field.text, "") }
+function test_livePlainOkStopsTracking() { android(); openStrip(); type("Hallo"); waitResult("en:Hallo"); session.accept(); type("x"); waitResult("en:x"); compare(MInputMethodQuick.surroundingText, "en:Hallo en:x") }
+function test_livePlainStopsWhenMoved() { android(); openStrip(); type("Hallo "); waitResult("en:Hallo "); MInputMethodQuick.surroundingText = "something else"; MInputMethodQuick.cursorPosition = 4; compare(session.field.text, "", "implicit OK"); type("Welt"); waitResult("en:Welt"); verify(MInputMethodQuick.surroundingText.indexOf("something") === 0, "the user's text is never deleted") }
+function test_livePlainLateReportKeepsTracking() { android(); openStrip(); type("Hallo "); waitResult("en:Hallo "); type("Welt"); waitResult("en:Hallo Welt"); reportLate("en:Hallo "); type("!"); waitResult("en:Hallo Welt!"); compare(session.field.text, "Hallo Welt!", "still tracking") }
+function test_livePlainEmptyStripDeletes() { android(); openStrip(); type("ab"); waitResult("en:ab"); tap(backspace); tap(backspace); tryCompare(MInputMethodQuick, "surroundingText", "", 1000) }
+function test_livePlainCloseKeeps() { android(); openStrip(); type("Hallo"); waitResult("en:Hallo"); session.end(); compare(MInputMethodQuick.surroundingText, "en:Hallo") }
+function test_livePlainFocusLoss() { android(); openStrip(); type("Hallo"); waitResult("en:Hallo"); var n = MInputMethodQuick.sentKeys.length; MInputMethodQuick.focusTargetChanged(true); compare(MInputMethodQuick.sentKeys.length, n); verify(!session.open) }
+function test_livePlainTerminal() { android(); MInputMethodQuick.autoCapitalizationEnabled = false; openStrip(); type("ab"); waitResult("en:ab"); tap(backspace); type("c"); waitResult("en:ac"); verify(deletingCommitsSent() >= 1, "terminal: deleting commit, not the Backspace key") }
+```
+`test_translatePlainFieldCommitsOnOk` from Task 10 is removed (superseded by `test_livePlainShowsWhileTyping`). `backspacesSent()`, `deletingCommitsSent()` and `reportLate(text)` are test helpers over the stub's records.
+
+- [ ] **Step 2: Run to verify it fails [GHA]**
+- [ ] **Step 3: Implement** the plain mode in `LiveOutput.qml`.
+- [ ] **Step 4: Run to verify it passes [GHA]**; every Task 10 test and earlier `tst_handler` test green.
+- [ ] **Step 5: Commit**
+```bash
+git add plugin/qml/LiveOutput.qml plugin/qml/TranslateSession.qml plugin/qml/FieldWriter.qml plugin/qml/fieldtext.js tests/qml/tst_handler.qml tests/qml/stubs/com/meego/maliitquick/MInputMethodQuick.qml
+git commit -m "feat(handler): show the translation live in android fields and terminals" -m "Android app fields and terminals mishandle preedit, so the translation used to reach them only on OK. Now it is typed into the field as plain text while the user types in the strip: on each update only the part that changed is deleted with Backspace and the rest committed. If the field changes under it, the keyboard stops replacing and keeps what is there, so text the user or the app put in is never deleted."
+```
+
+### Task 12: Strip UI, bar button, landscape and height [GHA] [DEVICE]
 
 **Files:**
 - Create: `layouts/parrotfish/translate/TranslateStrip.qml`, `layouts/parrotfish/translate/LanguageGrid.qml`, `plugin/qml/TranslateBarButton.qml`
@@ -736,7 +795,7 @@ function test_stripCapFunction() {
 function test_pickerReplacesRows() { openStrip(); tapControl(strip(), "from"); verify(layout.pickerOpen && !firstKeyRow().visible); tapLanguage("es"); compare(Translator.from, "es"); verify(!layout.pickerOpen) }
 function test_pickerListsInstalledPlusEnglish() { openStrip(); tapControl(strip(), "to"); compare(grid().codes, ["de", "en", "es"]) }
 function test_swapControl() { openStrip(); Translator.from = "de"; Translator.to = "en"; tapControl(strip(), "swap"); compare(Translator.from, "en"); compare(Translator.to, "de") }
-function test_closeControlDrops() { openStrip(); session.field.sendCommit("x"); tapControl(strip(), "close"); verify(!session.open); compare(MInputMethodQuick.committedText, "") }
+function test_closeControlKeepsField() { native(); openStrip(); session.field.sendCommit("Hallo"); waitResult("en:Hallo"); tapControl(strip(), "close"); verify(!session.open); compare(MInputMethodQuick.committedText, "en:Hallo"); compare(session.field.text, "") }
 function test_messageStopped() { openStrip(); session.field.sendCommit("!crash"); tryCompare(strip(), "message", "Translation stopped. Tap to try again", 3000) }
 function test_messageDamaged() { /* nl pack made with --bad */ openStrip(); Translator.from = "nl"; Translator.to = "en"; session.field.sendCommit("x "); tryCompare(strip(), "message", "Nederlands needs to be downloaded again", 3000) }
 function test_messageCap() { openStrip(); session.field.sendCommit(Array(1002).join("x")); compare(strip().message, "That is as long as a translation can be") }
@@ -763,14 +822,14 @@ git add layouts/parrotfish/translate plugin/qml/TranslateBarButton.qml plugin/qm
 git commit -m "feat(layout): show the translation strip above the keys" -m "Add the strip with its language row, the text being typed and the translation, a one-row form for landscape, language pickers that list only installed languages plus English, and a bar button that appears once a language pack is installed. The landscape keyboard stays within three quarters of the screen with the strip open."
 ```
 
-### Task 12: Device test round and tuning [DEVICE]
+### Task 13: Device test round and tuning [DEVICE]
 
 **Files:**
 - Modify (only if a check fails): the files of the task that owns the failing behaviour, each fix test-first in that task's test file; `translate/helper/engine-bergamot.cpp` for `workspace` tuning; `DEVELOPMENT.md` (measured numbers).
 
-- [ ] **Step 1: Build a test package** with Tasks 1 to 11 merged (dry-run release from Task 3, or the fork's test-build route), install on the phone.
+- [ ] **Step 1: Build a test package** with Tasks 1 to 12 merged (dry-run release from Task 3, or the fork's test-build route), install on the phone.
 - [ ] **Step 2: Performance [DEVICE]**: quiet phone, one tiny pack, one base-memory pack, one CJK pair, one pivot pair: first load from flash under 0.5 s, chat sentence under 150 ms, typing feels immediate; `ps -o rss` near 120 MB direct and 210 MB pivot; helper gone 60 s after the last request. Try `workspace: 64` and keep it only if speed is unchanged.
-- [ ] **Step 3: Fields [DEVICE]**: Messages, Notes, Browser, Email; an Android chat app, an Android browser, a terminal (Fingerterm and an Android terminal): open strip, type, OK inserts once with the right leading space, Enter Enter sends, focus change and rotation close or keep the strip as specified, emoji go into the strip, Jolla's own paste button does not bypass the strip (if it does, hide it while the strip is open and add a test in Task 10's file).
+- [ ] **Step 3: Fields [DEVICE]**: Messages, Notes, Browser, Email; an Android chat app, an Android browser, a terminal (Fingerterm and an Android terminal): open strip, type: the translation shows live in the field (underlined preedit in native apps, plain text replaced in Android apps and terminals) with the right leading space, OK finalises once and clears the strip, Enter Enter sends, tapping elsewhere in an Android field stops the replacement and keeps the text, X keeps what the field shows, focus change and rotation close or keep the strip as specified, emoji go into the strip, Jolla's own paste button does not bypass the strip (if it does, hide it while the strip is open and add a test in Task 10's file).
 - [ ] **Step 4: Failures [DEVICE]**: `kill -9` the helper while typing (message, retry works), delete a pack in the settings with the strip open (repair text), screen lock with the strip open.
 - [ ] **Step 5: Battery [DEVICE]**: five minutes of translated typing, battery use compared with five minutes of normal typing.
 - [ ] **Step 6: Commit** any fixes as `fix(<scope>): ...` with their tests, and the measured numbers:
@@ -779,43 +838,14 @@ git add DEVELOPMENT.md
 git commit -m "docs(translate): record the measured translation speed and memory on the phone"
 ```
 
-## Phase D: Live preedit and the fork's test build
-
-### Task 13: Live preedit in native fields (spec step 2) [GHA] [DEVICE]
-
-**Files:**
-- Modify: `plugin/qml/TranslateSession.qml`, `tests/qml/tst_handler.qml`
-
-**Interfaces:**
-- Consumes: `TranslateSession` (Task 10).
-- Produces: `liveAllowed` becomes `MInputMethodQuick.surroundingTextValid && MInputMethodQuick.anchorPosition >= 0 && !FieldText.android(MInputMethodQuick)` evaluated when the session opens (native Sailfish fields report the anchor; Android fields and terminals report -1). While open and `liveAllowed`, each new `Translator.result` for the current text is shown with `MInputMethodQuick.sendPreedit(prefix + result)` on the real field; OK commits it with `sendCommit` (which replaces the preedit), `end()` and every closing path send `sendPreedit("")` first. Without `liveAllowed`, behaviour is exactly Task 10's.
-
-- [ ] **Step 1: Write the failing tests**
-```js
-function test_liveNativeShowsPreedit() { MInputMethodQuick.anchorPosition = 0; openStrip(); type("Hallo"); waitResult("en:Hallo"); compare(MInputMethodQuick.preedit, "en:Hallo"); compare(MInputMethodQuick.committedText, "") }
-function test_liveOkCommits() { MInputMethodQuick.anchorPosition = 0; openStrip(); type("Hallo"); waitResult("en:Hallo"); session.accept(); compare(MInputMethodQuick.committedText, "en:Hallo"); compare(MInputMethodQuick.preedit, "") }
-function test_liveCloseClearsPreedit() { MInputMethodQuick.anchorPosition = 0; openStrip(); type("Hallo"); waitResult("en:Hallo"); session.end(); compare(MInputMethodQuick.preedit, ""); compare(MInputMethodQuick.committedText, "") }
-function test_liveFocusLossClearsPreedit() { MInputMethodQuick.anchorPosition = 0; openStrip(); type("Hallo"); waitResult("en:Hallo"); MInputMethodQuick.focusTargetChanged(true); compare(MInputMethodQuick.preedit, "") }
-function test_liveNotInAndroidFields() { MInputMethodQuick.anchorPosition = -1; openStrip(); type("Hallo"); waitResult("en:Hallo"); compare(MInputMethodQuick.preedit, "") }
-```
-If the stub has no `preedit` property, add one to `tests/qml/stubs/com/meego/maliitquick/MInputMethodQuick.qml` (set by `sendPreedit`).
-
-- [ ] **Step 2: Run to verify it fails [GHA]**
-- [ ] **Step 3: Implement** in `TranslateSession.qml`.
-- [ ] **Step 4: Run to verify it passes [GHA]**
-- [ ] **Step 5: Device check [DEVICE]**: Messages, Notes, Email, Browser address and page fields: underlined live text replaced on each update, OK commits, X and focus loss leave nothing; Android fields unchanged from Task 12.
-- [ ] **Step 6: Commit**
-```bash
-git add plugin/qml/TranslateSession.qml tests/qml/tst_handler.qml tests/qml/stubs/com/meego/maliitquick/MInputMethodQuick.qml
-git commit -m "feat(handler): show the translation live in native fields" -m "In native Sailfish fields the translation now also appears in the field itself as underlined preedit, replaced as a whole on each update and committed on OK, as the keyboard already does for every word. Android fields and terminals keep the single commit on OK, since replacing text there is what App Support mishandles, and closing the strip always clears the live text."
-```
+## Phase D: The fork's test build
 
 ### Task 14: Integration into the fork's test build [GHA] [DEVICE]
 
 Done on a branch from `bigisoft-test` that merges `translate` (not on `translate` itself), because the tool row, edit and clipboard panels and `KeySettings.keyHeight` exist only there.
 
 **Files:**
-- Modify (on the merge branch): `plugin/qml/tools.js` (`ids` gains `"translate"`, `icon("translate")`, not in `defaultPinned`), `layouts/parrotfish/ParrotfishKeyboard.qml` (`runTool("translate")` toggles the session; `toolsBlocked` while the strip is open except the translate key; `keyHeight(...)` receives `toolRowHeight + stripHeight` and the strip cap from Task 11 is dropped in favour of it), `plugin/qml/EditBarButton.qml` and `ClipboardBarButton.qml` (hidden while the strip is open), `tests/qml/tst_panels.qml`, `tests/settings/tst_settings.qml` (tool row settings list the translate tool), `rpm/parrotfish-keyboard.spec` (test version), `CHANGELOG.md`.
+- Modify (on the merge branch): `plugin/qml/tools.js` (`ids` gains `"translate"`, `icon("translate")`, not in `defaultPinned`), `layouts/parrotfish/ParrotfishKeyboard.qml` (`runTool("translate")` toggles the session; `toolsBlocked` while the strip is open except the translate key; `keyHeight(...)` receives `toolRowHeight + stripHeight` and the strip cap from Task 12 is dropped in favour of it), `plugin/qml/EditBarButton.qml` and `ClipboardBarButton.qml` (hidden while the strip is open), `tests/qml/tst_panels.qml`, `tests/settings/tst_settings.qml` (tool row settings list the translate tool), `rpm/parrotfish-keyboard.spec` (test version), `CHANGELOG.md`.
 
 **Interfaces:**
 - Consumes: everything above; the fork's `Tools.pinned`, `ToolRow`, `KeySettings.keyHeight(jolla, percent, portrait, screenShort, bar, rows, toolRow)`.
@@ -835,6 +865,6 @@ git commit -m "build(test): merge offline translation into the test build" -m "M
 
 ## Execution notes
 
-- Order is strict for Phase A (Task 1 before 2 before 3); Task 4 can start after Task 1; Tasks 5 to 7 after Task 4; Task 8 after Task 6; Tasks 9 and 8 are independent; Task 10 needs 8 and 9; 11 needs 10; 12 needs 11; 13 after 12; 14 last.
+- Order is strict for Phase A (Task 1 before 2 before 3); Task 4 can start after Task 1; Tasks 5 to 7 after Task 4; Task 8 after Task 6; Tasks 9 and 8 are independent; Task 10 needs 8 and 9; 11 needs 10; 12 needs 11; 13 (device round) needs 12; 14 last.
 - Nothing in this plan touches the phone from an agent session; every [DEVICE] step is for the user.
 - No release is published and no PR is opened by this plan; Task 3 adds a dry-run path to the release workflow for verification.

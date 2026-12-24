@@ -431,10 +431,10 @@ Suggested order: 1 first and alone (it is the only step that can fail for reason
 
 ## 17. Decisions (2026-12-24)
 
-The user chose the recommended answers. Decided by the user:
+The user chose the recommended answers. Decided by the user (decisions 1 and 2 were replaced the same day, see 17.1):
 
-1. Insert on OK first, live preedit in the field for native apps as a second step.
-2. Closing the strip with text in it drops the text.
+1. (replaced by 17.1) Insert on OK first, live preedit in the field for native apps as a second step.
+2. (replaced by 17.1) Closing the strip with text in it drops the text.
 3. "From" follows the active keyboard layout's language when that language is installed.
 4. The translate button appears in the bar once the first pack is installed (before that, the feature is reached from the settings page).
 5. Words typed in the strip do not feed word learning.
@@ -448,6 +448,17 @@ Calls made on the user's behalf (the recommended options, open to change):
 10. The helper exits after 60 s idle.
 11. Chinese source typing with the pinyin handler: later.
 12. Fork-only for now; the redirection seam is kept small so it can be offered upstream later.
+
+### 17.1 Change of 2026-12-24: live like Gboard from the start
+
+The user replaced decision 1 (and with it the "drop" part of decision 2) the same day. These rules override decisions 1 and 2 and everything earlier in this spec that disagrees (9.6 "Where the translation appears", 9.6 "X closes the strip", the Android rows of section 10).
+
+1. (replaces decision 1) The translation appears in the app's field live while the user types in the strip, in every app, from the first usable build. There are no longer two steps.
+   - Native Sailfish fields (the field reports its text and a selection anchor, not an Android field): the translation is shown as preedit, replaced as a whole on each update.
+   - Android app fields, terminals and any other field where preedit is unreliable: the translation is committed as plain text; on each update the keyboard deletes exactly the previously inserted translation (only the part after what the old and new translation have in common) with Backspace and commits the new text. The keyboard tracks what it inserted. If the field's text or cursor changes under it (the user taps elsewhere, the app rewrites the text), it stops replacing and keeps what is there.
+   - OK, or Enter while the strip has text, finalises: the field ends with the translation of exactly the text now in the strip (waiting for it if it is still running), the preedit is committed or the tracking simply stops, and the strip is cleared for the next sentence. Enter with an empty strip goes to the app, so "Enter, Enter" still translates and sends.
+2. (replaces decision 2) Closing the strip keeps what is already in the field (a native preedit is committed, plain text stays) and drops only the strip's untranslated text.
+3. Password and hidden fields and the pinyin handler stay excluded. Decisions 3, 4 and 5 are unchanged.
 
 ## 18. Sources
 
