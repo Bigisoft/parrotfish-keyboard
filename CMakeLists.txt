@@ -98,6 +98,9 @@ endif()
 if(PARROTFISH_TRANSLATE OR (PARROTFISH_PLUGIN AND (PARROTFISH_TRANSLATE_UI OR PARROTFISH_TESTS)))
     add_subdirectory(translate)
 endif()
+if(PARROTFISH_TRANSLATE OR PARROTFISH_TRANSLATE_UI)
+    install(FILES data/translate.json DESTINATION ${PARROTFISH_DATA_DIR})   # the downloads' pins
+endif()
 
 # Chinese input: libime and fcitx5-utils, built from source by
 # cjk/build-deps.sh (after cjk/fetch-deps.sh) into PARROTFISH_CJK_PREFIX.

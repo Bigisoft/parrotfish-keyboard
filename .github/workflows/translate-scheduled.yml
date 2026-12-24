@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 #
 # Weekly, and by hand: builds the translation engine (Mozilla's Bergamot)
-# from its pinned sources on x86 and translates three sentences with a real
-# English-German pack, so that a broken pin or a moved model shows up
-# before a release, not on the phone.
+# from its pinned sources on x86 and translates with real packs from the
+# catalog (data/translate.json), and checks that every file the catalog pins
+# is still there, so that a broken pin or a moved model shows up before a
+# release, not on the phone.
 name: Translation check
 
 on:
@@ -25,9 +26,7 @@ jobs:
   engine-smoke:
     runs-on: ubuntu-24.04
     env:
-      # The en-de pack until data/translate.json lists it (Mozilla's bucket).
       ENGINE_PREFIX: ${{ github.workspace }}/../engine-prefix
-      PACK_URL: https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/en-de/retrain_hr_fix_names_SCgGhxUPQ2WAECHLRtzrMg/exported
     steps:
       - uses: actions/checkout@v7
       - name: Install the build tools
@@ -65,27 +64,34 @@ jobs:
             -DPARROTFISH_PLUGIN=OFF -DPARROTFISH_TESTS=OFF \
             -DPARROTFISH_TRANSLATE=ON -DPARROTFISH_TRANSLATE_PREFIX="$ENGINE_PREFIX"
           ninja -C build parrotfish-translate
-      - name: Download the en-de pack
+      # As parrotfish-download will: the files the catalog lists, checked
+      # before and after unpacking, and the pack's marker.
+      - name: Download the packs
         run: |
-          set -eu
-          dir=packs/en-de
-          mkdir -p "$dir"
-          get() { # name sha256 (of the .gz)
-            curl -fsSL --retry 3 -o "$dir/$1.gz" "$PACK_URL/$1.gz"
-            echo "$2  $dir/$1.gz" | sha256sum -c --quiet -
-            gzip -d "$dir/$1.gz"
-          }
-          get model.ende.intgemm.alphas.bin e3a74458faba3ab2752ed8355c5e3979f13395279c8fc1bd3f54a3c2316e4975
-          get lex.50.50.ende.s2t.bin 0370d79cda6fed5dfa8f9b2a0009459bd2766893825bb5b8b5114169d18da6c4
-          get vocab.ende.spm 3b2ddbfac73f994f151a8994447d6b3d41ab0d3435da56f79c233f34d03e45c2
-          size() { stat -c %s "$dir/$1"; }
-          {
-            echo "catalog 1"
-            echo "model 3.0"
-            echo "model.ende.intgemm.alphas.bin model $(size model.ende.intgemm.alphas.bin)"
-            echo "lex.50.50.ende.s2t.bin lex $(size lex.50.50.ende.s2t.bin)"
-            echo "vocab.ende.spm vocab $(size vocab.ende.spm)"
-          } > "$dir/version"
+          python3 -I - <<'EOF'
+          import gzip, hashlib, json, os, urllib.request
+
+          with open("data/translate.json", encoding="utf-8") as f:
+              catalog = json.load(f)
+          pairs = {f"{p['from']}-{p['to']}": p for l in catalog["languages"] for p in l["pairs"]}
+          # en-zh-Hans: two vocabularies, and the catalog's one reviewed shortlist.
+          for name in ("en-de", "en-zh-Hans"):
+              os.makedirs(f"packs/{name}")
+              marker = [f"catalog {catalog['catalog']}", f"model {pairs[name]['version']}"]
+              for file in pairs[name]["files"]:
+                  url = f"{catalog['base']}/{file['path']}"
+                  request = urllib.request.Request(url, headers={"User-Agent": "parrotfish-download"})
+                  with urllib.request.urlopen(request, timeout=300) as response:
+                      packed = response.read()
+                  assert hashlib.sha256(packed).hexdigest() == file["gzSha256"], url
+                  data = gzip.decompress(packed)
+                  assert hashlib.sha256(data).hexdigest() == file["sha256"], url
+                  with open(f"packs/{name}/{file['name']}", "wb") as out:
+                      out.write(data)
+                  marker.append(f"{file['name']} {file['role']} {file['size']}")
+              with open(f"packs/{name}/version", "w") as out:
+                  out.write("\n".join(marker) + "\n")
+          EOF
       - name: Translate
         id: translate
         run: |
@@ -93,6 +99,11 @@ jobs:
           build/translate/parrotfish-translate --once packs en de < in.txt > out.txt
           cat out.txt
           test "$(wc -l < out.txt)" = 3 && grep -q 'Danke' out.txt && grep -q 'Minuten' out.txt
+      - name: Translate with two vocabularies
+        run: |
+          echo 'Where is the station?' | build/translate/parrotfish-translate --once packs en zh-Hans > zh.txt
+          cat zh.txt
+          grep -q '站' zh.txt
       # The protocol, with a forget (a new engine service) between two requests.
       - name: Translate, forget, translate
         id: serve
@@ -129,3 +140,10 @@ jobs:
           cat serve-debug.txt
           sudo gdb -batch -p $! -ex 'thread apply all bt 30' || true
           kill $! || true
+
+  catalog-head:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every pinned file is still there
+        run: python3 -I tools/translate-catalog.py head data/translate.json
