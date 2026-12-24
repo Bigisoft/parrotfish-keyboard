@@ -62,8 +62,10 @@ QtObject {
     // text stays as the test set it).
     property int backspaceCodePoints: 0
     property var preedits: []   // [text, replaceStart, replaceLength, cursorPos]
+    property string preedit: ""   // the preedit shown now ("" after a commit)
     function sendPreedit(text, formatting, replaceStart, replaceLength, cursorPos) {
         preedits = preedits.concat([[text, replaceStart, replaceLength, cursorPos]])
+        preedit = text
         if (!showsPreedit || !surroundingTextValid)
             return
         if (_baseCursor < 0) {
@@ -76,6 +78,7 @@ QtObject {
     function sendCommit(text, replaceStart, replaceLength, cursorPos) {
         commits = commits.concat([[replaceStart, replaceLength, cursorPos]])
         committedText += text
+        preedit = ""
         if (_baseCursor >= 0) {
             // The field stays as the app last reported it (the preedit in
             // it) until the app reports again: no change, no signal. With

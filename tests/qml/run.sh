@@ -33,8 +33,11 @@ mkdir "$TMP/home/.local/share/parrotfish-keyboard/dictionaries"
 echo "not a dictionary" > "$TMP/home/.local/share/parrotfish-keyboard/dictionaries/en.pfd"
 sha256sum "$TMP/home/.local/share/parrotfish-keyboard/dictionaries/en.pfd" | cut -c1-64 \
     > "$TMP/home/.local/share/parrotfish-keyboard/dictionaries/en.pfd.sha256"
+# Translation: the stand-in helper and made-up de and es packs.
+python3 "$SRC/tests/translate/fakepack.py" "$TMP/home/.local/share/parrotfish-keyboard/translate" de es
 sed -e "s|HOMEPATH|$TMP/home|" "$HERE/tst_handler.qml" > "$TMP/tst_handler.qml"
 cd "$TMP"
 HOME="$TMP/home" QML_XHR_ALLOW_FILE_READ=1 PARROTFISH_DATA_DIR="$BUILD/data" \
+    PARROTFISH_TRANSLATE_HELPER="$BUILD/translate/parrotfish-translate-standin" XDG_DATA_HOME= \
     QML2_IMPORT_PATH="$TMP/imports" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
     timeout 120 "$RUNNER" -input tst_handler.qml
