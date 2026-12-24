@@ -23,12 +23,14 @@ ListItem {
     readonly property bool busy: gettable && translatePage.busy(translatePage.jobs[pack.code])
     readonly property string subtitle: {
         if (gettable) {
+            // Before the job: a failed one stays until the next download,
+            // and that tap must still be warned about.
+            if (translatePage.armed === pack.code && !busy)
+                return qsTr("Mobile data: tap again to download (%1 MB)")
+                        .arg(translatePage.megabytes(pack.downloadSize))
             var state = translatePage.jobText(translatePage.jobs[pack.code], pack.downloadSize)
             if (state !== "")
                 return state
-            if (translatePage.armed === pack.code)
-                return qsTr("Mobile data: tap again to download (%1 MB)")
-                        .arg(translatePage.megabytes(pack.downloadSize))
             if (pack.broken)
                 return qsTr("Damaged: tap to download again")
         }
