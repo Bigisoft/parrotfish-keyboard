@@ -94,6 +94,13 @@ Item {
             })
         }
 
+        // A language's row in a section of the Translation page, shown.
+        function packRow(page, code, section) {
+            return find(page, function(i) {
+                return i.pack !== undefined && i.pack.code === code && i.section === section
+            })
+        }
+
         // The texts of the shown section headers, in order.
         function headers(page) {
             return findAll(page, function(i) { return i.toString().indexOf("SectionHeader") === 0 })
@@ -509,6 +516,52 @@ Item {
             VoiceModel.cancel()
             VoiceModel.remove()
             verify(!VoiceModel.ready)
+        }
+
+        // The translation packs (run.sh: de current, nl an update, it
+        // damaged).
+        function test_translatePage() {
+            var s = load("ParrotfishSettings.qml")
+            verify(byLabel(s, "Translation") !== null, "row shown when the helper is installed")
+            compare(byLabel(s, "Translation").value, "2 languages")
+            byLabel(s, "Translation").clicked(null)
+            verify(pageStack.pushed[pageStack.pushed.length - 1].indexOf("ParrotfishTranslate.qml") >= 0)
+            s.destroy()
+            var p = load("ParrotfishTranslate.qml")
+            compare(headers(p), ["Installed", "Updates", "Download"])
+            verify(packRow(p, "de", "installed") !== null)
+            verify(packRow(p, "de", "update") === null && packRow(p, "de", "download") === null)
+            verify(packRow(p, "nl", "installed") !== null)
+            verify(packRow(p, "nl", "update") !== null)
+            compare(packRow(p, "it", "installed").subtitle, "Damaged: tap to download again")
+            verify(packRow(p, "fr", "download") !== null && packRow(p, "fr", "installed") === null)
+            compare(packRow(p, "fr", "download").subtitle, "French · 52 MB")
+            verify(byLabel(p, "Translate while you type, on the phone.") !== null)
+            verify(byLabel(p, "Nothing you type is sent anywhere.") !== null)
+            verify(byLabel(p, "English is included with any language.") !== null)
+            verify(byLabel(p, "Between two languages other than English, the translation goes through English.") !== null)
+            verify(byLabel(p, "Models by Mozilla (Firefox Translations), MPL 2.0.") !== null)
+            // Delete asks first (remorse; not run: it would write a key).
+            Remorse.last = null
+            packRow(p, "de", "installed").removePack()
+            verify(Remorse.last !== null, "remorse first")
+            compare(Remorse.last.text, "Deleting Deutsch")
+            MobileData.route = "cellular"
+            packRow(p, "fr", "download").clicked(null)
+            compare(p.armed, "fr", "first tap on mobile data only warns")
+            compare(TranslatePacks.jobs["fr"], undefined)
+            compare(packRow(p, "fr", "download").subtitle, "Mobile data: tap again to download (52 MB)")
+            compare(p.errorText("space 130000000"), "Not enough space (needs 130 MB)")
+            compare(p.errorText("unavailable model.enfr.intgemm.alphas.bin"), "No longer available: update the keyboard")
+            compare(p.errorText("checksum x"), "The file did not match and was removed")
+            compare(p.errorText("network timeout"), "No connection. Tap to continue")
+            compare(p.errorText("write x"), "Could not write the files")
+            compare(p.jobText({"state": "verifying"}, 1), "Checking...")
+            compare(p.jobText({"state": "downloading", "received": 1500000, "total": 52000000}, 1), "1.5 of 52 MB")
+            // Until the downloader exits: failed with no error yet; then "".
+            compare(p.jobText({"state": "failed", "received": 0, "total": 0}, 52000000), "0.0 of 52 MB")
+            compare(p.jobText({"state": ""}, 1), "")
+            p.destroy()
         }
 
         function test_learned() {
