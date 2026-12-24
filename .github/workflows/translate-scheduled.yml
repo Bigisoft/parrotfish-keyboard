@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       # The en-de pack until data/translate.json lists it (Mozilla's bucket).
+      ENGINE_PREFIX: ${{ github.workspace }}/../engine-prefix
       PACK_URL: https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/en-de/retrain_hr_fix_names_SCgGhxUPQ2WAECHLRtzrMg/exported
     steps:
       - uses: actions/checkout@v7
@@ -54,11 +55,15 @@ jobs:
         with:
           path: build-translate/prefix
           key: ${{ steps.engine.outputs.cache-primary-key }}
+      # From a copy elsewhere, with the engine's build gone: the prefix must
+      # work wherever it is put (the RPM build uses a cached one).
       - name: Build the helper
         run: |
+          mv build-translate/prefix "$ENGINE_PREFIX"
+          rm -rf build-translate
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DPARROTFISH_PLUGIN=OFF -DPARROTFISH_TESTS=OFF \
-            -DPARROTFISH_TRANSLATE=ON -DPARROTFISH_TRANSLATE_PREFIX="$PWD/build-translate/prefix"
+            -DPARROTFISH_TRANSLATE=ON -DPARROTFISH_TRANSLATE_PREFIX="$ENGINE_PREFIX"
           ninja -C build parrotfish-translate
       - name: Download the en-de pack
         run: |
@@ -88,13 +93,33 @@ jobs:
           build/translate/parrotfish-translate --once packs en de < in.txt > out.txt
           cat out.txt
           test "$(wc -l < out.txt)" = 3 && grep -q 'Danke' out.txt && grep -q 'Minuten' out.txt
+      # The protocol, with a forget (a new engine service) between two requests.
+      - name: Translate, forget, translate
+        run: |
+          printf '1\t1\ttranslate\ten\tde\tWhere is the station?\n1\t2\tforget\n1\t3\ttranslate\ten\tde\tWhere is the station?\n' \
+            | build/translate/parrotfish-translate packs > serve.txt
+          cat serve.txt
+          test "$(grep -c -P '^1\t[13]\tok\tWo ist' serve.txt)" = 2
+      # A model file of the right size but not a model: refused when loading.
+      - name: Damaged model
+        run: |
+          cp -r packs damaged
+          f=damaged/en-de/model.ende.intgemm.alphas.bin
+          head -c "$(stat -c %s "$f")" /dev/zero | tr '\0' x > "$f.new"
+          mv "$f.new" "$f"
+          set +e
+          echo 'Where is the station?' | build/translate/parrotfish-translate --once damaged en de > damaged.txt 2> damaged.err
+          code=$?
+          set -e
+          cat damaged.err
+          test "$code" = 1 && grep -q '^damaged' damaged.err && test ! -s damaged.txt
       - name: Backtrace
         if: failure() && steps.translate.outcome == 'failure'
         run: |
           sudo apt-get install -y --no-install-recommends gdb
           cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DPARROTFISH_PLUGIN=OFF -DPARROTFISH_TESTS=OFF -DPARROTFISH_TRANSLATE_STRIP=OFF \
-            -DPARROTFISH_TRANSLATE=ON -DPARROTFISH_TRANSLATE_PREFIX="$PWD/build-translate/prefix"
+            -DPARROTFISH_TRANSLATE=ON -DPARROTFISH_TRANSLATE_PREFIX="$ENGINE_PREFIX"
           ninja -C build-debug parrotfish-translate
           gdb -batch -ex 'catch throw' -ex 'run --once packs en de < in.txt' -ex 'thread apply all bt 30' \
             -ex 'continue' -ex 'thread apply all bt 30' build-debug/translate/parrotfish-translate

@@ -9,6 +9,7 @@
 #include "engine.h"
 
 #include "common/logging.h"
+#include "translator/byte_array_util.h"
 #include "translator/parser.h"
 #include "translator/response.h"
 #include "translator/response_options.h"
@@ -78,9 +79,25 @@ Engine::~Engine() = default;
 
 bool Engine::load(const Pack &pack, std::string &reason)
 {
+    // Every file is read here, the model's weights included, so that a
+    // shortage of memory or a damaged model is reported now. Left to
+    // createCompatibleModel, the weights would be checked only on the first
+    // translation, in the worker thread, where a failure ends the helper.
     try {
-        m->models[pack.pair] = m->service->createCompatibleModel(
-            marian::bergamot::parseOptionsFromString(modelConfig(pack.files)));
+        auto options = marian::bergamot::parseOptionsFromString(modelConfig(pack.files));
+        marian::bergamot::MemoryBundle bundle = marian::bergamot::getMemoryBundleFromConfig(options);
+        bool valid = bundle.models.size() == 1;
+        for (const auto &model : bundle.models)
+            valid = valid && model.size() > 0
+                    && marian::bergamot::validateBinaryModel(model, model.size());
+        if (!valid) {
+            reason = "damaged";
+            m->models.erase(pack.pair);
+            return false;
+        }
+        // One replica: the service has one worker. The models outlive a
+        // service (forget makes a new one), as their memory is their own.
+        m->models[pack.pair] = marian::New<TranslationModel>(options, std::move(bundle), 1);
         return true;
     } catch (const std::bad_alloc &) {
         reason = "memory";
