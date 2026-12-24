@@ -1259,9 +1259,10 @@ TestCase {
 
     // Two quick taps the touch panel reports as one touch: one finger that
     // jumps from the first key to the second between two updates. A stand-in
-    // for Jolla's keyboard: keys 100 wide (q w e, the spacebar below), the
-    // press follows the finger, a release types the key, and the handler's
-    // slide correction types the landing key for a slide to a neighbour.
+    // for Jolla's keyboard: keys 100 wide (q w e, a s d below them, then the
+    // spacebar), the press follows the finger, a new key types another
+    // finger's held letter, a release types the key, and the handler's slide
+    // correction types the landing key for a slide to a neighbour in its row.
     QtObject {
         id: splitArea
         signal pressed(var touchPoints)
@@ -1275,6 +1276,7 @@ TestCase {
         property bool dragging: false
         property bool interactive: true
         property bool popperOpen: false   // a long press menu: the press stays
+        property string deadKeyAccent: ""
         property QtObject lastPressedKey: null
         property QtObject lastInitialKey: null
         property QtObject inputHandler: QtObject { property QtObject pressedKey: null }
@@ -1284,12 +1286,15 @@ TestCase {
             QtObject { property string text: "q"; property int keyType: 1; property real x: 0; property real y: 0; property bool pressed },
             QtObject { property string text: "w"; property int keyType: 1; property real x: 100; property real y: 0; property bool pressed },
             QtObject { property string text: "e"; property int keyType: 1; property real x: 200; property real y: 0; property bool pressed },
-            QtObject { property string text: " "; property int keyType: 1; property real x: 0; property real y: 100; property bool pressed }
+            QtObject { property string text: "a"; property int keyType: 1; property real x: 0; property real y: 100; property bool pressed },
+            QtObject { property string text: "s"; property int keyType: 1; property real x: 100; property real y: 100; property bool pressed },
+            QtObject { property string text: "d"; property int keyType: 1; property real x: 200; property real y: 100; property bool pressed },
+            QtObject { property string text: " "; property int keyType: 1; property real x: 0; property real y: 200; property bool pressed }
         ]
         function keyAt(x, y) {
-            if (y >= 100)
-                return x < 300 ? keys[3] : null
-            return x >= 0 && x < 300 ? keys[Math.floor(x / 100)] : null
+            if (x < 0 || x >= 300 || y < 0 || y >= 300)
+                return null
+            return y >= 200 ? keys[6] : keys[Math.floor(y / 100) * 3 + Math.floor(x / 100)]
         }
         function triggerKey(key) {
             var initial = lastInitialKey
@@ -1299,27 +1304,39 @@ TestCase {
             inputHandler.pressedKey = null
             key.pressed = false
         }
+        function releasePrevious(id) {
+            for (var other in points) {
+                if (Number(other) !== id && points[other]) {
+                    triggerKey(points[other])
+                    delete points[other]
+                }
+            }
+        }
         function press(id, x, y) {
             var key = keyAt(x, y)
             points[id] = key
             lastPressedKey = key
             lastInitialKey = key
+            releasePrevious(id)
             inputHandler.pressedKey = key
             splitArea.pressed([{ "pointId": id, "x": x, "y": y }])
         }
         function move(id, x, y) {
             var key = keyAt(x, y)
-            if (key !== points[id] && !popperOpen) {
+            if (points[id] !== undefined && key !== points[id] && !popperOpen) {
                 inputHandler.pressedKey = null
                 points[id] = key
                 lastPressedKey = key
+                releasePrevious(id)
                 inputHandler.pressedKey = key
             }
             splitArea.updated([{ "pointId": id, "x": x, "y": y }])
         }
         function release(id, x, y) {
-            if (points[id])
+            if (points[id]) {
                 triggerKey(points[id])
+                deadKeyAccent = ""
+            }
             delete points[id]
             splitArea.released([{ "pointId": id, "x": x, "y": y }])
         }
@@ -1327,9 +1344,10 @@ TestCase {
     TapSplit {
         id: tapSplit
         area: splitArea
-        keyboard: splitKeyboard
+        pager: splitKeyboard
         jump: 75
         characterKey: 1
+        stallLimit: 1000   // a slow test machine is no stall; see the stall case
     }
 
     function test_tapSplit() {
@@ -1347,6 +1365,8 @@ TestCase {
         k.press(0, 50, 50)
         k.move(0, 250, 50)
         compare(k.typed, "q", "the first key typed at the jump")
+        verify(k.inputHandler.pressedKey === k.keys[2], "the second key is the one held")
+        verify(k.lastInitialKey === k.keys[2], "and the touch's landing key")
         k.release(0, 250, 50)
         compare(typed(), "qe", "both taps, in order")
 
@@ -1372,14 +1392,38 @@ TestCase {
         k.release(0, 95, 50)
         compare(typed(), "q", "a jump within the key")
 
-        k.press(0, 50, 150)
+        k.press(0, 50, 50)
+        k.move(0, 250, 250)
+        k.release(0, 250, 250)
+        compare(typed(), "q ", "a letter, then the spacebar")
+        k.press(0, 250, 250)
         k.move(0, 250, 50)
         k.release(0, 250, 50)
-        compare(typed(), "e", "not from the spacebar")
-        k.press(0, 250, 50)
-        k.move(0, 50, 150)
-        k.release(0, 50, 150)
-        compare(typed(), " ", "nor to it")
+        compare(typed(), "e", "not from the spacebar: it slides the cursor")
+
+        k.press(0, 50, 50)
+        k.move(0, 60, 150)
+        compare(k.typed, "", "a flick down may close the keyboard: no split")
+        k.release(0, 60, 150)
+        compare(typed(), "a")
+        k.press(0, 50, 150)
+        k.move(0, 60, 50)
+        k.release(0, 60, 50)
+        compare(typed(), "aq", "up is a jump")
+
+        k.press(0, 50, 50)
+        tapSplit._lastTick = Date.now() - 2000   // the keyboard was stalled
+        k.move(0, 250, 50)
+        compare(k.typed, "", "after a stall a jump may be a slide: no split")
+        k.release(0, 250, 50)
+        typed()
+
+        k.deadKeyAccent = "x"
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        compare(k.deadKeyAccent, "", "the accent went with the first key")
+        k.release(0, 250, 50)
+        typed()
 
         k.press(0, 50, 50)
         k.popperOpen = true
@@ -1406,10 +1450,33 @@ TestCase {
 
         k.press(0, 50, 50)
         k.press(1, 150, 50)
+        compare(k.typed, "q", "the second finger types the first one's key")
         k.move(1, 250, 50)
-        compare(k.typed, "w", "each finger on its own")
+        compare(k.typed, "qw", "each finger on its own")
         k.release(1, 250, 50)
         k.release(0, 50, 50)
-        compare(typed(), "weq")
+        compare(typed(), "qwe")
+
+        k.press(0, 50, 50)
+        k.press(1, 150, 50)
+        k.move(0, 160, 50)   // the typed finger's touch jumps onto the other's key
+        k.release(1, 160, 50)
+        k.release(0, 160, 50)
+        compare(typed(), "qw", "a finger already typed types nothing more")
+    }
+
+    // The layout hands TapSplit Jolla's keyboard: a property of its own
+    // named keyboard would read itself.
+    function test_tapSplitWiring() {
+        var x = new XMLHttpRequest()
+        x.open("GET", Qt.resolvedUrl("parrotfish/ParrotfishKeyboard.qml"), false)
+        x.send()
+        var text = x.responseText
+        var start = text.indexOf("readonly property Item _tapSplit: TapSplit {")
+        verify(start > 0, "the layout has a TapSplit")
+        var block = text.slice(start, text.indexOf("\n    }\n", start))
+        verify(/\n\s*pager: typeof keyboard !== "undefined" \? keyboard : null/.test(block), block)
+        verify(!/\n\s*keyboard:/.test(block), "no property named keyboard: " + block)
+        verify(text.indexOf("parrotfishLayout._tapSplit.reset()") > 0, "reset when the keyboard closes")
     }
 }
