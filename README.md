@@ -12,8 +12,8 @@ switching keyboards again and again, often in the middle of a sentence.
 Parrotfish follows the language you are writing instead. And it stays just
 a keyboard: fully open source, it changes nothing in the system, never
 goes online by itself (the only network access is a download you start in
-the settings: a language, the Chinese data or the speech model), and leaves out everything
-that isn't about typing.
+the settings: a language, the Chinese data, the speech model or a
+translation pack), and leaves out everything that isn't about typing.
 
 What it adds to Jolla's keyboard:
 
@@ -162,9 +162,10 @@ rm -r ~/.local/share/parrotfish-keyboard
 - **Nothing leaves the phone.** The keyboard itself never connects to the
   internet. The only access is a download you start in the settings:
   languages from Parrotfish's GitHub releases, the speech model from
-  Hugging Face. A separate program downloads them, and accepts only the
-  files this version lists, checked by SHA-256. GitHub and Hugging Face
-  see the download, as for any download. Speech is recognised on the
+  Hugging Face, translation packs from Mozilla. A separate program
+  downloads them, and accepts only the files this version lists, checked
+  by SHA-256. GitHub, Hugging Face and Mozilla's file host (Google Cloud
+  Storage) see the download, as for any download. Speech is recognised on the
   phone, by a process that can't use the network; the audio is neither
   sent nor saved. Pinyin is converted the same way, in a process of its
   own that can't use the network.

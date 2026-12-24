@@ -171,6 +171,15 @@ Column {
         onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishVoice.qml"))
     }
 
+    ValueButton {
+        visible: TranslatePacks.available
+        label: qsTr("Translation")
+        value: TranslatePacks.installedCount > 0
+               ? qsTr("%n languages", "translation", TranslatePacks.installedCount)
+               : qsTr("No languages", "translation")
+        onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishTranslate.qml"))
+    }
+
     // The page Jolla loaded this section into (for the remorse popup).
     function _page() {
         for (var item = section.parent; item; item = item.parent)
