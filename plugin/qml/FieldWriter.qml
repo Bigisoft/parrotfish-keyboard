@@ -12,6 +12,9 @@ import "fieldtext.js" as FieldText
 QtObject {
     id: writer
 
+    // The field written to: the app's, or the translation strip's.
+    property QtObject field: MInputMethodQuick
+
     // The word being typed is plain text in the field (_shown).
     property bool _plain: false
     property string _shown: ""
@@ -27,8 +30,8 @@ QtObject {
     property bool _textSeen: false
 
     property Connections _field: Connections {
-        target: MInputMethodQuick
-        onSurroundingTextChanged: if (MInputMethodQuick.surroundingText !== "") writer._textSeen = true
+        target: writer.field
+        onSurroundingTextChanged: if (field.surroundingText !== "") writer._textSeen = true
         // Maliit tells it before the new field's text.
         onFocusTargetChanged: writer._textSeen = false
     }
@@ -37,8 +40,8 @@ QtObject {
     // doesn't say so (TYPE_NULL comes as free text with prediction on), but a
     // terminal never reports text or asks for capitals.
     function maybeTerminal() {
-        return !_textSeen && !MInputMethodQuick.autoCapitalizationEnabled && !MInputMethodQuick.hiddenText
-                && FieldText.androidEmpty(MInputMethodQuick)
+        return !_textSeen && !field.autoCapitalizationEnabled && !field.hiddenText
+                && FieldText.androidEmpty(field)
     }
 
     // A new word starts: in a terminal plain text from its first letter.
@@ -51,9 +54,9 @@ QtObject {
     // field that reports no text; a deleting commit gets through.
     function backspace() {
         if (maybeTerminal())
-            MInputMethodQuick.sendCommit("", -1, 1)
+            field.sendCommit("", -1, 1)
         else
-            MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+            field.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
     }
 
     // The word being typed; its first `replaced` letters are in the field
@@ -64,9 +67,9 @@ QtObject {
             if (text === "")
                 reset()
         } else if (replaced > 0) {
-            MInputMethodQuick.sendPreedit(text, undefined, -replaced, replaced)
+            field.sendPreedit(text, undefined, -replaced, replaced)
         } else {
-            MInputMethodQuick.sendPreedit(text)
+            field.sendPreedit(text)
         }
     }
 
@@ -81,7 +84,7 @@ QtObject {
                 _update(text, spaceAfter)
         } else if (before) {
             // Some Android apps ignore a commit's replacement while a preedit is shown.
-            MInputMethodQuick.sendPreedit("")
+            field.sendPreedit("")
             replace(before, text, spaceAfter)
         } else {
             _commit(text, spaceAfter)
@@ -94,8 +97,8 @@ QtObject {
     // replacing commit may not work: a field that doesn't report its text, and
     // an empty commit (Android apps that report theirs drop those).
     function replace(old, text, spaceAfter) {
-        if (MInputMethodQuick.surroundingTextValid && text !== "") {
-            MInputMethodQuick.sendCommit(text, -old.length, old.length + (spaceAfter ? 1 : 0))
+        if (field.surroundingTextValid && text !== "") {
+            field.sendCommit(text, -old.length, old.length + (spaceAfter ? 1 : 0))
             return
         }
         var codePoints = old.replace(/[\uDC00-\uDFFF]/g, "").length   // one Backspace each
@@ -106,9 +109,9 @@ QtObject {
 
     function _commit(text, spaceAfter) {
         if (spaceAfter)
-            MInputMethodQuick.sendCommit(text, 0, 1)
+            field.sendCommit(text, 0, 1)
         else
-            MInputMethodQuick.sendCommit(text)
+            field.sendCommit(text)
     }
 
     function _update(text, spaceAfter) {
@@ -136,7 +139,7 @@ QtObject {
     // Ends the app's composition (an empty commit) and forgets the word.
     function endComposition() {
         reset()
-        MInputMethodQuick.sendCommit("")
+        field.sendCommit("")
     }
 
     function _plainWord(word) {
@@ -170,7 +173,7 @@ QtObject {
         if (plain)
             _plainWord(word)
         else
-            MInputMethodQuick.sendPreedit(word, undefined, -word.length, word.length)
+            field.sendPreedit(word, undefined, -word.length, word.length)
     }
 
     // The same, a Backspace first (deleting the character after the word);
@@ -186,10 +189,10 @@ QtObject {
     // have committed it: a replacement is right either way.
     function takeBack(word, android) {
         if (android) {
-            MInputMethodQuick.sendCommit(word, -word.length, word.length)
+            field.sendCommit(word, -word.length, word.length)
             _plainWord(word)
         } else {
-            MInputMethodQuick.sendPreedit(word, undefined, -word.length, word.length)
+            field.sendPreedit(word, undefined, -word.length, word.length)
         }
     }
 

@@ -18,6 +18,8 @@ import Parrotfish.Keyboard 1.0
 InputHandler {
     id: plain
 
+    // The field typed into, as ParrotfishHandler's.
+    readonly property QtObject field: keyboard.layout && keyboard.layout.translateSession && keyboard.layout.translateSession.open ? keyboard.layout.translateSession.field : MInputMethodQuick
     readonly property var _own: keyboard.layout && keyboard.layout.ownHandler ? keyboard.layout.ownHandler : null
     // SwipeTyping.qml reads letters and logs with it.
     readonly property var engine: _own ? _own.engine : null
@@ -40,16 +42,16 @@ InputHandler {
 
     // `path` as for ParrotfishHandler.swipeWord().
     function swipeWord(path, doubles) {
-        var before = FieldText.before(MInputMethodQuick)
+        var before = FieldText.before(field)
         var last = before.slice(-1)
-        var url = MInputMethodQuick.contentType === Maliit.UrlContentType
+        var url = field.contentType === Maliit.UrlContentType
         var space = last !== "" && (engine.isLetter(last) || /[0-9,;!?)\]]/.test(last) || (last === "." && !url))
                 ? " " : ""
         var capitals = keyboard.shiftState === ShiftState.LockedShift ? 2 : keyboard.isShifted ? 1 : 0
         var words = _own.swipeWords(path, capitals, before + space, doubles)
         if (words.length === 0)
             return
-        MInputMethodQuick.sendCommit(space + words[0])
+        field.sendCommit(space + words[0])
         if (capitals === 1)
             keyboard.shiftState = ShiftState.NoShift
         _swiped = words[0]
@@ -63,7 +65,7 @@ InputHandler {
     }
 
     Connections {
-        target: MInputMethodQuick
+        target: plain.field
         onFocusTargetChanged: plain._clearSwipe()
     }
 
@@ -73,17 +75,17 @@ InputHandler {
     // app's colours) is read from there.
     function formatText(text) {
         var colour = typeof canvas !== "undefined" ? canvas.palette.highlightColor : palette.highlightColor
-        return Theme.highlightText(text, MInputMethodQuick.surroundingText, colour)
+        return Theme.highlightText(text, field.surroundingText, colour)
     }
 
     function handleKeyClick() {
         _clearSwipe()
         keyboard.expandedPaste = false
         keyClicked()
-        if (pressedKey && pressedKey.key === Qt.Key_Backspace && !MInputMethodQuick.hiddenText
-                && FieldText.androidEmpty(MInputMethodQuick)) {
+        if (pressedKey && pressedKey.key === Qt.Key_Backspace && !field.hiddenText
+                && FieldText.androidEmpty(field)) {
             // App Support drops a Backspace key there; a deleting commit gets through.
-            MInputMethodQuick.sendCommit("", -1, 1)
+            field.sendCommit("", -1, 1)
             return true
         }
         return false
@@ -92,19 +94,19 @@ InputHandler {
     onSelect: {
         if (_others.length > 0) {
             // Another word for the swiped one, if the field still ends with it.
-            if (_swiped !== "" && FieldText.before(MInputMethodQuick).slice(-_swiped.length) === _swiped)
-                MInputMethodQuick.sendCommit(text, -_swiped.length, _swiped.length)
+            if (_swiped !== "" && FieldText.before(field).slice(-_swiped.length) === _swiped)
+                field.sendCommit(text, -_swiped.length, _swiped.length)
             _clearSwipe()
             return
         }
-        MInputMethodQuick.sendCommit(text, -MInputMethodQuick.cursorPosition,
-                                     MInputMethodQuick.surroundingText.length)
+        field.sendCommit(text, -field.cursorPosition,
+                                     field.surroundingText.length)
     }
     // We're using an unused key modifier flag as a back channel.
-    onRemove: MInputMethodQuick.sendKey(Qt.Key_Delete, 0x80000000, text)
+    onRemove: field.sendKey(Qt.Key_Delete, 0x80000000, text)
     onPaste: {
         if (keyboard.pasteEnabled)
-            MInputMethodQuick.sendCommit(Clipboard.text)
+            field.sendCommit(Clipboard.text)
     }
 
     topItem: Component {

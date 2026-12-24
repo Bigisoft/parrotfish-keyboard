@@ -17,6 +17,9 @@ Item {
 
     property Item key: parent
     readonly property var _handler: keyboard.inputHandler
+    // The field deleted in: the handler's (the translation strip's while it
+    // is open), else the app's.
+    readonly property QtObject _field: _handler && _handler.field ? _handler.field : MInputMethodQuick
     readonly property bool active: config.value !== false && config.value !== "false" && _touchArea !== null
 
     // Distances in letter-key widths: the drag starts after half a key to
@@ -62,12 +65,13 @@ Item {
 
     DeleteDrag {
         id: ownDrag
+        field: backspaceDrag._field
     }
 
     Connections {
-        target: backspaceDrag._drag === ownDrag ? MInputMethodQuick : null
-        onSurroundingTextChanged: ownDrag.fieldReported(FieldText.before(MInputMethodQuick))
-        onCursorPositionChanged: ownDrag.fieldReported(FieldText.before(MInputMethodQuick))
+        target: backspaceDrag._drag === ownDrag ? backspaceDrag._field : null
+        onSurroundingTextChanged: ownDrag.fieldReported(FieldText.before(backspaceDrag._field))
+        onCursorPositionChanged: ownDrag.fieldReported(FieldText.before(backspaceDrag._field))
     }
 
     function _begin(repeated) {
@@ -77,10 +81,10 @@ Item {
             _drag = _handler.deleteDrag
             return _handler.dragBegin(repeated)
         }
-        if (!FieldText.draggable(MInputMethodQuick) || (_handler.preedit !== undefined && _handler.preedit !== ""))
+        if (!FieldText.draggable(_field) || (_handler.preedit !== undefined && _handler.preedit !== ""))
             return false
         _drag = ownDrag
-        return ownDrag.begin(FieldText.before(MInputMethodQuick), "", repeated)
+        return ownDrag.begin(FieldText.before(_field), "", repeated)
     }
 
     // The bar's hint while Backspace is held, once it repeats.
