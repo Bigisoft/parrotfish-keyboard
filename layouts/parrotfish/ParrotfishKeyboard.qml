@@ -8,6 +8,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import com.meego.maliitquick 1.0
 import Nemo.Configuration 1.0
+import com.jolla.keyboard 1.0
 import Parrotfish.Keyboard 1.0
 import "../.."
 import "arrangements.js" as Arrangements
@@ -428,6 +429,14 @@ KeyboardLayout {
                   : 100
     }
     readonly property bool swipeOpen: _swipeGate.open
+    // Not a child either: two quick taps read as one touch type both keys.
+    // Swipe typing reads a jump its own way.
+    readonly property Item _tapSplit: TapSplit {
+        active: parrotfishLayout.layoutInUse && !parrotfishLayout.swipeTyping
+        keyboard: typeof keyboard !== "undefined" ? keyboard : null
+        jump: typeof keyboard !== "undefined" ? 0.75 * keyboard.width / 10 : 100   // most of a key
+        characterKey: KeyType.CharacterKey
+    }
     // The layout's own handler, served or not (the plain one swipes with it).
     readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
     // Swipe typing in the plain handler's fields (handlerchoice.js).
@@ -710,6 +719,7 @@ KeyboardLayout {
         onActiveChanged: {
             if (!MInputMethodQuick.active) {
                 parrotfishLayout._swipeGate.reset()
+                parrotfishLayout._tapSplit.reset()
                 parrotfishLayout.emojiView = false
                 parrotfishLayout.voiceView = false
             }
