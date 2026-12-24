@@ -38,16 +38,22 @@ jobs:
         run: translate/fetch-deps.sh
       # Not on the weekly run: that one builds from the archives every time.
       - name: Restore the built engine
+        id: engine
         if: github.event_name != 'schedule'
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
-          path: build-translate
+          path: build-translate/prefix
           key: translate-engine-x86-64-${{ hashFiles('translate/fetch-deps.sh', 'translate/build-deps.sh', 'translate/patches/**') }}
       - name: Build the engine
-        run: |
-          if [ ! -f build-translate/prefix/engine.cmake ]; then
-            ENGINE_ARCH=x86-64 translate/build-deps.sh build-translate
-          fi
+        if: steps.engine.outputs.cache-hit != 'true'
+        run: ENGINE_ARCH=x86-64 translate/build-deps.sh build-translate
+      # Saved now, so that a failure further on doesn't build it again.
+      - name: Save the built engine
+        if: github.event_name != 'schedule' && steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: build-translate/prefix
+          key: ${{ steps.engine.outputs.cache-primary-key }}
       - name: Build the helper
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \

@@ -60,6 +60,7 @@ fi
 # copy_headers DIR: its headers into prefix/include, under src/ (from the
 # sources) or gen/ (generated in the build); prints the copy's folder.
 copy_headers() {
+    [ -d "$1" ] || return 0   # named, but not there (SQLiteCpp)
     case $1 in
         "$inf"/*|"$inf") dest=$pfx/include/src${1#"$inf"} ;;
         "$bld"/*|"$bld") dest=$pfx/include/gen${1#"$bld"} ;;
@@ -97,12 +98,13 @@ done
 libs="-Wl,--start-group" sys=
 for w in $link; do
     case $w in
-        /usr/*/lib*.a|/usr/*/lib*.so*|/lib*/lib*.so*)
+        "$bld"/*.a) libs="$libs;$pfx/lib/${w##*/}" ;;
+        /*/lib*.a|/*/lib*.so*)
             n=${w##*/lib}
             n=${n%%.so*}
             n=${n%.a}
             sys="$sys;$n" ;;
-        *.a) libs="$libs;$pfx/lib/${w##*/}" ;;
+        *.a) libs="$libs;$pfx/lib/${w##*/}" ;;   # relative: in the build
         -l*|-pthread) sys="$sys;$w" ;;
     esac
 done
