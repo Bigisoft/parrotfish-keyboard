@@ -176,6 +176,13 @@ add_test(NAME release-workflows COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SO
 add_test(NAME corpus-tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test-corpus-tools.py
          ${PROJECT_SOURCE_DIR})
 
+# tools/translate-catalog.py on a trimmed copy of Mozilla's records, and the
+# translation catalog it wrote (data/translate.json).
+add_test(NAME translate-catalog-tool COMMAND ${Python3_EXECUTABLE} -I
+         ${CMAKE_CURRENT_SOURCE_DIR}/tools/test-translate-catalog.py ${PROJECT_SOURCE_DIR})
+add_test(NAME translate-pinned COMMAND ${Python3_EXECUTABLE} -I
+         ${PROJECT_SOURCE_DIR}/tools/translate-catalog.py check ${PROJECT_SOURCE_DIR}/data/translate.json)
+
 # The built dictionaries are the published ones (data/dictionaries.json).
 add_test(NAME dictionaries-pinned COMMAND ${Python3_EXECUTABLE} -I
          ${PROJECT_SOURCE_DIR}/tools/data/languages-release.py check

@@ -1,0 +1,273 @@
+{
+ "generated": "2026-12-24T00:44:16Z",
+ "baseUrl": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data",
+ "models": {
+  "az-en": [
+   {
+    "architecture": "base-memory",
+    "releaseStatus": null,
+    "sourceLanguage": "az",
+    "targetLanguage": "en",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/az-en/next26-distil-bt_euvrgq58RB2_-glyT2Rfdg/exported/lex.50.50.azen.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/az-en/next26-distil-bt_euvrgq58RB2_-glyT2Rfdg/exported/model.azen.intgemm.alphas.bin.gz",
+      "uncompressedSize": 31561787,
+      "uncompressedHash": "defaed6e089f588a605810b032d870b508e6909a5cc4bc2ca27c3ab35e42ef7a"
+     },
+     "vocab": {
+      "path": "models/az-en/next26-distil-bt_euvrgq58RB2_-glyT2Rfdg/exported/vocab.azen.spm.gz"
+     }
+    }
+   },
+   {
+    "architecture": "tiny",
+    "releaseStatus": "Nightly",
+    "sourceLanguage": "az",
+    "targetLanguage": "en",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/az-en/h1-2025_Tm4nvtoLQnakAWSGhBZ-eA/exported/lex.50.50.azen.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/az-en/h1-2025_Tm4nvtoLQnakAWSGhBZ-eA/exported/model.azen.intgemm.alphas.bin.gz",
+      "uncompressedSize": 17141051,
+      "uncompressedHash": "fff0b00229e42e3df56be33ec903013aea80dbdd8fc0c3673f6249ab6102490f"
+     },
+     "vocab": {
+      "path": "models/az-en/h1-2025_Tm4nvtoLQnakAWSGhBZ-eA/exported/vocab.azen.spm.gz"
+     }
+    }
+   }
+  ],
+  "de-en": [
+   {
+    "architecture": "base",
+    "releaseStatus": null,
+    "sourceLanguage": "de",
+    "targetLanguage": "en",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/de-en/llmaat_pretrain_nllb50m_ZNXyv1GbQsqpuUKBTaQQDw/exported/lex.50.50.deen.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/de-en/llmaat_pretrain_nllb50m_ZNXyv1GbQsqpuUKBTaQQDw/exported/model.deen.intgemm.alphas.bin.gz",
+      "uncompressedSize": 42992955,
+      "uncompressedHash": "8e8d6dea65ba238cebd6dd5cf55a461f7a75aeb056380b01a4ff589a69104ba2"
+     },
+     "vocab": {
+      "path": "models/de-en/llmaat_pretrain_nllb50m_ZNXyv1GbQsqpuUKBTaQQDw/exported/vocab.deen.spm.gz"
+     }
+    }
+   },
+   {
+    "architecture": "base-memory",
+    "releaseStatus": "Release",
+    "sourceLanguage": "de",
+    "targetLanguage": "en",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/de-en/retrain_hr2_WZOW24i4QJmIib61LeHfwg/exported/lex.50.50.deen.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/de-en/retrain_hr2_WZOW24i4QJmIib61LeHfwg/exported/model.deen.intgemm.alphas.bin.gz",
+      "uncompressedSize": 31561787,
+      "uncompressedHash": "3e6f7c2c2425d10824797270b382bee718ff34af2cab9308841c82ca46dc6f20"
+     },
+     "vocab": {
+      "path": "models/de-en/retrain_hr2_WZOW24i4QJmIib61LeHfwg/exported/vocab.deen.spm.gz"
+     }
+    }
+   }
+  ],
+  "en-az": [
+   {
+    "architecture": "base-memory",
+    "releaseStatus": "Release",
+    "sourceLanguage": "en",
+    "targetLanguage": "az",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/en-az/next26_ZfHA551CQiOdY5lzUcGhVA/exported/lex.50.50.enaz.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/en-az/next26_ZfHA551CQiOdY5lzUcGhVA/exported/model.enaz.intgemm.alphas.bin.gz",
+      "uncompressedSize": 31561787,
+      "uncompressedHash": "fcf1f5f36dd586db7078e938252f17ecb90ae6f2d1b28952fc3878738f81336a"
+     },
+     "vocab": {
+      "path": "models/en-az/next26_ZfHA551CQiOdY5lzUcGhVA/exported/vocab.enaz.spm.gz"
+     }
+    }
+   },
+   {
+    "architecture": "tiny",
+    "releaseStatus": "Release",
+    "sourceLanguage": "en",
+    "targetLanguage": "az",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/en-az/h1-2025_fu1HFuR0QY-zVBcKYQkJIA/exported/lex.50.50.enaz.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/en-az/h1-2025_fu1HFuR0QY-zVBcKYQkJIA/exported/model.enaz.intgemm.alphas.bin.gz",
+      "uncompressedSize": 17141051,
+      "uncompressedHash": "9c87aa09ff4f81c320993fe412624ca3584fe9ccf5371247d64f1117dffcf168"
+     },
+     "vocab": {
+      "path": "models/en-az/h1-2025_fu1HFuR0QY-zVBcKYQkJIA/exported/vocab.enaz.spm.gz"
+     }
+    }
+   }
+  ],
+  "en-de": [
+   {
+    "architecture": "base-memory",
+    "releaseStatus": "Release",
+    "sourceLanguage": "en",
+    "targetLanguage": "de",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/en-de/retrain_hr_fix_names_SCgGhxUPQ2WAECHLRtzrMg/exported/lex.50.50.ende.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/en-de/retrain_hr_fix_names_SCgGhxUPQ2WAECHLRtzrMg/exported/model.ende.intgemm.alphas.bin.gz",
+      "uncompressedSize": 31561787,
+      "uncompressedHash": "8df29d9494d19f47fd5d97c6a73474c6f657e9f81c1a607c431d02befdf3810f"
+     },
+     "vocab": {
+      "path": "models/en-de/retrain_hr_fix_names_SCgGhxUPQ2WAECHLRtzrMg/exported/vocab.ende.spm.gz"
+     }
+    }
+   }
+  ],
+  "en-ja": [
+   {
+    "architecture": "base",
+    "releaseStatus": null,
+    "sourceLanguage": "en",
+    "targetLanguage": "ja",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/en-ja/cjk_split_vocabs_no_hplt_lr0002_GOw3mqKQQMOYdiWtjay4wA/exported/lex.50.50.enja.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/en-ja/cjk_split_vocabs_no_hplt_lr0002_GOw3mqKQQMOYdiWtjay4wA/exported/model.enja.intgemm.alphas.bin.gz",
+      "uncompressedSize": 59376955,
+      "uncompressedHash": "ab8ab5b81f3796fa13b536de4a30a936a6e66ff731d70059cef74cac622539de"
+     },
+     "srcVocab": {
+      "path": "models/en-ja/cjk_split_vocabs_no_hplt_lr0002_GOw3mqKQQMOYdiWtjay4wA/exported/srcvocab.enja.spm.gz"
+     },
+     "trgVocab": {
+      "path": "models/en-ja/cjk_split_vocabs_no_hplt_lr0002_GOw3mqKQQMOYdiWtjay4wA/exported/trgvocab.enja.spm.gz"
+     }
+    }
+   },
+   {
+    "architecture": "base-memory",
+    "releaseStatus": "Release",
+    "sourceLanguage": "en",
+    "targetLanguage": "ja",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/en-ja/llmaat_finetune10M_qe8_f2_ApiGGQIwTKuF9i_k3n9Q2Q/exported/lex.50.50.enja.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/en-ja/llmaat_finetune10M_qe8_f2_ApiGGQIwTKuF9i_k3n9Q2Q/exported/model.enja.intgemm.alphas.bin.gz",
+      "uncompressedSize": 43849787,
+      "uncompressedHash": "59ae659f9bb63e4f81f474fe3c03d3f4499434b5f9e779fab7c12a45f31fd562"
+     },
+     "srcVocab": {
+      "path": "models/en-ja/llmaat_finetune10M_qe8_f2_ApiGGQIwTKuF9i_k3n9Q2Q/exported/srcvocab.enja.spm.gz"
+     },
+     "trgVocab": {
+      "path": "models/en-ja/llmaat_finetune10M_qe8_f2_ApiGGQIwTKuF9i_k3n9Q2Q/exported/trgvocab.enja.spm.gz"
+     }
+    }
+   }
+  ],
+  "ja-en": [
+   {
+    "architecture": "base",
+    "releaseStatus": "Release Desktop",
+    "sourceLanguage": "ja",
+    "targetLanguage": "en",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/ja-en/cjk_icu_base_U4VUAW3STh-bF0Sr-dX69g/exported/lex.50.50.jaen.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/ja-en/cjk_icu_base_U4VUAW3STh-bF0Sr-dX69g/exported/model.jaen.intgemm.alphas.bin.gz",
+      "uncompressedSize": 59504955,
+      "uncompressedHash": "a9bf800679bba570520e1161d7b4fbfcb957add32ca35812134add85689752ad"
+     },
+     "vocab": {
+      "path": "models/ja-en/cjk_icu_base_U4VUAW3STh-bF0Sr-dX69g/exported/vocab.jaen.spm.gz"
+     }
+    }
+   },
+   {
+    "architecture": "base-memory",
+    "releaseStatus": "Release Android",
+    "sourceLanguage": "ja",
+    "targetLanguage": "en",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/ja-en/cjk_retrain_base-memory_NLRJLD_pQFyrvgKtbie2nA/exported/lex.50.50.jaen.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/ja-en/cjk_retrain_base-memory_NLRJLD_pQFyrvgKtbie2nA/exported/model.jaen.intgemm.alphas.bin.gz",
+      "uncompressedSize": 43977787,
+      "uncompressedHash": "3a603e20bfe1be86071913f9e23ab5129075bc0a8490151020ac4821e4f17302"
+     },
+     "vocab": {
+      "path": "models/ja-en/cjk_retrain_base-memory_NLRJLD_pQFyrvgKtbie2nA/exported/vocab.jaen.spm.gz"
+     }
+    }
+   },
+   {
+    "architecture": "tiny",
+    "releaseStatus": null,
+    "sourceLanguage": "ja",
+    "targetLanguage": "en",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/ja-en/cjk_icu_ZSmFHYdXSnGtD_mqIBQ9gQ/exported/lex.50.50.jaen.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/ja-en/cjk_icu_ZSmFHYdXSnGtD_mqIBQ9gQ/exported/model.jaen.intgemm.alphas.bin.gz",
+      "uncompressedSize": 25461051,
+      "uncompressedHash": "70c5d2b523942f6ace524a58bce5f4f7d4585c8adccade4e1bd4f82b9014bf2d"
+     },
+     "vocab": {
+      "path": "models/ja-en/cjk_icu_ZSmFHYdXSnGtD_mqIBQ9gQ/exported/vocab.jaen.spm.gz"
+     }
+    }
+   }
+  ],
+  "nn-en": [
+   {
+    "architecture": "tiny",
+    "releaseStatus": "Nightly",
+    "sourceLanguage": "nn",
+    "targetLanguage": "en",
+    "files": {
+     "lexicalShortlist": {
+      "path": "models/nn-en/statmt_xxxxxxxxRxSxxxxxxxxxxA/exported/lex.50.50.nnen.s2t.bin.gz"
+     },
+     "model": {
+      "path": "models/nn-en/statmt_xxxxxxxxRxSxxxxxxxxxxA/exported/model.nnen.intgemm.alphas.bin.gz",
+      "uncompressedSize": 12980780,
+      "uncompressedHash": "17550943381bdfae30b1d8ee29b33b2da2c9ae4d4b9749e2e66b2946e27dce7d"
+     },
+     "vocab": {
+      "path": "models/nn-en/statmt_xxxxxxxxRxSxxxxxxxxxxA/exported/vocab.nnen.spm.gz"
+     }
+    }
+   }
+  ]
+ }
+}
