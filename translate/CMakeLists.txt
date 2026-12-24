@@ -29,7 +29,11 @@ if(PARROTFISH_TRANSLATE)
     add_executable(parrotfish-translate helper/main.cpp helper/packs.cpp helper/engine-bergamot.cpp)
     target_link_libraries(parrotfish-translate PRIVATE parrotfish-helper-common bergamot::engine Threads::Threads)
     target_compile_options(parrotfish-translate PRIVATE -Wall -Wextra)
-    # Stripped: the engine's static libraries make it large otherwise.
-    target_link_options(parrotfish-translate PRIVATE -s)
+    # Stripped: the engine's static libraries make it large otherwise. OFF
+    # for a backtrace (the smoke job, on failure).
+    option(PARROTFISH_TRANSLATE_STRIP "Strip the translation helper" ON)
+    if(PARROTFISH_TRANSLATE_STRIP)
+        target_link_options(parrotfish-translate PRIVATE -s)
+    endif()
     install(TARGETS parrotfish-translate DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/parrotfish-keyboard-translate)
 endif()
