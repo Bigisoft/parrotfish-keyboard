@@ -433,7 +433,7 @@ KeyboardLayout {
     // Swipe typing reads a jump its own way.
     readonly property Item _tapSplit: TapSplit {
         active: parrotfishLayout.layoutInUse && !parrotfishLayout.swipeTyping
-        keyboard: typeof keyboard !== "undefined" ? keyboard : null
+        pager: typeof keyboard !== "undefined" ? keyboard : null
         jump: typeof keyboard !== "undefined" ? 0.75 * keyboard.width / 10 : 100   // most of a key
         characterKey: KeyType.CharacterKey
     }

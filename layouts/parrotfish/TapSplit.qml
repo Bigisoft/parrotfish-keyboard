@@ -7,8 +7,10 @@
 // first key is typed at the jump, as a tap of its own, and the second
 // becomes the touch's landing key, so the slide correction (a slide from a
 // neighbour types the letter that fits better) leaves it alone.
-// Only from a letter to a letter, and only when Jolla's keyboard did move the
-// press: not while a long press menu is open or the layouts follow the finger.
+// Only from a letter to a letter or the spacebar, and only when Jolla's
+// keyboard did move the press: not while a long press menu is open or the
+// layouts follow the finger. Not straight down either: a flick down may be
+// closing the keyboard. Not after a stall: then one update carries a slide.
 // Jolla's handler runs first: its area connected before this listener.
 import QtQuick 2.6
 import "toucharea.js" as TouchArea
@@ -17,23 +19,37 @@ Item {
     id: split
 
     property bool active: true        // this layout is the one shown
-    property QtObject keyboard: null  // Jolla's keyboard
+    property QtObject pager: null     // Jolla's keyboard (not "keyboard": the layout's binding would read itself)
     property QtObject area: null      // toucharea.js: find()
     property real jump: 100           // a move this long in one update is a new tap
     property int characterKey: 1      // KeyType.CharacterKey
-    property var _points: ({})        // pointId: { x, y, key }
+    property int stallLimit: 48       // ms without a timer tick: the keyboard was stalled
+    property var _points: ({})        // pointId: { x, y, key, done }
+    property double _lastTick: 0
 
-    Component.onCompleted: if (!area && keyboard) area = TouchArea.find(keyboard)
-    onActiveChanged: reset()
+    Component.onCompleted: if (!area && pager) area = TouchArea.find(pager)
+    onActiveChanged: _points = ({})
 
+    // The keyboard closed.
     function reset() {
+        touches.reset()
         _points = ({})
+        tick.stop()
+    }
+
+    // Ticks while a finger is down: a late tick means the updates waited.
+    Timer {
+        id: tick
+        interval: 16
+        repeat: true
+        onTriggered: split._lastTick = Date.now()
     }
 
     KeyTouches {
+        id: touches
         listening: split.active
         area: split.area
-        pager: split.keyboard
+        pager: split.pager
         onPressed: split._pressed(points)
         onUpdated: split._updated(points)
         onReleased: split._released(points)
@@ -43,37 +59,70 @@ Item {
         return key !== null && key !== undefined && key.keyType === characterKey
                 && typeof key.text === "string" && key.text.length > 0 && key.text !== " "
     }
+    function _space(key) {
+        return key !== null && key !== undefined && key.text === " "
+    }
+
+    // Jolla's keyboard types and forgets another finger's held letter when a
+    // finger presses a new key: that finger's touch types nothing more.
+    function _othersDone(pointId) {
+        for (var id in _points) {
+            var other = _points[id]
+            if (Number(id) !== pointId && other.key && other.key.keyType === characterKey)
+                other.done = true
+        }
+    }
 
     function _pressed(points) {
+        _lastTick = Date.now()
+        tick.start()
         for (var i = 0; i < points.length; ++i) {
             var p = points[i]
-            _points[p.pointId] = { "x": p.x, "y": p.y, "key": keyboard ? keyboard.keyAt(p.x, p.y) : null }
+            var key = pager ? pager.keyAt(p.x, p.y) : null
+            if (key)
+                _othersDone(p.pointId)
+            _points[p.pointId] = { "x": p.x, "y": p.y, "key": key, "done": false }
         }
     }
 
     function _updated(points) {
-        if (!keyboard)
+        if (!pager)
             return
+        var stalled = Date.now() - _lastTick > stallLimit
         for (var i = 0; i < points.length; ++i) {
             var p = points[i]
             var was = _points[p.pointId]
-            var key = keyboard.keyAt(p.x, p.y)
-            _points[p.pointId] = { "x": p.x, "y": p.y, "key": key }
-            if (!was || keyboard.dragging || keyboard.moving)
+            var key = pager.keyAt(p.x, p.y)
+            if (!was) {
+                _points[p.pointId] = { "x": p.x, "y": p.y, "key": key, "done": false }
                 continue
+            }
             var dx = p.x - was.x, dy = p.y - was.y
-            if (dx * dx + dy * dy < jump * jump || was.key === key || !_letter(was.key) || !_letter(key)
-                    || keyboard.lastPressedKey !== key)
+            var moved = key !== was.key
+            var splits = moved && !was.done && !stalled && !pager.dragging && !pager.moving
+                    && dx * dx + dy * dy >= jump * jump && dy <= Math.abs(dx)
+                    && _letter(was.key) && (_letter(key) || _space(key)) && pager.lastPressedKey === key
+            if (moved && key && !was.done && pager.lastPressedKey === key)
+                _othersDone(p.pointId)
+            _points[p.pointId] = { "x": p.x, "y": p.y, "key": key, "done": was.done }
+            if (!splits)
                 continue
-            keyboard.triggerKey(was.key)
-            keyboard.lastInitialKey = key
-            if (keyboard.inputHandler && !keyboard.inputHandler.pressedKey)
-                keyboard.inputHandler.pressedKey = key
+            pager.triggerKey(was.key)
+            if (typeof pager.deadKeyAccent === "string")
+                pager.deadKeyAccent = ""   // as a release does
+            pager.lastInitialKey = key
+            if (pager.inputHandler)
+                pager.inputHandler.pressedKey = key
         }
     }
 
     function _released(points) {
         for (var i = 0; i < points.length; ++i)
             delete _points[points[i].pointId]
+        var any = false
+        for (var id in _points)
+            any = true
+        if (!any)
+            tick.stop()
     }
 }
