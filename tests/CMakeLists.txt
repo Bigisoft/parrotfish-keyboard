@@ -149,6 +149,19 @@ endif()
 if(TARGET parrotfish-translate-standin)
     add_test(NAME translate-helper COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/translate/test-helper.py
                                            $<TARGET_FILE:parrotfish-translate-standin>)
+    # Translator on HelperProcess, with the stand-in.
+    if(PARROTFISH_PLUGIN)
+        add_executable(translator-test unit/translator-test.cpp
+                       ${PROJECT_SOURCE_DIR}/plugin/src/translator.cpp ${PROJECT_SOURCE_DIR}/plugin/src/translator.h
+                       ${PROJECT_SOURCE_DIR}/plugin/src/translatestore.cpp
+                       ${PROJECT_SOURCE_DIR}/plugin/src/helperprocess.cpp ${PROJECT_SOURCE_DIR}/plugin/src/helperprocess.h)
+        set_target_properties(translator-test PROPERTIES AUTOMOC ON)
+        target_include_directories(translator-test PRIVATE ${PROJECT_SOURCE_DIR}/plugin/src)
+        target_compile_definitions(translator-test PRIVATE QT_NO_CAST_FROM_ASCII
+                                   PARROTFISH_TRANSLATE_LIBEXEC_DIR="/nonexistent" PARROTFISH_DATA_DIR="/nonexistent")
+        target_link_libraries(translator-test PRIVATE parrotfish-helper-common Qt5::Core)
+        add_test(NAME translator COMMAND translator-test $<TARGET_FILE:parrotfish-translate-standin>)
+    endif()
 endif()
 # The Chinese helper with the real pinyin data, when a PC build has both
 # (cjk/build-deps.sh, tools/data/build-chinese.sh).

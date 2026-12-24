@@ -29,6 +29,7 @@ add_library(parrotfishkeyboard MODULE
     src/swipetrail.cpp
     src/translatepacks.cpp
     src/translatestore.cpp
+    src/translator.cpp
     src/voiceinput.cpp
     src/voicemodel.cpp
     src/chinesedata.cpp
