@@ -14,6 +14,8 @@ const char *const DictionariesChangedKey = "/apps/parrotfish-keyboard/dictionari
 // The keyboard watches it too: the learned data changed (a
 // LearningStore change).
 const char *const LearningChangedKey = "/apps/parrotfish-keyboard/learning-changed";
+// And this: a translation language pack was downloaded or deleted.
+const char *const TranslateChangedKey = "/apps/parrotfish-keyboard/translate-changed";
 
 inline void writeDconfString(const char *key, const QString &value)
 {
@@ -30,4 +32,9 @@ inline void writeDconfString(const char *key, const QString &value)
 inline void tellKeyboardDictionariesChanged()
 {
     writeDconfString(DictionariesChangedKey, QString::number(QDateTime::currentMSecsSinceEpoch()));
+}
+
+inline void tellKeyboardTranslateChanged()
+{
+    writeDconfString(TranslateChangedKey, QString::number(QDateTime::currentMSecsSinceEpoch()));
 }
