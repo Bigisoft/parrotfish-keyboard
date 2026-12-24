@@ -3,8 +3,8 @@
 //
 // The layout's pure parts (ctest: qml-layout): the arrangements with each
 // setting, the long-press menus, which handler serves a field, the slide on
-// the spacebar's numbers and how far it goes. run-layout.sh
-// puts layouts/parrotfish next to this file.
+// the spacebar's numbers and how far it goes, two taps read as one touch.
+// run-layout.sh puts layouts/parrotfish next to this file.
 import QtQuick 2.0
 import QtTest 1.0
 import "parrotfish"
@@ -1158,5 +1158,161 @@ TestCase {
         compare(log(), "u0", "it stays the drag's")
         jollaPager.interactive = true
         jollaArea.released(a)
+    }
+
+    // Two quick taps the touch panel reports as one touch: one finger that
+    // jumps from the first key to the second between two updates. A stand-in
+    // for Jolla's keyboard: keys 100 wide (q w e, the spacebar below), the
+    // press follows the finger, a release types the key, and the handler's
+    // slide correction types the landing key for a slide to a neighbour.
+    QtObject {
+        id: splitArea
+        signal pressed(var touchPoints)
+        signal updated(var touchPoints)
+        signal released(var touchPoints)
+        signal canceled(var touchPoints)
+    }
+    Item {
+        id: splitKeyboard
+        property bool moving: false
+        property bool dragging: false
+        property bool interactive: true
+        property bool popperOpen: false   // a long press menu: the press stays
+        property QtObject lastPressedKey: null
+        property QtObject lastInitialKey: null
+        property QtObject inputHandler: QtObject { property QtObject pressedKey: null }
+        property string typed: ""
+        property var points: ({})
+        property list<QtObject> keys: [
+            QtObject { property string text: "q"; property int keyType: 1; property real x: 0; property real y: 0; property bool pressed },
+            QtObject { property string text: "w"; property int keyType: 1; property real x: 100; property real y: 0; property bool pressed },
+            QtObject { property string text: "e"; property int keyType: 1; property real x: 200; property real y: 0; property bool pressed },
+            QtObject { property string text: " "; property int keyType: 1; property real x: 0; property real y: 100; property bool pressed }
+        ]
+        function keyAt(x, y) {
+            if (y >= 100)
+                return x < 300 ? keys[3] : null
+            return x >= 0 && x < 300 ? keys[Math.floor(x / 100)] : null
+        }
+        function triggerKey(key) {
+            var initial = lastInitialKey
+            var slid = initial && initial !== key && lastPressedKey === key && initial.y === key.y
+                    && Math.abs(initial.x - key.x) === 100
+            typed += slid ? initial.text : key.text
+            inputHandler.pressedKey = null
+            key.pressed = false
+        }
+        function press(id, x, y) {
+            var key = keyAt(x, y)
+            points[id] = key
+            lastPressedKey = key
+            lastInitialKey = key
+            inputHandler.pressedKey = key
+            splitArea.pressed([{ "pointId": id, "x": x, "y": y }])
+        }
+        function move(id, x, y) {
+            var key = keyAt(x, y)
+            if (key !== points[id] && !popperOpen) {
+                inputHandler.pressedKey = null
+                points[id] = key
+                lastPressedKey = key
+                inputHandler.pressedKey = key
+            }
+            splitArea.updated([{ "pointId": id, "x": x, "y": y }])
+        }
+        function release(id, x, y) {
+            if (points[id])
+                triggerKey(points[id])
+            delete points[id]
+            splitArea.released([{ "pointId": id, "x": x, "y": y }])
+        }
+    }
+    TapSplit {
+        id: tapSplit
+        area: splitArea
+        keyboard: splitKeyboard
+        jump: 75
+        characterKey: 1
+    }
+
+    function test_tapSplit() {
+        var k = splitKeyboard
+        function typed() {
+            var t = k.typed
+            k.typed = ""
+            return t
+        }
+
+        k.press(0, 50, 50)
+        k.release(0, 50, 50)
+        compare(typed(), "q", "a tap")
+
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        compare(k.typed, "q", "the first key typed at the jump")
+        k.release(0, 250, 50)
+        compare(typed(), "qe", "both taps, in order")
+
+        k.press(0, 50, 50)
+        k.move(0, 150, 50)
+        k.release(0, 150, 50)
+        compare(typed(), "qw", "neighbours: the second key stays the second")
+
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        k.move(0, 150, 50)
+        k.release(0, 150, 50)
+        compare(typed(), "qew", "three taps in one touch")
+
+        k.press(0, 50, 50)
+        for (var x = 70; x <= 150; x += 20)
+            k.move(0, x, 50)
+        k.release(0, 150, 50)
+        compare(typed(), "q", "a slide to a neighbour stays one tap")
+
+        k.press(0, 10, 50)
+        k.move(0, 95, 50)
+        k.release(0, 95, 50)
+        compare(typed(), "q", "a jump within the key")
+
+        k.press(0, 50, 150)
+        k.move(0, 250, 50)
+        k.release(0, 250, 50)
+        compare(typed(), "e", "not from the spacebar")
+        k.press(0, 250, 50)
+        k.move(0, 50, 150)
+        k.release(0, 50, 150)
+        compare(typed(), " ", "nor to it")
+
+        k.press(0, 50, 50)
+        k.popperOpen = true
+        k.move(0, 250, 50)
+        compare(k.typed, "", "the press stayed: a menu is open")
+        k.popperOpen = false
+        k.release(0, 250, 50)
+        typed()
+
+        tapSplit.active = false
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        k.release(0, 250, 50)
+        compare(typed(), "e", "not this layout's touches")
+        tapSplit.active = true
+
+        k.press(0, 50, 50)
+        k.dragging = true
+        k.move(0, 250, 50)
+        k.dragging = false
+        compare(k.typed, "", "the layouts follow the finger: no taps")
+        k.release(0, 250, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        k.press(1, 150, 50)
+        k.move(1, 250, 50)
+        compare(k.typed, "w", "each finger on its own")
+        k.release(1, 250, 50)
+        k.release(0, 50, 50)
+        compare(typed(), "weq")
     }
 }
