@@ -201,6 +201,15 @@ Item {
             compare(parrotfish.keyHeight, 130, "closed: as before")
         }
 
+        function test_stripOpenThroughRotation() {
+            openStrip()
+            landscape()
+            var cap = Math.floor((0.75 * Screen.width - Theme.itemSizeSmall - Theme.itemSizeExtraSmall) / 4.75)
+            compare(parrotfish.keyHeight, Math.max(cap, Math.round(130 * 0.8)))
+            parrotfish.portraitMode = true
+            compare(parrotfish.keyHeight, Math.round(150 * 0.85))
+        }
+
         function test_stripCapFunction() {
             compare(KeySettings.stripCap(120, 100, true, 700, 80, 4, 60), 120, "portrait: no cap")
             compare(KeySettings.stripCap(120, 100, false, 1080, 80, 4, 60), 120, "room enough")

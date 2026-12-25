@@ -1052,8 +1052,10 @@ KeyboardLayout {
     function _scaleKeyHeight() {
         var jolla = portraitMode ? geometry.keyHeightPortrait : geometry.keyHeightLandscape
         var scaled = Math.round(jolla * keyHeightPercent / 100)
-        // Room for the translation strip (not yet a session while loading).
-        var strip = translateSession && translateSession.open ? stripHeight : 0
+        // Room for the translation strip (not yet a session while loading):
+        // one row where it counts, landscape. Not stripHeight, which may not
+        // have followed a rotation yet.
+        var strip = translateSession && translateSession.open ? Theme.itemSizeExtraSmall : 0
         scaled = KeySettings.stripCap(scaled, jolla, portraitMode, Screen.width, Theme.itemSizeSmall,
                                       4 + (numberRowOn ? numberRowPercent / 100 : 0), strip)
         if (keyHeight !== scaled)
