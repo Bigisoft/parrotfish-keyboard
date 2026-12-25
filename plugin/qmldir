@@ -25,3 +25,5 @@ StripField 1.0 StripField.qml
 LiveOutput 1.0 LiveOutput.qml
 TranslateSession 1.0 TranslateSession.qml
 TranslateBarButton 1.0 TranslateBarButton.qml
+ToolSlot 1.0 ToolSlot.qml
+ToolsBar 1.0 ToolsBar.qml
