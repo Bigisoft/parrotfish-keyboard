@@ -90,6 +90,33 @@ Item {
     Component { id: barB; Item { objectName: "barB"; height: 140 } }
     Component { id: spyComponent; SignalSpy {} }
 
+    // What the smart bar reads of its layout; runTool() records the calls
+    // and opens or closes the tool's panel as the layout does.
+    Component {
+        id: barLayout
+        Item {
+            property var toolsLine: ["emoji", "clipboard", "edit", "voice", "translate"]
+            property string openTool: ""
+            property bool toolsLatched: false
+            property bool toolsBlocked: false
+            property bool toolsLeft: false
+            property double lastCharacterPress: 0
+            property int longPressDelay: 400
+            property var ran: []
+            function runTool(tool, held) {
+                ran = ran.concat([[tool, held === true]])
+                openTool = openTool === tool ? "" : tool
+            }
+        }
+    }
+    Component {
+        id: barHandler
+        QtObject {
+            property int taken: 0
+            function replaceEmoticon() { taken++ }
+        }
+    }
+
     // The field the text editing panel sends to: its key events
     // ([key, modifiers, type]) and commits ([text, start, length]).
     QtObject {
@@ -939,6 +966,288 @@ Item {
             key.layout = Qt.createQmlObject('import QtQuick 2.15; Item { property bool splitActive: true;'
                 + ' property bool emojiAllowed: true; property int longPressDelay: 400 }', root)
             compare(key.active, true, "a layout without the row")
+        }
+
+        // The smart bar (ToolsBar) on a fake layout, 1080 wide and as tall
+        // as the phone's bar. Made from text, so that only these tests need
+        // the component.
+        function smartBar(props, layoutProps) {
+            var layout = createTemporaryObject(barLayout, root, layoutProps || {})
+            var handler = createTemporaryObject(barHandler, root)
+            var bar = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
+                + ' ToolsBar { width: 1080; height: 140; predicts: true }', root, "bar")
+            bar.layout = layout
+            bar.handler = handler
+            for (var key in props || {})
+                bar[key] = props[key]
+            madeBars.push(bar)
+            tryCompare(bar, "typingOpacity", bar.mode === "typing" ? 1 : 0)
+            return bar
+        }
+        property var madeBars: []
+        function cleanup() {
+            for (var i = 0; i < madeBars.length; ++i)
+                madeBars[i].destroy()
+            madeBars = []
+        }
+
+        // Waits for the crossfade to `mode`.
+        function barShows(bar, mode) {
+            compare(bar.mode, mode)
+            tryCompare(bar, "typingOpacity", mode === "typing" ? 1 : 0)
+        }
+
+        // The line's shown slots, left to right.
+        function lineSlots(bar) {
+            var list = control(bar, "toolLine")
+            if (list === null)
+                return []
+            var slots = findAll(list, function(c) { return c.visible && c.tool !== undefined })
+            slots.sort(function(a, b) { return a.x - b.x })
+            return slots
+        }
+        function lineTools(bar) {
+            return lineSlots(bar).map(function(c) { return c.tool })
+        }
+        function lineSlot(bar, tool) {
+            return control(control(bar, "toolLine"), "tool-" + tool)
+        }
+
+        function iconOf(slot) {
+            var icon = find(slot, function(c) { return c.visible && String(c.source).indexOf("image://theme/") === 0 })
+            return icon === null ? "" : String(icon.source).substring(14)
+        }
+        function emojiOf(slot) {
+            var image = find(slot, function(c) {
+                return c.visible && String(c.source).indexOf("image://parrotfish-emoji/") === 0
+            })
+            return image === null ? "" : String(image.source).substring(25)
+        }
+
+        function test_barTypingControls() {
+            var bar = smartBar()
+            barShows(bar, "typing")
+            var quick = control(bar, "quickSlot"), end = control(bar, "endSlot")
+            verify(quick !== null && end !== null, "the quick slot and the toggle")
+            compare(quick.tool, "emoji", "the first of the line")
+            compare(emojiOf(quick), "1f642")
+            compare(iconOf(end), "icon-m-menu")
+            compare(end.x + end.width, bar.width, "at the right end")
+            compare(quick.x + quick.width, end.x)
+            compare(quick.width, bar.height, "square")
+            compare(end.width, bar.height)
+            compare(bar.reserved, quick.width + end.width)
+            compare(control(bar, "toolLine"), null, "no line")
+        }
+
+        function test_barToggleShowsLine() {
+            var bar = smartBar()
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.toolsLatched, true)
+            barShows(bar, "tools")
+            compare(lineTools(bar), ["emoji", "clipboard", "edit", "voice", "translate"])
+            compare(control(bar, "quickSlot"), null, "the line has it")
+            var end = control(bar, "endSlot")
+            compare(iconOf(end), "icon-m-keyboard")
+            compare(control(bar, "toolLine").width, end.x)
+            mouseClick(end)
+            compare(bar.layout.toolsLatched, false)
+            barShows(bar, "typing")
+            compare(bar.layout.ran, [], "no tool ran")
+
+            mouseClick(control(bar, "endSlot"))
+            barShows(bar, "tools")
+            mouseClick(lineSlot(bar, "clipboard"))
+            compare(bar.layout.ran, [["clipboard", false]])
+            compare(bar.layout.toolsLatched, false, "a tap on a tool ends the latch")
+            barShows(bar, "panel")
+        }
+
+        function test_barNextCharacterReturns() {
+            var bar = smartBar({}, {"toolsLatched": true})
+            barShows(bar, "tools")
+            // as the layout does on a character key
+            bar.layout.toolsLatched = Tools.latchAfterKey(true, KeyType.CharacterKey, KeyType.CharacterKey)
+            barShows(bar, "typing")
+        }
+
+        function test_barAutoLineEmptyField() {
+            var bar = smartBar({"emptyField": true})
+            barShows(bar, "tools")
+            compare(lineTools(bar).length, 5)
+            bar.emptyField = false
+            barShows(bar, "typing")
+        }
+
+        function test_barAutoLineNoPrediction() {
+            var bar = smartBar({"predicts": false})
+            barShows(bar, "tools")
+        }
+
+        function test_barAppSuggestionsWin() {
+            var bar = smartBar({"emptyField": true, "appSuggestions": true})
+            barShows(bar, "typing")
+            mouseClick(control(bar, "endSlot"))
+            barShows(bar, "tools")
+        }
+
+        function test_barHintWins() {
+            var bar = smartBar({"emptyField": true, "hint": true})
+            barShows(bar, "typing")
+        }
+
+        // One tool (a password field: edit): it takes the toggle's place,
+        // and no line comes.
+        function test_barPasswordSingleTool() {
+            var bar = smartBar({"emptyField": true, "predicts": false}, {"toolsLine": ["edit"]})
+            barShows(bar, "typing")
+            compare(control(bar, "quickSlot"), null)
+            var end = control(bar, "endSlot")
+            compare(iconOf(end), "icon-m-text-input")
+            compare(bar.reserved, end.width)
+            bar.layout.toolsLatched = true
+            barShows(bar, "typing")
+            mouseClick(end)
+            compare(bar.layout.ran, [["edit", false]])
+            barShows(bar, "panel")
+            compare(lineTools(bar), ["edit"])
+            compare(iconOf(control(bar, "endSlot")), "icon-m-keyboard")
+        }
+
+        function test_barNoToolsNoToggle() {
+            var bar = smartBar({"emptyField": true}, {"toolsLine": []})
+            barShows(bar, "typing")
+            compare(control(bar, "quickSlot"), null)
+            compare(control(bar, "endSlot"), null)
+            compare(bar.reserved, 0)
+        }
+
+        // A layout without the smart bar (no toolsLine): suggestions only.
+        function test_barLayoutWithoutTools() {
+            var bar = smartBar({"emptyField": true})
+            bar.layout = createTemporaryQmlObject('import QtQuick 2.15; Item {}', root)
+            barShows(bar, "typing")
+            compare(control(bar, "quickSlot"), null)
+            compare(control(bar, "endSlot"), null)
+            compare(bar.reserved, 0)
+            bar.layout = null
+            compare(bar.reserved, 0)
+        }
+
+        // Voice input or composing: nothing of the bar's own over the
+        // handler's.
+        function test_barBlocked() {
+            var bar = smartBar({"emptyField": true}, {"toolsBlocked": true, "openTool": "emoji"})
+            barShows(bar, "typing")
+            compare(control(bar, "quickSlot"), null)
+            compare(control(bar, "endSlot"), null)
+            compare(bar.reserved, 0)
+        }
+
+        function test_barDeleting() {
+            var bar = smartBar({"emptyField": true, "deleting": true})
+            barShows(bar, "typing")
+            verify(control(bar, "endSlot") !== null)
+        }
+
+        // The offered emoji shows on the quick slot whatever its tool: a tap
+        // takes it, a hold runs the tool.
+        function test_barEmoticonOffer() {
+            var bar = smartBar({"offer": "\uD83D\uDE09"}, {"toolsLine": ["clipboard", "emoji"]})
+            var quick = control(bar, "quickSlot")
+            compare(emojiOf(quick), "1f609")
+            compare(iconOf(quick), "")
+            mouseClick(quick)
+            compare(bar.handler.taken, 1)
+            compare(bar.layout.ran, [])
+            mousePress(quick)
+            wait(bar.layout.longPressDelay + 100)
+            compare(bar.layout.ran, [["clipboard", true]])
+            mouseRelease(quick)
+            compare(bar.handler.taken, 1, "the hold takes no emoji")
+            compare(bar.layout.ran.length, 1, "nor taps after it")
+            barShows(bar, "panel")
+        }
+
+        function test_barPanelClose() {
+            var bar = smartBar({}, {"openTool": "clipboard"})
+            barShows(bar, "panel")
+            compare(iconOf(lineSlot(bar, "clipboard")), "icon-m-keyboard", "lit")
+            compare(iconOf(lineSlot(bar, "edit")), "icon-m-text-input")
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.ran, [["clipboard", false]])
+            compare(bar.layout.openTool, "")
+            barShows(bar, "typing")
+        }
+
+        // The translation strip is no panel: the bar goes on, translate lit,
+        // emoji still there.
+        function test_barStripOpen() {
+            var bar = smartBar({}, {"openTool": "translate"})
+            barShows(bar, "typing")
+            compare(iconOf(control(bar, "endSlot")), "icon-m-menu")
+            mouseClick(control(bar, "endSlot"))
+            barShows(bar, "tools")
+            compare(iconOf(lineSlot(bar, "translate")), "icon-m-keyboard")
+            verify(lineSlot(bar, "emoji").enabled)
+            mouseClick(lineSlot(bar, "emoji"))
+            compare(bar.layout.ran, [["emoji", false]])
+        }
+
+        // No tap right after a character key: the toggle, the quick slot and
+        // the line's.
+        function test_barTapAfterCharacterRefused() {
+            var bar = smartBar({}, {"lastCharacterPress": Clock.now()})
+            mouseClick(control(bar, "endSlot"))
+            mouseClick(control(bar, "quickSlot"))
+            compare(bar.layout.toolsLatched, false)
+            compare(bar.layout.ran, [])
+            mousePress(control(bar, "quickSlot"))
+            wait(bar.layout.longPressDelay + 100)
+            mouseRelease(control(bar, "quickSlot"))
+            compare(bar.layout.ran, [], "no hold either")
+            Clock.advance(Tools.tapQuietMs)
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.toolsLatched, true)
+            barShows(bar, "tools")
+            bar.layout.lastCharacterPress = Clock.now()
+            mouseClick(lineSlot(bar, "edit"))
+            compare(bar.layout.ran, [])
+        }
+
+        function test_barLineScrolls() {
+            var bar = smartBar({"emptyField": true})
+            var list = control(bar, "toolLine")
+            compare(list.interactive, false, "five fit")
+            bar.width = 600
+            compare(lineSlots(bar)[0].width, bar.height, "square at least")
+            tryVerify(function() { return list.contentWidth > list.width })
+            compare(list.interactive, true)
+        }
+
+        function test_barNoHeightChange() {
+            var bar = smartBar()
+            compare(bar.height, 140)
+            bar.emptyField = true
+            barShows(bar, "tools")
+            compare(bar.height, 140)
+            compare(control(bar, "toolLine").height, 140)
+            bar.layout.openTool = "emoji"
+            barShows(bar, "panel")
+            compare(bar.height, 140)
+            compare(control(bar, "endSlot").height, 140)
+        }
+
+        // Added keys on the left: the quick slot and the end control too.
+        function test_barLeft() {
+            var bar = smartBar({}, {"toolsLeft": true})
+            var quick = control(bar, "quickSlot"), end = control(bar, "endSlot")
+            compare(bar.mirrored, true)
+            compare(end.x, 0)
+            compare(quick.x, end.width)
+            bar.emptyField = true
+            barShows(bar, "tools")
+            compare(control(bar, "toolLine").x, control(bar, "endSlot").width)
         }
 
         // ParrotfishKeyboard.qml is never made here: its tool row glue,
