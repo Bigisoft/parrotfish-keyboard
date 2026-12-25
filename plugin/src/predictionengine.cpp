@@ -583,7 +583,7 @@ void PredictionEngine::acceptCorrection(const QString &typed)
 void PredictionEngine::logSlips(const QString &typed, const QString &meant, const QString &how)
 {
     flush();
-    if (!m_debug)
+    if (!m_debug || m_learnPaused)   // not the translation strip's words, as not learned
         return;
     const std::u32string t = toU32(typed.toLower()), m = toU32(meant.toLower());
     if (m.size() >= t.size() && m.compare(0, t.size(), t) == 0)
@@ -658,7 +658,7 @@ void PredictionEngine::logSlips(const QString &typed, const QString &meant, cons
 void PredictionEngine::countWord()
 {
     flush();
-    if (!m_debug)
+    if (!m_debug || m_learnPaused)
         return;
     if (slipsHeader() != m_slipsHeader)
         appendSlips(QStringList());   // the words so far belong to the old settings
