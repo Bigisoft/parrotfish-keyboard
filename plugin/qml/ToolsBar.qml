@@ -16,9 +16,12 @@
 // bar (no toolsLine) gets the suggestions only.
 //
 // `vertical`: split landscape's middle column (MiddleColumn), which has no
-// bar. Nothing in Typing: the split's emoji key is the quick slot and its
-// hold the toggle. In Tools the line runs top to bottom with the close
-// control at its foot, each slot as long as the bar is tall (10 mm).
+// bar. In Tools the line runs top to bottom with the close control at its
+// foot, each slot as long as the bar is tall (10 mm). Nothing in Typing: the
+// split's emoji key is the quick slot and its hold the toggle. Where the
+// layout has no such key (splitEmojiKey false: e-mail and address fields),
+// the toggle is at the foot, in the close control's place, and `reserved`
+// is its length.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
@@ -27,7 +30,7 @@ Item {
     id: bar
 
     // Of the layout: toolsLine, openTool, toolsLatched and toolsDismissed
-    // (written here), toolsBlocked, toolsLeft, stripOpen,
+    // (written here), toolsBlocked, toolsLeft, stripOpen, splitEmojiKey,
     // lastCharacterPress, longPressDelay, runTool().
     property var layout: null
     property var handler: null   // replaceEmoticon(), paste()
@@ -53,8 +56,9 @@ Item {
         "deleting": deleting,
         "toggle": _controls.end === "toggle"
     })
-    // The width the quick slot and the end control take in Typing.
-    readonly property real reserved: vertical ? 0
+    // The width the quick slot and the end control take in Typing; in the
+    // column the toggle's height.
+    readonly property real reserved: vertical ? (_columnToggle ? _side : 0)
                                      : (_quick !== "" ? height : 0) + (!_blocked && _controls.end !== "" ? height : 0)
     readonly property bool mirrored: !!layout && layout.toolsLeft === true   // the added keys' side
     property real typingOpacity: mode === "typing" ? 1 : 0
@@ -68,9 +72,12 @@ Item {
     readonly property bool _blocked: !!layout && layout.toolsBlocked === true
     readonly property var _controls: Tools.controls(toolLine)
     readonly property string _quick: _blocked || vertical ? "" : _controls.quick
+    // The column's own toggle: only where the split has no emoji key.
+    readonly property bool _columnToggle: vertical && !_blocked && _controls.end === "toggle"
+                                          && !!layout && layout.splitEmojiKey === false
     // A panel shows its close control, whatever the line holds. The column
-    // shows only the close control, under its line.
-    readonly property string _end: _blocked || vertical && mode === "typing" ? ""
+    // shows the close control under its line, in Typing at most the toggle.
+    readonly property string _end: _blocked || vertical && mode === "typing" && !_columnToggle ? ""
                                    : _controls.end !== "" ? _controls.end
                                    : mode === "panel" ? "toggle" : ""
     // A slot's short side: the bar's height, in the column the bar's

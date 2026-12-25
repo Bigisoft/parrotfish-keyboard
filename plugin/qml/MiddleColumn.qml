@@ -11,7 +11,9 @@
 // field, a field that never predicts). The handler gives it the same facts
 // as its bar's ToolsBar; while the line shows (toolsShown) its suggestions
 // take typingOpacity and its clipboard and edit buttons go (the line has
-// those tools).
+// those tools). Where the split has no emoji key (the layout's
+// splitEmojiKey), the toggle is at the column's foot: all of the handler's
+// ends above it (reserved).
 import QtQuick 2.6
 
 Item {
@@ -27,6 +29,7 @@ Item {
     property alias pasteEnabled: toolsColumn.pasteEnabled
     readonly property bool toolsShown: toolsColumn.mode !== "typing"
     readonly property real typingOpacity: toolsColumn.typingOpacity
+    readonly property real reserved: toolsColumn.reserved   // the toggle's height, or 0
 
     visible: !(layout && (layout.emojiView === true || layout.clipboardView === true
                              || layout.editView === true))
