@@ -3,9 +3,10 @@
 //
 // Translator with the translation helper's stand-in ("B:TEXT" direct,
 // "B:en:TEXT" through English): direct and pivot routes, only the newest
-// text after the one on its way, dropped text, a helper that dies, hangs or
-// can't run, damaged and missing packs, a rescan, the idle exit, the languages'
-// names from the catalog.
+// text after the one on its way, dropped text, a long translation, a helper
+// that dies, hangs or can't run, damaged and missing packs, a rescan (it
+// drops a pack's error), the idle exit, the languages' names from the
+// catalog.
 //   translator-test STANDIN DATA_DIR
 
 #include "helperprocess.h"
@@ -243,7 +244,23 @@ int main(int argc, char **argv)
         check(t.error().isEmpty(), "no error", t.error());
     }
     {
-        // A helper that hangs is ended after 2 s.
+        // A translation that takes longer than 2 s (a cold model, a long, a
+        // pivot or a CJK text on the phone) is waited for, busy meanwhile.
+        Translator t;
+        t.setFrom(QStringLiteral("de"));
+        t.setTo(QStringLiteral("en"));
+        check(translated(t, QStringLiteral("Hallo"), QStringLiteral("en:Hallo")), "before the long one", status(t));
+        t.translate(QStringLiteral("!long"));
+        settle(2600);
+        check(t.state() == QStringLiteral("working"), "busy during a long translation", status(t));
+        check(waitFor([&] { return t.result() == QStringLiteral("en:!long"); }, 4000), "a long translation",
+              status(t));
+        check(t.state().isEmpty(), "no failure after a long translation", status(t));
+    }
+    // The reply limit, short for the hang (15 s on the phone).
+    qputenv("PARROTFISH_TRANSLATE_TIMEOUT", "2000");
+    {
+        // A helper that hangs is ended after the limit.
         Translator t;
         t.setFrom(QStringLiteral("de"));
         t.setTo(QStringLiteral("en"));
@@ -252,6 +269,7 @@ int main(int argc, char **argv)
         check(failedWith(t, "stopped", 3000), "hang", status(t));
         check(t.result() == QStringLiteral("en:Hallo"), "kept after the hang", status(t));
     }
+    qunsetenv("PARROTFISH_TRANSLATE_TIMEOUT");
     {
         // Damaged, refused and missing packs.
         makePack(QStringLiteral("it"), true);
@@ -263,6 +281,12 @@ int main(int argc, char **argv)
         t.setFrom(QStringLiteral("it"));
         t.translate(QStringLiteral("x"));
         check(failedWith(t, "damaged") && t.errorLanguage() == QStringLiteral("it"), "damaged", status(t));
+        // Repaired by a pack update: a rescan drops the stale error.
+        makePack(QStringLiteral("it"));
+        t.refresh();
+        check(t.state().isEmpty() && t.error().isEmpty(), "a rescan drops a damaged pack's error", status(t));
+        t.translate(QStringLiteral("x"));
+        check(waitFor([&] { return t.result() == QStringLiteral("en:x"); }), "repaired", status(t));
         t.setFrom(QStringLiteral("nl"));
         check(t.state().isEmpty() && t.error().isEmpty(), "a new pair drops the error", status(t));
         t.translate(QStringLiteral("x"));
@@ -270,6 +294,8 @@ int main(int argc, char **argv)
         t.setFrom(QStringLiteral("fr"));
         t.translate(QStringLiteral("x"));
         check(failedWith(t, "unsupported") && t.errorLanguage().isEmpty(), "unsupported", status(t));
+        t.refresh();
+        check(t.state().isEmpty() && t.error().isEmpty(), "a rescan drops an unsupported pair's error", status(t));
     }
     {
         // A rescan stops the helper, and a removed pack is gone.
