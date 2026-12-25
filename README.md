@@ -31,7 +31,8 @@ What it adds to Jolla's keyboard:
 - **Smart bar.** The suggestion bar ends with your quick tool and a ⋯
   button, which shows all the tools (emoji, clipboard history, text
   editing keys, voice typing, translation) in place of the suggestions. In
-  landscape with split keys, hold the emoji key for them.
+  landscape with split keys, hold the emoji key for them; e-mail and
+  address fields have no emoji key there, but a ⋯ button in the middle.
 - **Emoji.** A tool in the bar opens an emoji panel, with your recent
   emoji first, skin tones and gender forms on long press, in colour. Type
   an emoticon such as `:-)` and the quick tool's button offers its emoji.
