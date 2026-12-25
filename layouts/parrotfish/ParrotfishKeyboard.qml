@@ -276,9 +276,11 @@ KeyboardLayout {
 
     // The smart bar's state (plugin/qml/ToolsBar.qml in the handlers' bars
     // reads it, the rules are tools.js). The tool line: the tools setting's
-    // entries available here (Tools.line); a password field: edit only.
+    // entries available here (Tools.line); a password field: edit only. The
+    // clipboard and editing panels close the translation strip and drop its
+    // text: left out while it is open.
     readonly property var toolsLine: Tools.line(toolsConfig.value, {
-        "emoji": emojiAllowed, "clipboard": clipboardAllowed, "edit": editPanelOn,
+        "emoji": emojiAllowed, "clipboard": clipboardAllowed && !stripOpen, "edit": editPanelOn && !stripOpen,
         "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function",
         "translate": Translator.available && translateAllowed && !!translateSession && !!_handlerInUse
                      && typeof _handlerInUse.translateBegin === "function"
@@ -299,13 +301,10 @@ KeyboardLayout {
     // When a character key was last pressed (Clock, ms): a tool tap this
     // soon is a stray hit (Tools.tapCounts).
     property double lastCharacterPress: 0
-    // The field the handler types into (its `field`: the strip's while it is
-    // open); Maliit's for a handler without one (pinyin).
-    readonly property QtObject _toolsField: _handlerInUse && _handlerInUse.field ? _handlerInUse.field
-                                                                                 : MInputMethodQuick
-    // The field reported that it holds nothing, the word being typed included.
-    readonly property bool _fieldEmpty: _toolsField.surroundingTextValid && _toolsField.surroundingText === ""
-                                        && !(_handlerInUse && _handlerInUse.preedit)
+    // The handler's fact, as its bar has it: the field it types into (the
+    // strip's while it is open) reported that it holds nothing, and nothing
+    // was sent since.
+    readonly property bool _fieldEmpty: !!_handlerInUse && _handlerInUse.fieldEmpty === true
     on_FieldEmptyChanged: if (_fieldEmpty) toolsDismissed = false
     function runTool(tool, held) {
         if (tool === "emoji") {

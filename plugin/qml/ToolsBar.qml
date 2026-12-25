@@ -6,6 +6,11 @@
 // the tool line and the close control. The rules are in tools.js; the bar's
 // height never changes.
 //
+// Jolla's paste button is the header of the suggestions, gone with them: the
+// line starts with Paste while the clipboard has text (pasteEnabled). It is
+// no tool: it is not in the tools setting, and with one tool or none there
+// is no line, so Jolla's button stays.
+//
 // The handler keeps its suggestions beside `reserved` (on the left when
 // `mirrored`) and gives them `typingOpacity`. A layout without the smart
 // bar (no toolsLine) gets the suggestions only.
@@ -25,13 +30,14 @@ Item {
     // (written here), toolsBlocked, toolsLeft, stripOpen,
     // lastCharacterPress, longPressDelay, runTool().
     property var layout: null
-    property var handler: null   // replaceEmoticon()
+    property var handler: null   // replaceEmoticon(), paste()
     property bool emptyField
     property bool predicts
     property bool appSuggestions
     property bool hint
     property bool deleting   // a drag from Backspace over the bar
     property string offer: ""   // the emoji for an emoticon before the cursor
+    property bool pasteEnabled: false   // KeyboardBase's: the clipboard has text
     property bool vertical: false
 
     readonly property string mode: !_smart ? "typing" : Tools.mode({
@@ -81,13 +87,43 @@ Item {
             handler.replaceEmoticon()
     }
 
+    // With the clipboard's text, which tells it from the clipboard history's
+    // icon: at least half a slot of it, more where the tools leave room.
+    ToolSlot {
+        id: pasteSlot
+        objectName: "pasteSlot"
+
+        x: bar.mirrored && !bar.vertical ? endSlot.width : 0
+        width: !bar.pasteEnabled ? 0
+               : bar.vertical ? bar.width
+               : Math.max(1.5 * bar.height, Math.min(labelledWidth, bar.width / 2,
+                                                     bar.width - endSlot.width - bar.toolLine.length * bar.height))
+        height: !bar.pasteEnabled ? 0 : bar.vertical ? bar._side : bar.height
+        opacity: 1 - bar.typingOpacity
+        visible: bar.pasteEnabled && opacity > 0
+        enabled: bar.mode !== "typing"
+        clip: true
+        layout: bar.layout
+        iconName: Tools.icon("clipboard")
+        label: bar.pasteEnabled ? Clipboard.text.substring(0, 100).replace(/\n/g, " ") : ""   // one line is seen
+        // A hold does nothing (Jolla's button offers to clear the clipboard).
+        onActivated: {
+            if (held)
+                return
+            bar.layout.toolsLatched = false
+            if (bar.handler)
+                bar.handler.paste(Clipboard.text)
+        }
+    }
+
     ListView {
         id: lineView
         objectName: "toolLine"
 
-        x: bar.mirrored && !bar.vertical ? endSlot.width : 0
-        width: bar.vertical ? bar.width : bar.width - endSlot.width
-        height: bar.vertical ? bar.height - endSlot.height : bar.height
+        x: bar.vertical ? 0 : pasteSlot.x + pasteSlot.width
+        y: bar.vertical ? pasteSlot.height : 0
+        width: bar.vertical ? bar.width : bar.width - endSlot.width - pasteSlot.width
+        height: bar.vertical ? bar.height - endSlot.height - pasteSlot.height : bar.height
         orientation: bar.vertical ? ListView.Vertical : ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
         interactive: bar.vertical ? contentHeight > height : contentWidth > width

@@ -148,9 +148,14 @@ InputHandler {
     // The smart bar's tools are off meanwhile (the layout's toolsBlocked).
     readonly property bool toolsBlocked: voiceActive
     readonly property bool _emptyField: preedit === "" && field.surroundingText === ""
-    // The field reported that it is empty: the smart bar's automatic tool
-    // line (a field that reports nothing is not known to be empty).
-    readonly property bool _knownEmptyField: field.surroundingTextValid && _emptyField
+    // The field reported that it is empty (one that reports nothing is not
+    // known to be), and nothing was sent since: the smart bar's automatic
+    // tool line, and the layout's dismissal of it.
+    readonly property bool fieldEmpty: field.surroundingTextValid && _emptyField && !_sentUnreported
+    // Text was sent to the field and no report came since. A terminal's
+    // empty reports tell nothing: there until another field, or the
+    // keyboard is hidden.
+    property bool _sentUnreported: false
 
     // The layout's arrangement (qwerty, azerty, jcuken...): the language it
     // was last used for is remembered per layout.
@@ -296,6 +301,7 @@ InputHandler {
         deleteDrag.stop()
         _ownChange()
         if (showApplicationSuggestions) {
+            _noteSent(text)
             field.sendCommit(text, -field.cursorPosition,
                                          field.surroundingText.length)
             _awaitingReport = false   // not followed: the field's text
@@ -312,7 +318,10 @@ InputHandler {
         _awaitingReport = false
     }
 
-    onPaste: pasteText(Clipboard.text)
+    onPaste: {
+        keyboard.expandedPaste = false
+        pasteText(Clipboard.text)
+    }
 
     // The clipboard's text, or one from the clipboard history, typed after
     // the word being written.
@@ -320,6 +329,7 @@ InputHandler {
         deleteDrag.stop()
         inputHandler._ownChange()
         inputHandler.commit(inputHandler.preedit)
+        _noteSent(text)
         field.sendCommit(text)
         inputHandler._awaitingReport = false
     }
@@ -342,6 +352,7 @@ InputHandler {
         _recentCorrections = []
         _recentUndos = []
         if (active) {
+            _sentUnreported = false
             _updateLayout()
             _contextChanged("open")
             takeBackCheck.restart()
@@ -403,6 +414,7 @@ InputHandler {
         onFocusTargetChanged: {
             inputHandler._leaveField()
             inputHandler._awaitingReport = false   // else a terminal's text would stay the context
+            inputHandler._sentUnreported = false
             inputHandler._logField("focus target, active editor " + activeEditor)
         }
     }
@@ -587,6 +599,8 @@ InputHandler {
     function _fieldReported(why) {
         var late = _awaitingReport
         _reported = true
+        if (!fieldWriter.maybeTerminal())
+            _sentUnreported = false
         if (_undone !== null
                 && FieldText.sameEnd(FieldText.before(field), _undone.before + _undone.typed + _undone.suffix))
             _undone.shown = true
@@ -629,6 +643,12 @@ InputHandler {
         _resetKept = true
         _interruptedCommitted = committed
         preedit = ""
+    }
+
+    // `text` is about to be sent (before: a report may come at once).
+    function _noteSent(text) {
+        if (text)
+            _sentUnreported = true
     }
 
     // A key, a pick or a commit of ours changes the field.
@@ -1213,6 +1233,7 @@ InputHandler {
             return
         var sent = _voicePrefix + text
         _ownChange()
+        _noteSent(sent)
         field.sendCommit(sent)
         _committedOutside(_voiceBefore + sent, "voice")
     }
@@ -1241,6 +1262,7 @@ InputHandler {
             if (inputHandler.active)
                 predictionEngine.log("keyboard " + (MInputMethodQuick.active ? "shown" : "hidden"))
             if (!MInputMethodQuick.active) {
+                inputHandler._sentUnreported = false
                 Voice.pause()
                 return
             }
@@ -1309,6 +1331,7 @@ InputHandler {
     // context; the app's once it reports, as the translation may not be in
     // its text yet.
     onTranslatingChanged: {
+        _sentUnreported = false
         if (translating) {
             _awaitingReport = false
             _setContext(FieldText.before(field), "translate")
@@ -1335,6 +1358,7 @@ InputHandler {
     function _stripPaste() {
         if (preedit !== "")
             commit(preedit)
+        _noteSent(Clipboard.text)
         field.sendCommit(Clipboard.text)
         _awaitingReport = false
         return true
@@ -1378,6 +1402,7 @@ InputHandler {
         if (back === null || preedit !== back.word || text.substr(0, preedit.length) !== preedit)
             predictionEngine.committed(base, text)   // learned once kept (not again if taken back unchanged)
         _awaitingReport = true
+        _noteSent(text)
         // A word taken back before a space: a space typed after it replaces that one.
         if (hadWord)
             fieldWriter.commitWord(text, back !== null && back.next === " " && text.slice(-1) === " ", replaced)
@@ -1697,7 +1722,8 @@ InputHandler {
                 z: 1
                 layout: keyboard.layout
                 handler: inputHandler
-                emptyField: inputHandler._knownEmptyField
+                emptyField: inputHandler.fieldEmpty
+                pasteEnabled: keyboard.pasteEnabled === true
                 predicts: true
                 appSuggestions: inputHandler.showApplicationSuggestions
                 hint: hintArea.visible
@@ -1802,7 +1828,8 @@ InputHandler {
             layout: keyboard.layout
             // The tool line's facts, as the bar's ToolsBar.
             handler: inputHandler
-            emptyField: inputHandler._knownEmptyField
+            emptyField: inputHandler.fieldEmpty
+            pasteEnabled: keyboard.pasteEnabled === true
             predicts: true
             appSuggestions: inputHandler.showApplicationSuggestions
             hint: columnHint.visible

@@ -14,9 +14,12 @@ in the suggestion bar.
   button. ⋯ shows all the tools in place of the suggestions, and the next
   letter brings the words back. The tools also show by themselves in an
   empty field and in fields without suggestions, until you close them with
-  the keyboard button. The bar keeps its height and the keys don't move.
+  the keyboard button; Paste comes first there while the clipboard has
+  text. The bar keeps its height and the keys don't move.
 - The tool row is gone, with its setting. Choose the tool that is always
-  in the bar with *Quick tool* (*Layout*).
+  in the bar with *Quick tool* (*Layout*). A tool missing from a custom
+  `tools` value no longer shows in the bar; choosing it as *Quick tool*
+  brings it back.
 - Split landscape: a tap on the emoji key opens the emoji as before; hold
   it for the tools in the middle column.
 

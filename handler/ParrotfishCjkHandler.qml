@@ -31,6 +31,24 @@ InputHandler {
     // The smart bar's tools are off meanwhile (the layout's toolsBlocked).
     readonly property bool toolsBlocked: engine.composing
     property double _ownChangeTime: 0
+    // The field reported that it is empty, and nothing is composed or was
+    // sent since (as ParrotfishHandler's): the smart bar and the layout's
+    // dismissal. Maliit's field: this handler never types into the strip.
+    readonly property bool fieldEmpty: MInputMethodQuick.surroundingTextValid && MInputMethodQuick.surroundingText === ""
+                                       && !engine.composing && !_sentUnreported
+    property bool _sentUnreported: false
+    // `text` is about to be sent (before: a report may come at once).
+    function _noteSent(text) {
+        if (text)
+            _sentUnreported = true
+    }
+    // The letters go in as typed: noted first, as the engine may end the
+    // composition before it commits.
+    function _commitRaw(after) {
+        if (engine.composing)
+            _sentUnreported = true
+        engine.commitRaw(after)
+    }
 
     CompositionEngine {
         id: engine
@@ -39,6 +57,7 @@ InputHandler {
         onCommit: {
             engine.log("commit, length " + text.length)
             inputHandler._ownChangeTime = Clock.now()
+            inputHandler._noteSent(text)
             MInputMethodQuick.sendCommit(text)
             inputHandler._shownPreedit = ""
         }
@@ -106,6 +125,7 @@ InputHandler {
         target: MInputMethodQuick
         // Every handler hears the field: only the active one logs and checks.
         onFocusTargetChanged: {
+            inputHandler._sentUnreported = false
             if (!inputHandler.active)
                 return
             engine.log("focus target, active editor " + activeEditor)
@@ -114,6 +134,8 @@ InputHandler {
         }
         // Shown again (the handler stays active): the field may not report again.
         onActiveChanged: {
+            if (!MInputMethodQuick.active)
+                inputHandler._sentUnreported = false
             if (!inputHandler.active)
                 return
             engine.log("keyboard shown " + MInputMethodQuick.active)
@@ -125,6 +147,7 @@ InputHandler {
                 engine.log("input method reset")
         }
         onSurroundingTextChanged: {
+            inputHandler._sentUnreported = false
             if (!inputHandler.active)
                 return
             engine.log("app text, length " + MInputMethodQuick.surroundingText.length
@@ -133,6 +156,7 @@ InputHandler {
             takeBackCheck.restart()
         }
         onCursorPositionChanged: {
+            inputHandler._sentUnreported = false
             if (!inputHandler.active)
                 return
             engine.log("app cursor " + MInputMethodQuick.cursorPosition)
@@ -217,10 +241,11 @@ InputHandler {
             gridOpen = false
             _cursorSliding = false
             if (active) {
+                _sentUnreported = false
                 engine.prepare()
                 takeBackCheck.restart()
             } else if (engine.composing) {
-                engine.commitRaw("")
+                _commitRaw("")
             } else {
                 engine.clearPredictions()
             }
@@ -270,7 +295,8 @@ InputHandler {
             engine.log("key: problem '" + engine.problem + "'")
         if (engine.problem !== "") {
             if (engine.composing)
-                engine.commitRaw("")
+                _commitRaw("")
+            _noteLeft(key)
             return false
         }
         if (key.key === Qt.Key_Backspace) {
@@ -284,12 +310,14 @@ InputHandler {
         if (key.key === Qt.Key_Return) {
             if (!engine.composing)
                 return false
-            engine.commitRaw("")
+            _commitRaw("")
             return true
         }
         if (key.key === Qt.Key_Space) {
-            if (!engine.composing)
+            if (!engine.composing) {
+                _noteLeft(key)
                 return false
+            }
             engine.selectFirst("")
             return true
         }
@@ -303,7 +331,14 @@ InputHandler {
             return true
         }
         engine.clearPredictions()
+        _noteLeft(key)
         return false
+    }
+
+    // A key left to Jolla's keyboard, which sends its text.
+    function _noteLeft(key) {
+        if (key.key !== Qt.Key_Backspace && key.key !== Qt.Key_Return)
+            _noteSent(key.text)
     }
 
     // A drag from Backspace (layouts/parrotfish/BackspaceDrag.qml): the
@@ -357,8 +392,10 @@ InputHandler {
         _ownChangeTime = Clock.now()
         engine.forgetContext()
         var parts = /^(.*?)([a-z']*)$/.exec(pending)   // the pinyin may hold the separator '
-        if (parts[1] !== "")
+        if (parts[1] !== "") {
+            _noteSent(parts[1])
             MInputMethodQuick.sendCommit(parts[1])
+        }
         if (parts[2] !== "")
             engine.typeText(parts[2])
     }
@@ -398,12 +435,14 @@ InputHandler {
 
     // The bar's paste button: after the letters pending, if any.
     onPaste: {
+        keyboard.expandedPaste = false
         deleteDrag.stop()
         _ownChangeTime = Clock.now()   // no take-back of the pasted text's end
         if (engine.composing) {
-            engine.commitRaw(text)
+            _commitRaw(text)
         } else {
             engine.forgetContext()
+            _noteSent(text)
             MInputMethodQuick.sendCommit(text)
         }
     }
@@ -421,9 +460,8 @@ InputHandler {
                 z: 1
                 layout: keyboard.layout
                 handler: inputHandler
-                // Maliit's field: this handler never types into the strip.
-                emptyField: MInputMethodQuick.surroundingTextValid && MInputMethodQuick.surroundingText === ""
-                            && !engine.composing
+                emptyField: inputHandler.fieldEmpty
+                pasteEnabled: keyboard.pasteEnabled === true
                 predicts: true
                 hint: hintArea.visible
                 deleting: deleteBar.covering
@@ -494,8 +532,8 @@ InputHandler {
             layout: keyboard.layout
             // The tool line's facts, as the bar's ToolsBar.
             handler: inputHandler
-            emptyField: MInputMethodQuick.surroundingTextValid && MInputMethodQuick.surroundingText === ""
-                        && !engine.composing
+            emptyField: inputHandler.fieldEmpty
+            pasteEnabled: keyboard.pasteEnabled === true
             predicts: true
             hint: columnHint.visible
             deleting: deleteColumn.covering

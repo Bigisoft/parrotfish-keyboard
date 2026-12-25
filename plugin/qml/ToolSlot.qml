@@ -3,7 +3,8 @@
 //
 // One tool of the smart bar (ToolsBar): its icon, highlighted while its
 // panel is open (lit, a tap closes it), or an offered emoji (offer), which
-// a tap takes. A press right after a character key does nothing
+// a tap takes. With a label the text is beside the icon, as in Jolla's paste
+// button. A press right after a character key does nothing
 // (Tools.tapCounts); the touch starts on it, as any MouseArea's press does.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
@@ -19,6 +20,10 @@ BackgroundItem {
     property bool litShown: true
     property string offer: ""
     property string iconName: Tools.icon(tool)
+    property string label: ""
+    // The width that shows the icon and the whole label.
+    readonly property real labelledWidth: icon.width + slotLabel.implicitWidth + Theme.paddingSmall
+                                          + 2 * Theme.paddingMedium
 
     signal activated(bool held)
     signal offerTaken()
@@ -74,7 +79,10 @@ BackgroundItem {
     }
 
     Icon {
-        anchors.centerIn: parent
+        id: icon
+        anchors.verticalCenter: parent.verticalCenter
+        x: slot.label !== "" ? Math.min(Theme.paddingMedium, Math.max(0, (parent.width - width) / 2))
+                             : (parent.width - width) / 2
         visible: !slot._emoji
         source: !visible || slot.iconName === "" ? ""
                 : slot._noLanguageIcon && slot.iconName === "icon-m-language-choice" ? "image://theme/icon-m-about"
@@ -82,6 +90,21 @@ BackgroundItem {
         highlighted: slot.highlighted || slot.lit && slot.litShown
         onStatusChanged: if (status === Image.Error && slot.iconName === "icon-m-language-choice")
                              languageFallback.start()
+    }
+
+    Label {
+        id: slotLabel
+        objectName: "slotLabel"
+        anchors.verticalCenter: parent.verticalCenter
+        x: icon.x + icon.width + Theme.paddingSmall
+        width: Math.max(0, Math.min(implicitWidth, slot.width - x))
+        visible: slot.label !== ""
+        text: slot.label
+        textFormat: Text.PlainText
+        font.pixelSize: Theme.fontSizeSmall
+        maximumLineCount: 1
+        truncationMode: TruncationMode.Fade
+        highlighted: slot.highlighted
     }
 
     // Later: the status changes while source is being bound.

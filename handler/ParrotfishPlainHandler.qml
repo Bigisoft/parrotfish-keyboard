@@ -26,6 +26,17 @@ InputHandler {
     readonly property var _own: keyboard.layout && keyboard.layout.ownHandler ? keyboard.layout.ownHandler : null
     // SwipeTyping.qml reads letters and logs with it.
     readonly property var engine: _own ? _own.engine : null
+    // The field reported that it is empty, and nothing was sent since (as
+    // ParrotfishHandler's): the smart bar and the layout's dismissal.
+    readonly property bool fieldEmpty: field.surroundingTextValid && field.surroundingText === "" && !_sentUnreported
+    property bool _sentUnreported: false
+    onTranslatingChanged: _sentUnreported = false
+    onActiveChanged: if (active) _sentUnreported = false
+    // `text` is about to be sent (before: a report may come at once).
+    function _noteSent(text) {
+        if (text)
+            _sentUnreported = true
+    }
     // The last swiped word while it is just before the cursor, and the others.
     property string _swiped: ""
     property var _others: []
@@ -54,6 +65,7 @@ InputHandler {
         var words = _own.swipeWords(path, capitals, before + space, doubles)
         if (words.length === 0)
             return
+        _noteSent(words[0])
         field.sendCommit(space + words[0])
         if (capitals === 1)
             keyboard.shiftState = ShiftState.NoShift
@@ -71,7 +83,16 @@ InputHandler {
     // never tells one.
     Connections {
         target: MInputMethodQuick
-        onFocusTargetChanged: plain._clearSwipe()
+        onFocusTargetChanged: {
+            plain._clearSwipe()
+            plain._sentUnreported = false
+        }
+        onActiveChanged: if (!MInputMethodQuick.active) plain._sentUnreported = false
+    }
+    Connections {
+        target: plain.field
+        onSurroundingTextChanged: plain._sentUnreported = false
+        onCursorPositionChanged: plain._sentUnreported = false
     }
 
     signal keyClicked()
@@ -97,6 +118,9 @@ InputHandler {
             field.sendCommit("", -1, 1)
             return true
         }
+        // Jolla's keyboard sends the key's text.
+        if (pressedKey && pressedKey.key !== Qt.Key_Backspace && pressedKey.key !== Qt.Key_Return)
+            _noteSent(pressedKey.text)
         return false
     }
 
@@ -117,9 +141,9 @@ InputHandler {
         if (key.key === Qt.Key_Backspace)
             field.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
         else if (key.key === Qt.Key_Paste)
-            field.sendCommit(Clipboard.text)
+            pasteText(Clipboard.text)
         else if (key.text !== "")
-            field.sendCommit(key.text)
+            pasteText(key.text)
         else
             return false
         return true
@@ -133,17 +157,20 @@ InputHandler {
             _clearSwipe()
             return
         }
+        _noteSent(text)
         field.sendCommit(text, -field.cursorPosition,
                                      field.surroundingText.length)
     }
     // We're using an unused key modifier flag as a back channel.
     onRemove: field.sendKey(Qt.Key_Delete, 0x80000000, text)
     onPaste: {
+        keyboard.expandedPaste = false
         if (keyboard.pasteEnabled)
             pasteText(Clipboard.text)
     }
     // The clipboard's text, or one from the clipboard history.
     function pasteText(text) {
+        _noteSent(text)
         field.sendCommit(text)
     }
 
@@ -161,7 +188,8 @@ InputHandler {
                 z: 1
                 layout: keyboard.layout
                 handler: plain
-                emptyField: plain.field.surroundingTextValid && plain.field.surroundingText === ""
+                emptyField: plain.fieldEmpty
+                pasteEnabled: keyboard.pasteEnabled === true
                 predicts: false
                 appSuggestions: suggestionModel.count > 0
             }
@@ -197,7 +225,8 @@ InputHandler {
             layout: keyboard.layout
             // The tool line's facts, as the bar's ToolsBar.
             handler: plain
-            emptyField: plain.field.surroundingTextValid && plain.field.surroundingText === ""
+            emptyField: plain.fieldEmpty
+            pasteEnabled: keyboard.pasteEnabled === true
             predicts: false
             appSuggestions: suggestionModel.count > 0
 

@@ -24,6 +24,7 @@ Item {
     property alias appSuggestions: toolsColumn.appSuggestions
     property alias hint: toolsColumn.hint
     property alias deleting: toolsColumn.deleting
+    property alias pasteEnabled: toolsColumn.pasteEnabled
     readonly property bool toolsShown: toolsColumn.mode !== "typing"
     readonly property real typingOpacity: toolsColumn.typingOpacity
 
