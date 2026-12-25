@@ -19,7 +19,7 @@ translation strip.
 - Split landscape: e-mail and address fields, which have no emoji key, get
   the tools button at the foot of the middle column.
 - Split landscape: the middle column's suggestions and Paste button no
-  longer cover the open translation strip.
+  longer cover the open translation strip or its list of languages.
 
 ## 1.6.2.4 (2026-12-25)
 
