@@ -57,6 +57,9 @@ Item {
         property real dragThreshold: 50
         property bool interactive: true
         property bool moving: false
+        property bool hasHorizontalPadding: false
+        property Item lastInitialKey
+        property Item lastPressedKey
         property bool layoutChangeAllowed: true
         property bool allowLayoutChanges: false
         property bool languageSelectionPopupVisible: false
@@ -97,6 +100,13 @@ Item {
     }
     function strip() { return find(parrotfish, "translateStrip") }
     function grid() { return find(parrotfish, "languageGrid") }
+    function toolHeader() {
+        var rows = parrotfish.children
+        for (var i = 0; i < rows.length; ++i)
+            if (rows[i].row !== undefined && rows[i].row.tools !== undefined)
+                return rows[i]
+        return null
+    }
     function firstKeyRow() {
         var rows = parrotfish.children
         for (var i = 0; i < rows.length; ++i)
@@ -131,9 +141,23 @@ Item {
             parrotfish.portraitMode = true
             parrotfish.width = 1080
             parrotfish.emojiView = false
+            parrotfish.editView = false
+            parrotfish.clipboardView = false
+            keyboard.inputHandler = null
             Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
                              "/apps/parrotfish-keyboard/translate-from": "de",
                              "/apps/parrotfish-keyboard/translate-to": "en" }
+        }
+
+        // The tool row on with `tools` pinned.
+        function toolRowOn(tools) {
+            var values = {}
+            for (var k in Dconf.values)
+                values[k] = Dconf.values[k]
+            values["/apps/parrotfish-keyboard/tool-row"] = true
+            values["/apps/parrotfish-keyboard/tools"] = tools.join(" ")
+            Dconf.values = values
+            wait(50)
         }
 
         function landscape() {
@@ -163,11 +187,18 @@ Item {
             tryCompare(Translator, "result", text, 3000)
         }
 
+        // First of the rows: under the tool row and the bar it hosts.
         function test_stripFirstChild() {
             openStrip()
             verify(strip().visible)
-            compare(parrotfish.children[0], strip(), "above the number row")
+            var header = toolHeader()
+            verify(header, "the tool header")
+            compare(parrotfish.children[0], header)
+            compare(parrotfish.children[1], strip(), "above the number row")
             verify(strip().y < firstKeyRow().y)
+            toolRowOn(["emoji"])
+            tryVerify(function() { return strip().y >= header.y + header.height && header.height > 0 }, 1000,
+                      "under the tool row: " + strip().y)
         }
 
         function test_stripClosedTakesNoRoom() {
@@ -211,12 +242,123 @@ Item {
             compare(parrotfish.keyHeight, Math.round(150 * 0.85))
         }
 
-        function test_stripCapFunction() {
-            compare(KeySettings.stripCap(120, 100, true, 700, 80, 4, 60), 120, "portrait: no cap")
-            compare(KeySettings.stripCap(120, 100, false, 1080, 80, 4, 60), 120, "room enough")
-            compare(KeySettings.stripCap(120, 100, false, 700, 80, 4, 60), 96, "capped")
-            compare(KeySettings.stripCap(120, 100, false, 400, 80, 4, 60), 80, "never below 80% of Jolla's")
-            compare(KeySettings.stripCap(120, 100, false, 400, 80, 4, 0), 120, "strip closed: unchanged")
+        // The strip is counted as the tool row is, by KeySettings.keyHeight.
+        function test_stripCountedByKeyHeight() {
+            landscape()
+            openStrip()
+            compare(parrotfish.keyHeight,
+                    KeySettings.keyHeight(130, 100, false, 1080, Theme.itemSizeSmall, parrotfish._keyRows,
+                                          Theme.itemSizeExtraSmall))
+        }
+
+        // Tool row and strip in landscape: the keyboard (tool row, bar,
+        // strip, rows) within three quarters of the screen, the rows not
+        // below 80% of Jolla's.
+        function test_landscapeWithToolRowAndStrip() {
+            landscape()
+            toolRowOn(["emoji"])
+            var withRow = parrotfish.keyHeight
+            openStrip()
+            verify(parrotfish.keyHeight < withRow, "lower again: " + parrotfish.keyHeight + " " + withRow)
+            compare(parrotfish.keyHeight,
+                    KeySettings.keyHeight(130, 100, false, 1080, Theme.itemSizeSmall, parrotfish._keyRows,
+                                          parrotfish.toolRowHeight + Theme.itemSizeExtraSmall))
+            var floor = Math.round(130 * 0.8)
+            verify(parrotfish.keyHeight >= floor, "rows " + parrotfish.keyHeight)
+            // Within three quarters unless the rows are down to the floor
+            // (as here with the test's theme). The test's tool header hosts
+            // no bar (no layout index): it is added.
+            tryVerify(function() {
+                return parrotfish.keyHeight === floor
+                        || parrotfish.height + Theme.itemSizeSmall <= Math.ceil(0.75 * Screen.width) + 1 }, 1000,
+                "keyboard " + parrotfish.height)
+            session.end()
+            compare(parrotfish.keyHeight, withRow, "closed: as with the tool row alone")
+        }
+
+        // The tool row with the translate key pinned (the tools setting).
+        function test_translateToolOpensStrip() {
+            keyboard.inputHandler = translatingHandler
+            toolRowOn(["translate", "edit"])
+            verify(parrotfish.toolsPinned.indexOf("translate") >= 0, "pinned: " + parrotfish.toolsPinned)
+            verify(find(toolHeader(), "tool-translate"), "its key")
+            parrotfish.runTool("translate")
+            verify(session.open, "the key opens the strip")
+            compare(toolHeader().row.openTool, "translate", "lit")
+            verify(find(toolHeader(), "tool-translate").enabled, "it closes the strip")
+            verify(!find(toolHeader(), "tool-edit").enabled, "the others are off meanwhile")
+            parrotfish.runTool("translate")
+            verify(!session.open, "and closes it")
+            verify(find(toolHeader(), "tool-edit").enabled)
+        }
+
+        // Pinned in the tool row, the bar's translate button goes; not
+        // pinned, the button stays.
+        function test_translateButtonWithToolRow() {
+            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
+                                       + ' TranslateBarButton { height: 100 }', root)
+            b.layout = parrotfish
+            b.handler = translatingHandler
+            verify(b.visible, "no tool row")
+            toolRowOn(["emoji"])
+            verify(b.visible, "a row without the translate key")
+            toolRowOn(["emoji", "translate"])
+            verify(!b.visible, "the row has it")
+            b.destroy()
+        }
+
+        function test_stripClosesEditPanel() {
+            keyboard.inputHandler = translatingHandler
+            parrotfish.editView = true
+            verify(parrotfish.editView)
+            openStrip()
+            verify(!parrotfish.editView, "one panel at a time")
+            verify(firstKeyRow().visible)
+            parrotfish.runTool("translate")
+            Dconf.values = { "/apps/parrotfish-keyboard/clipboard-history": true,
+                             "/apps/parrotfish-keyboard/translate-from": "de",
+                             "/apps/parrotfish-keyboard/translate-to": "en" }
+            parrotfish.clipboardView = true
+            verify(parrotfish.clipboardView)
+            openStrip()
+            verify(!parrotfish.clipboardView, "the clipboard history too")
+        }
+
+        function test_editPanelClosesStrip() {
+            keyboard.inputHandler = translatingHandler
+            openStrip()
+            tapControl("from")
+            parrotfish.editView = true
+            verify(parrotfish.editView)
+            verify(!session.open, "one panel at a time")
+            verify(!parrotfish.pickerOpen)
+            parrotfish.editView = false
+            Dconf.values = { "/apps/parrotfish-keyboard/clipboard-history": true,
+                             "/apps/parrotfish-keyboard/translate-from": "de",
+                             "/apps/parrotfish-keyboard/translate-to": "en" }
+            openStrip()
+            parrotfish.clipboardView = true
+            verify(!session.open, "the clipboard history too")
+        }
+
+        // The edit and clipboard buttons hide while the strip is open.
+        function test_stripHidesEditAndClipboardButtons() {
+            Dconf.values = { "/apps/parrotfish-keyboard/clipboard-history": true,
+                             "/apps/parrotfish-keyboard/translate-from": "de",
+                             "/apps/parrotfish-keyboard/translate-to": "en" }
+            var edit = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
+                                          + ' EditBarButton { height: 100 }', root)
+            var clip = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
+                                          + ' ClipboardBarButton { height: 100 }', root)
+            edit.layout = parrotfish
+            clip.layout = parrotfish
+            verify(edit.visible && clip.visible, "before")
+            openStrip()
+            verify(!edit.visible && !clip.visible, "while the strip is open")
+            session.end()
+            verify(edit.visible && clip.visible, "after")
+            edit.destroy()
+            clip.destroy()
         }
 
         function test_names() {

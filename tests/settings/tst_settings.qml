@@ -324,10 +324,30 @@ Item {
         function test_toolsPanelsClosedBy() {
             compare(Tools.panelsClosedBy("voice"), ["emoji", "clipboard", "edit"], "voice closes them all")
             compare(Tools.panelsClosedBy("emoji"), ["clipboard", "edit"])
-            compare(Tools.panelsClosedBy("clipboard"), ["emoji", "edit"])
-            compare(Tools.panelsClosedBy("edit"), ["emoji", "clipboard"], "the text editing panel")
+            compare(Tools.panelsClosedBy("clipboard"), ["emoji", "edit", "translate"])
+            compare(Tools.panelsClosedBy("edit"), ["emoji", "clipboard", "translate"], "the text editing panel")
             compare(Tools.panelsClosedBy(""), [])
             compare(Tools.panelsClosedBy("nothing"), [])
+        }
+
+        // The translation strip as a tool: its key only when pinned, lit
+        // while the strip is open, one panel at a time with the clipboard
+        // and editing panels; the emoji panel and voice leave it open.
+        function test_toolsTranslate() {
+            verify(Tools.ids.indexOf("translate") >= 0, "a known tool")
+            verify(Tools.defaultPinned.indexOf("translate") < 0, "not pinned by default")
+            compare(Tools.icon("translate"), "icon-m-language-choice")
+            compare(Tools.pinned("", {"emoji": true, "translate": true}, false), ["emoji"], "not by default")
+            compare(Tools.pinned("translate emoji", {"emoji": true, "translate": true}, false),
+                    ["translate", "emoji"], "pinned")
+            compare(Tools.pinned("translate emoji", {"emoji": true, "translate": false}, false), ["emoji"],
+                    "no pack: no key")
+            compare(Tools.openTool(false, false, false, false, true), "translate")
+            compare(Tools.openTool(true, false, false, false, true), "emoji", "the emoji panel over the strip")
+            compare(Tools.openTool(false, false, false, false, false), "")
+            compare(Tools.panelsClosedBy("translate"), ["emoji", "clipboard", "edit"])
+            verify(Tools.panelsClosedBy("emoji").indexOf("translate") < 0, "emoji goes into the strip")
+            verify(Tools.panelsClosedBy("voice").indexOf("translate") < 0)
         }
 
         function test_toolsIcon() {
@@ -571,6 +591,7 @@ Item {
             verify(row !== null, "the switch")
             verify(!row.checked, "off by default")
             verify(row.description.indexOf("above the suggestions") >= 0, row.description)
+            verify(row.description.indexOf("Translation") >= 0, "the translate tool: " + row.description)
             row.clicked(null)
             compare(Dconf.values["/apps/parrotfish-keyboard/tool-row"], true)
             verify(row.checked)

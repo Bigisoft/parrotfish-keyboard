@@ -812,6 +812,23 @@ Item {
             compare(keyAt(row, keys[1].x + keys[1].width / 2, row.height / 2), keys[1])
         }
 
+        // The translation strip open: the row is blocked but for the
+        // translate key, which closes the strip.
+        function test_toolRowBlockedButExempt() {
+            var row = toolRow(["emoji", "translate", "edit"], {"blocked": true, "exempt": "translate",
+                                                              "openTool": "translate"})
+            var activated = spy(row, "activated")
+            verify(!toolKey(row, "emoji").enabled && !toolKey(row, "edit").enabled)
+            var key = toolKey(row, "translate")
+            verify(key.enabled, "the translate key still taps")
+            verify(String(key.icon.source).indexOf("icon-m-keyboard") >= 0, "lit: " + String(key.icon.source))
+            toolTap(key)
+            compare(activated.count, 1)
+            compare(activated.signalArguments[0][0], "translate")
+            row.exempt = ""
+            verify(!key.enabled)
+        }
+
         // Voice running: its key is lit but blocked, so it keeps the mic
         // (a keyboard icon would look tappable).
         function test_toolRowBlockedLitKeepsIcon() {
@@ -1357,6 +1374,25 @@ Item {
                    "no Copy or Cut in a password field, also once shown")
             verify(text.indexOf("\"edit\": editPanelOn") >= 0, "the tool row's edit key with the switch")
             verify(text.indexOf("key: \"/apps/parrotfish-keyboard/edit-panel\"") >= 0, "the switch")
+        }
+
+        // The translation strip's tool row glue in ParrotfishKeyboard.qml,
+        // checked by its text (tst_strip.qml runs it in the real layout).
+        function test_layoutHostsTranslateTool() {
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/ParrotfishKeyboard.qml"), false)
+            x.send()
+            var text = x.responseText
+            var header = text.indexOf("ToolHeader {")
+            var strip = text.indexOf("TranslateStrip {")
+            verify(header > 0 && strip > header, "the strip under the tool row and its bar")
+            verify(strip < text.search(/id: numberRow\s/), "above the rows")
+            verify(/"translate": [^\n]*Translator\.available/.test(text), "the key only with a pack")
+            verify(/tool === "translate"/.test(text), "runTool knows it")
+            verify(/row\.exempt: /.test(text), "the translate key taps while the strip blocks the row")
+            verify(/if \(closed\.indexOf\("translate"\) >= 0\)/.test(text), "closed by the panels")
+            verify(text.indexOf("KeySettings.stripCap") < 0, "the strip counted by KeySettings.keyHeight")
+            verify(/toolRowHeight \+ strip\)/.test(text), "with the tool row")
         }
 
         function test_clipboardAges() {
