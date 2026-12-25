@@ -7,6 +7,7 @@
 // long press delay is the smart bar's toggle: it latches the tool line,
 // which the middle column (MiddleColumn) shows top to bottom. With fewer
 // than two tools there is no line (Tools.controls): the hold opens emoji.
+// While the tools are blocked (the layout's toolsBlocked) there is no hold.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import com.jolla.keyboard 1.0
@@ -55,6 +56,10 @@ CharacterKey {
         id: hold
         interval: emojiKey.layout ? emojiKey.layout.longPressDelay : 500
         onTriggered: {
+            // Voice input or composing: no latch, which would show the line
+            // only later. The release stays a tap.
+            if (emojiKey.layout && emojiKey.layout.toolsBlocked === true)
+                return
             emojiKey._held = true
             if (!emojiKey.active)
                 return
