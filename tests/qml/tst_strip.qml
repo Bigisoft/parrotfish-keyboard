@@ -121,13 +121,14 @@ Item {
     }
     function strip() { return find(parrotfish, "translateStrip") }
     function grid() { return find(parrotfish, "languageGrid") }
-    function toolHeader() {
-        var rows = parrotfish.children
-        for (var i = 0; i < rows.length; ++i)
-            if (rows[i].row !== undefined && rows[i].row.tools !== undefined)
-                return rows[i]
-        return null
+    // The smart bar on the real layout, beside it (clicks reach it).
+    Component {
+        id: barComponent
+        ToolsBar { x: 1200; y: 1800; width: 1080; height: 140; predicts: true }
     }
+    // Keys as Jolla's touch area gives them in lastPressedKey.
+    Item { id: characterKey; property int keyType: KeyType.CharacterKey }
+    Item { id: shiftKey; property int keyType: KeyType.ShiftKey }
     function firstKeyRow() {
         var rows = parrotfish.children
         for (var i = 0; i < rows.length; ++i)
@@ -169,21 +170,14 @@ Item {
             parrotfish.emojiView = false
             parrotfish.editView = false
             parrotfish.clipboardView = false
+            parrotfish.toolsLatched = false
+            parrotfish.toolsDismissed = false
+            parrotfish.lastCharacterPress = 0
             keyboard.inputHandler = null
+            keyboard.lastPressedKey = null
             Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
                              "/apps/parrotfish-keyboard/translate-from": "de",
                              "/apps/parrotfish-keyboard/translate-to": "en" }
-        }
-
-        // The tool row on with `tools` pinned.
-        function toolRowOn(tools) {
-            var values = {}
-            for (var k in Dconf.values)
-                values[k] = Dconf.values[k]
-            values["/apps/parrotfish-keyboard/tool-row"] = true
-            values["/apps/parrotfish-keyboard/tools"] = tools.join(" ")
-            Dconf.values = values
-            wait(50)
         }
 
         function landscape() {
@@ -213,18 +207,15 @@ Item {
             tryCompare(Translator, "result", text, 3000)
         }
 
-        // First of the rows: under the tool row and the bar it hosts.
+        // First of the layout's own children, under Jolla's bar.
         function test_stripFirstChild() {
             openStrip()
             verify(strip().visible)
-            var header = toolHeader()
-            verify(header, "the tool header")
-            compare(parrotfish.children[0], header)
-            compare(parrotfish.children[1], strip(), "above the number row")
+            compare(parrotfish.children[0], strip(), "above the number row")
             verify(strip().y < firstKeyRow().y)
-            toolRowOn(["emoji"])
-            tryVerify(function() { return strip().y >= header.y + header.height && header.height > 0 }, 1000,
-                      "under the tool row: " + strip().y)
+            compare(strip().y, 0)
+            verify(parrotfish.useTopItem, "Jolla's bar above it")
+            compare(parrotfish.barBottom, Theme.itemSizeSmall)
         }
 
         function test_stripClosedTakesNoRoom() {
@@ -268,7 +259,7 @@ Item {
             compare(parrotfish.keyHeight, Math.round(150 * 0.85))
         }
 
-        // The strip is counted as the tool row is, by KeySettings.keyHeight.
+        // The strip, the only row besides the bar, is counted by KeySettings.keyHeight.
         function test_stripCountedByKeyHeight() {
             landscape()
             openStrip()
@@ -277,61 +268,131 @@ Item {
                                           Theme.itemSizeExtraSmall))
         }
 
-        // Tool row and strip in landscape: the keyboard (tool row, bar,
-        // strip, rows) within three quarters of the screen, the rows not
-        // below 80% of Jolla's.
-        function test_landscapeWithToolRowAndStrip() {
-            landscape()
-            toolRowOn(["emoji"])
-            var withRow = parrotfish.keyHeight
-            openStrip()
-            verify(parrotfish.keyHeight < withRow, "lower again: " + parrotfish.keyHeight + " " + withRow)
-            compare(parrotfish.keyHeight,
-                    KeySettings.keyHeight(130, 100, false, 1080, Theme.itemSizeSmall, parrotfish._keyRows,
-                                          parrotfish.toolRowHeight + Theme.itemSizeExtraSmall))
-            var floor = Math.round(130 * 0.8)
-            verify(parrotfish.keyHeight >= floor, "rows " + parrotfish.keyHeight)
-            // Within three quarters unless the rows are down to the floor
-            // (as here with the test's theme). The test's tool header hosts
-            // no bar (no layout index): it is added.
-            tryVerify(function() {
-                return parrotfish.keyHeight === floor
-                        || parrotfish.height + Theme.itemSizeSmall <= Math.ceil(0.75 * Screen.width) + 1 }, 1000,
-                "keyboard " + parrotfish.height)
-            session.end()
-            compare(parrotfish.keyHeight, withRow, "closed: as with the tool row alone")
-        }
-
-        // The tool row with the translate key pinned (the tools setting).
+        // The translate tool in the line (the tools setting unset: every
+        // tool) opens and closes the strip through runTool; lit meanwhile.
         function test_translateToolOpensStrip() {
             keyboard.inputHandler = translatingHandler
-            toolRowOn(["translate", "edit"])
-            verify(parrotfish.toolsPinned.indexOf("translate") >= 0, "pinned: " + parrotfish.toolsPinned)
-            verify(find(toolHeader(), "tool-translate"), "its key")
+            verify(parrotfish.toolsLine.indexOf("translate") >= 0, "in the line: " + parrotfish.toolsLine)
             parrotfish.runTool("translate")
-            verify(session.open, "the key opens the strip")
-            compare(toolHeader().row.openTool, "translate", "lit")
-            verify(find(toolHeader(), "tool-translate").enabled, "it closes the strip")
-            verify(!find(toolHeader(), "tool-edit").enabled, "the others are off meanwhile")
+            verify(session.open, "the tool opens the strip")
+            compare(parrotfish.openTool, "translate", "lit")
             parrotfish.runTool("translate")
             verify(!session.open, "and closes it")
-            verify(find(toolHeader(), "tool-edit").enabled)
+            compare(parrotfish.openTool, "")
+            Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                             "/apps/parrotfish-keyboard/tools": "emoji edit" }
+            compare(parrotfish.toolsLine.indexOf("translate"), -1, "not in a set tools value: hidden")
+            parrotfish.runTool("translate")
+            verify(!session.open, "not opened from outside the line")
         }
 
-        // Pinned in the tool row, the bar's translate button goes; not
-        // pinned, the button stays.
-        function test_translateButtonWithToolRow() {
-            keyboard.inputHandler = translatingHandler   // the row's key needs a handler that translates
-            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
-                                       + ' TranslateBarButton { height: 100 }', root)
-            b.layout = parrotfish
-            b.handler = translatingHandler
-            verify(b.visible, "no tool row")
-            toolRowOn(["emoji"])
-            verify(b.visible, "a row without the translate key")
-            toolRowOn(["emoji", "translate"])
-            verify(!b.visible, "the row has it")
-            b.destroy()
+        // What the smart bar reads of the layout.
+        function test_layoutSmartBarState() {
+            compare(parrotfish.toolsLine, ["emoji", "edit"], "the available tools of the default order")
+            compare(parrotfish.openTool, "")
+            parrotfish.emojiView = true
+            compare(parrotfish.openTool, "emoji")
+            parrotfish.emojiView = false
+            compare(parrotfish.toolsLeft, parrotfish._keysLeft, "the added keys' side")
+            compare(parrotfish.toolsBlocked, false)
+            verify(parrotfish.longPressDelay > 0)
+            MInputMethodQuick.hiddenText = true
+            compare(parrotfish.toolsLine, ["edit"], "a password field: edit only")
+            MInputMethodQuick.hiddenText = false
+        }
+
+        function smartBar(props) {
+            var bar = createTemporaryObject(barComponent, root, props || {})
+            bar.layout = parrotfish
+            tryCompare(bar, "typingOpacity", bar.mode === "typing" ? 1 : 0)
+            return bar
+        }
+
+        // The next character key returns the latched line to Typing; Shift
+        // doesn't. The press is stamped with the bar's clock.
+        function test_nextCharacterReturns() {
+            var bar = smartBar()
+            compare(bar.mode, "typing")
+            mouseClick(find(bar, "endSlot"))
+            compare(parrotfish.toolsLatched, true, "the toggle latches")
+            compare(bar.mode, "tools")
+            keyboard.lastPressedKey = shiftKey
+            keyboard.lastPressedKey = null
+            compare(parrotfish.toolsLatched, true, "Shift keeps the line")
+            compare(parrotfish.lastCharacterPress, 0, "not stamped by Shift")
+            keyboard.lastPressedKey = characterKey
+            keyboard.lastPressedKey = null
+            compare(parrotfish.toolsLatched, false, "a character key returns")
+            compare(bar.mode, "typing")
+            verify(Math.abs(parrotfish.lastCharacterPress - Clock.now()) < 1000, "stamped: "
+                   + parrotfish.lastCharacterPress)
+            Clock.advance(-60000)   // the bar's clock, not Date.now()
+            keyboard.lastPressedKey = characterKey
+            keyboard.lastPressedKey = null
+            verify(Math.abs(parrotfish.lastCharacterPress - Clock.now()) < 1000, "Clock.now()")
+            Clock.advance(60000)
+        }
+
+        // Not while another layout is shown.
+        function test_nextCharacterOnlyInUse() {
+            parrotfish.toolsLatched = true
+            keyboard.layout = null
+            keyboard.lastPressedKey = characterKey
+            keyboard.lastPressedKey = null
+            keyboard.layout = parrotfish
+            compare(parrotfish.lastCharacterPress, 0)
+        }
+
+        // Ruling S4: the automatic line (an empty field) dismissed by its
+        // end control; the toggle opens it again, the keyboard control
+        // returns to Typing.
+        function test_dismissedAutoLine() {
+            var bar = smartBar({"emptyField": true})
+            compare(bar.mode, "tools", "the automatic line")
+            mouseClick(find(bar, "endSlot"))
+            compare(parrotfish.toolsDismissed, true)
+            compare(bar.mode, "typing")
+            mouseClick(find(bar, "endSlot"))
+            compare(bar.mode, "tools", "the toggle opens it again")
+            mouseClick(find(bar, "endSlot"))
+            compare(bar.mode, "typing", "the keyboard control returns to Typing")
+            compare(parrotfish.toolsLatched, false)
+        }
+
+        function test_dismissedClearedByFieldChange() {
+            var bar = smartBar({"emptyField": true})
+            mouseClick(find(bar, "endSlot"))
+            compare(bar.mode, "typing")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(parrotfish.toolsDismissed, false, "another field")
+            compare(bar.mode, "tools")
+        }
+
+        function test_dismissedClearedByEmptyingTheField() {
+            var bar = smartBar({"emptyField": true})
+            mouseClick(find(bar, "endSlot"))
+            MInputMethodQuick.surroundingText = "a"
+            bar.emptyField = false
+            compare(parrotfish.toolsDismissed, true, "not on every key")
+            MInputMethodQuick.surroundingText = "ab"
+            compare(parrotfish.toolsDismissed, true)
+            MInputMethodQuick.surroundingText = ""
+            bar.emptyField = true
+            compare(parrotfish.toolsDismissed, false, "the field emptied")
+            compare(bar.mode, "tools")
+        }
+
+        function test_dismissedAndLatchClearedOnHide() {
+            var bar = smartBar({"emptyField": true})
+            mouseClick(find(bar, "endSlot"))
+            parrotfish.toolsLatched = true
+            MInputMethodQuick.active = false
+            compare(parrotfish.toolsDismissed, false, "the keyboard hidden")
+            compare(parrotfish.toolsLatched, false)
+            MInputMethodQuick.active = true
+            parrotfish.toolsLatched = true
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(parrotfish.toolsLatched, false, "another field")
         }
 
         function test_stripClosesEditPanel() {

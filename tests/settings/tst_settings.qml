@@ -230,9 +230,10 @@ Item {
             compare(KeySettings.keyHeight(124, 105, false, 1032, 120, 4), 130, "above 100, under the cap")
         }
 
-        // With the tool row (120 px) above the bar: full-width landscape
-        // lowers the keys to stay within 3/4, never under 80% of Jolla's.
-        function test_keyHeightToolRow() {
+        // With the translation strip (120 px) under the bar: full-width
+        // landscape lowers the keys to stay within 3/4, never under 80% of
+        // Jolla's. The strip is the only row that counts besides the bar.
+        function test_keyHeightStrip() {
             compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 120), 112, "a number row: lower keys")
             compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4, 120), 124, "room enough: Jolla's")
             compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 120), 112)
@@ -240,12 +241,12 @@ Item {
             compare(KeySettings.keyHeight(124, 80, false, 1032, 120, 4.75, 120), 99, "under the cap")
             compare(KeySettings.keyHeight(124, 100, false, 600, 120, 5, 120), 99, "never under 80% of Jolla's")
             compare(KeySettings.keyHeight(124, 100, false, 1032, 0, 4.75, 120), 124, "split: never lower")
-            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75, 120), 137, "split: the row in the cap")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75, 120), 137, "split: the strip in the cap")
             compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4.75, 120), 146, "portrait: as set")
-            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 0), 137, "no row: as before")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 0), 137, "no strip: as before")
             compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 0), 124)
 
-            // Full-width landscape with the row: within three quarters of
+            // Full-width landscape with the strip: within three quarters of
             // the screen at every number row and key height the settings
             // could hold (the number row rounded as the layout does it).
             var limit = Math.floor(0.75 * 1032) + 1
@@ -257,43 +258,6 @@ Item {
                     verify(total <= limit, "number row " + numbers + "%, keys " + percent + "%: " + total)
                 }
             }
-        }
-
-        function test_toolsRowHeight() {
-            compare(Tools.rowHeight(120), 120, "as tall as the bar")
-            compare(Tools.rowHeight(140), 140)
-        }
-
-        function test_toolsPinned() {
-            var all = {"emoji": true, "clipboard": true, "edit": true, "voice": true}
-            var some = {"emoji": true, "clipboard": true, "voice": true}
-            compare(Tools.pinned("", all, false), ["emoji", "clipboard", "edit", "voice"], "the default")
-            compare(Tools.pinned(undefined, some, false), ["emoji", "clipboard", "voice"], "edit not available")
-            compare(Tools.pinned(null, {"emoji": true}, false), ["emoji"])
-            compare(Tools.pinned("voice emoji", some, false), ["voice", "emoji"], "the order kept")
-            compare(Tools.pinned("emoji nothing emoji more voice", some, false), ["emoji", "voice"],
-                    "unknown ids, duplicates and a hand-written more dropped")
-            compare(Tools.pinned("", {"emoji": false, "clipboard": true, "voice": "true"}, false), ["clipboard"],
-                    "only what is available")
-            compare(Tools.pinned("", some, true), ["emoji", "clipboard", "voice", "more"], "the menu key last")
-            compare(Tools.pinned("", {}, true), ["more"])
-            compare(Tools.pinned("", {}, false), [], "nothing: an empty row")
-        }
-
-        function test_toolsPlace() {
-            compare(Tools.place(3, 1032, 0), [{"x": 0, "width": 344}, {"x": 344, "width": 344},
-                                              {"x": 688, "width": 344}])
-            compare(Tools.place(0, 1032, 0), [])
-            compare(Tools.place(1, 1000, 0), [{"x": 0, "width": 1000}])
-            var split = Tools.place(3, 2000, 500)
-            compare(split, [{"x": 0, "width": 375}, {"x": 375, "width": 375}, {"x": 1437.5, "width": 375}],
-                    "two on the left, one centred on the right")
-            for (var i = 0; i < split.length; ++i)
-                verify(split[i].x + split[i].width <= 750 || split[i].x >= 1250, "none in the middle strip")
-            compare(Tools.place(5, 2000, 500), [{"x": 0, "width": 250}, {"x": 250, "width": 250},
-                                                {"x": 500, "width": 250}, {"x": 1375, "width": 250},
-                                                {"x": 1625, "width": 250}])
-            compare(Tools.place(0, 2000, 500), [])
         }
 
         function test_toolsTapCounts() {
@@ -330,24 +294,32 @@ Item {
             compare(Tools.panelsClosedBy("nothing"), [])
         }
 
-        // The translation strip as a tool: its key only when pinned, lit
-        // while the strip is open, one panel at a time with the clipboard
-        // and editing panels; the emoji panel and voice leave it open.
+        // The translation strip as a tool: in the line by default and when
+        // set, gone without a pack, lit while the strip is open, one panel
+        // at a time with the clipboard and editing panels; the emoji panel
+        // and voice leave it open.
         function test_toolsTranslate() {
             verify(Tools.ids.indexOf("translate") >= 0, "a known tool")
-            verify(Tools.defaultPinned.indexOf("translate") < 0, "not pinned by default")
+            verify(Tools.defaultOrder.indexOf("translate") >= 0, "in the line by default")
+            compare(Tools.defaultPinned, undefined, "the tool row's default is gone")
             compare(Tools.icon("translate"), "icon-m-language-choice")
-            compare(Tools.pinned("", {"emoji": true, "translate": true}, false), ["emoji"], "not by default")
-            compare(Tools.pinned("translate emoji", {"emoji": true, "translate": true}, false),
-                    ["translate", "emoji"], "pinned")
-            compare(Tools.pinned("translate emoji", {"emoji": true, "translate": false}, false), ["emoji"],
-                    "no pack: no key")
+            compare(Tools.line("", {"emoji": true, "translate": true}), ["emoji", "translate"], "by default")
+            compare(Tools.line("translate emoji", {"emoji": true, "translate": true}), ["translate", "emoji"], "set")
+            compare(Tools.line("translate emoji", {"emoji": true, "translate": false}), ["emoji"], "no pack: no slot")
             compare(Tools.openTool(false, false, false, false, true), "translate")
             compare(Tools.openTool(true, false, false, false, true), "emoji", "the emoji panel over the strip")
             compare(Tools.openTool(false, false, false, false, false), "")
             compare(Tools.panelsClosedBy("translate"), ["emoji", "clipboard", "edit"])
             verify(Tools.panelsClosedBy("emoji").indexOf("translate") < 0, "emoji goes into the strip")
             verify(Tools.panelsClosedBy("voice").indexOf("translate") < 0)
+        }
+
+        // The tool row's rules are gone with it.
+        function test_toolsRowRulesGone() {
+            compare(Tools.pinned, undefined)
+            compare(Tools.rowHeight, undefined)
+            compare(Tools.place, undefined)
+            compare(Tools.keyIcon, undefined, "a slot shows its own icon, lit or not")
         }
 
         function test_toolsIcon() {
@@ -357,19 +329,6 @@ Item {
             compare(Tools.icon("more"), "icon-m-menu")
             compare(Tools.icon("emoji"), "", "drawn as an emoji")
             compare(Tools.icon("nothing"), "")
-        }
-
-        // The icon a key shows: the keyboard while its panel is open, but
-        // its own while blocked (voice running), as it can't be tapped.
-        function test_toolsKeyIcon() {
-            compare(Tools.keyIcon("clipboard", false, false), "icon-m-clipboard")
-            compare(Tools.keyIcon("clipboard", true, false), "icon-m-keyboard", "lit: closes its panel")
-            compare(Tools.keyIcon("voice", true, false), "icon-m-keyboard")
-            compare(Tools.keyIcon("voice", true, true), "icon-m-mic", "lit but blocked: the mic")
-            compare(Tools.keyIcon("clipboard", false, true), "icon-m-clipboard")
-            compare(Tools.keyIcon("emoji", false, false), "", "drawn as an emoji")
-            compare(Tools.keyIcon("emoji", true, false), "icon-m-keyboard")
-            compare(Tools.keyIcon("emoji", true, true), "", "blocked: the emoji")
         }
 
         // The smart bar's tool line: only the entries of `tools`, in order;
@@ -424,8 +383,8 @@ Item {
         // The bar's mode: the first rule that matches, in this order.
         function test_toolsMode() {
             var every = {"blocked": true, "deleting": true, "panelOpen": true, "latched": true,
-                         "appSuggestions": true, "hint": true, "emptyField": true, "predicts": false,
-                         "toggle": true}
+                         "appSuggestions": true, "hint": true, "dismissed": true, "emptyField": true,
+                         "predicts": false, "toggle": true}
             // The mode with everything that holds, the names in `off` flipped.
             function mode(off) {
                 var s = {}
@@ -443,7 +402,9 @@ Item {
             compare(mode(["blocked", "deleting", "panelOpen", "latched"]), "typing", "app suggestions and hint")
             compare(mode(["blocked", "deleting", "panelOpen", "latched", "hint"]), "typing", "app suggestions")
             compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions"]), "typing", "the hint")
-            var auto = ["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint"]
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint"]), "typing",
+                    "the automatic line dismissed")
+            var auto = ["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed"]
             compare(mode(auto), "tools", "an empty field that never predicts")
             compare(mode(auto.concat("predicts")), "tools", "an empty field")
             compare(mode(auto.concat("emptyField")), "tools", "no prediction here")
@@ -462,6 +423,25 @@ Item {
                         name + ": the latch")
                 compare(Tools.mode({"toggle": toggle, "panelOpen": true}), "panel", name + ": a panel")
             }
+        }
+
+        // The automatic line dismissed by its end control (ruling S4): Typing
+        // in the empty field or the field that never predicts, until the
+        // layout clears it; the latch, a panel and blocked still win.
+        function test_toolsModeDismissed() {
+            var auto = {"toggle": true, "emptyField": true, "predicts": true}
+            compare(Tools.mode(auto), "tools", "the automatic line")
+            auto.dismissed = true
+            compare(Tools.mode(auto), "typing", "dismissed")
+            compare(Tools.mode({"toggle": true, "predicts": false, "dismissed": true}), "typing",
+                    "a field that never predicts")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "latched": true}), "tools",
+                    "the toggle opens the line again")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "panelOpen": true}), "panel",
+                    "a panel still shows its line")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "latched": true,
+                                "blocked": true}), "typing", "blocked still wins")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": false}), "tools", "cleared")
         }
 
         // The next character key returns to Typing; other keys don't.

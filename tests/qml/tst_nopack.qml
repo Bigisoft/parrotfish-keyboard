@@ -108,15 +108,13 @@ Item {
             b.destroy()
         }
 
-        // Pinned in the tools setting, but no pack: no key.
+        // In the tools setting, but no pack: no translate slot in the line.
         function test_translateToolHiddenWithoutPack() {
             Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
-                             "/apps/parrotfish-keyboard/tool-row": true,
                              "/apps/parrotfish-keyboard/tools": "translate emoji" }
-            verify(parrotfish.toolRowOn)
             verify(!Translator.available)
-            compare(parrotfish.toolsPinned.indexOf("translate"), -1, "pinned: " + parrotfish.toolsPinned)
-            verify(parrotfish.toolsPinned.indexOf("emoji") >= 0, "the others stay")
+            compare(parrotfish.toolsLine.indexOf("translate"), -1, "line: " + parrotfish.toolsLine)
+            verify(parrotfish.toolsLine.indexOf("emoji") >= 0, "the others stay")
             parrotfish.runTool("translate")
             verify(!parrotfish.translateSession.open, "nothing to open")
         }

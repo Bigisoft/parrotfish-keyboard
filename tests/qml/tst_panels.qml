@@ -71,23 +71,6 @@ Item {
     SignalSpy { id: picked; target: clipboard; signalName: "picked" }
     SignalSpy { id: closed; target: clipboard; signalName: "closeRequested" }
 
-    // A letter key: its press stamps the tool row's last character press.
-    CharacterKey { id: letter; visible: false; caption: "a"; text: "a" }
-
-    // What the tool header reads of its layout, and two handlers' bars
-    // (each sees the layout as keyboardLayout, as Jolla's loader gives it).
-    Item {
-        id: fakeLayout
-        property bool toolRowOn: true
-        property int toolRowHeight: 112
-        property bool barHosted: true
-        property int layoutIndex: 0
-        property QtObject handler: handlerA
-    }
-    QtObject { id: handlerA; property Component topItem: barA }
-    QtObject { id: handlerB; property Component topItem: barB }
-    Component { id: barA; Item { objectName: "barA"; height: 140; property var seen: keyboardLayout } }
-    Component { id: barB; Item { objectName: "barB"; height: 140 } }
     Component { id: spyComponent; SignalSpy {} }
 
     // What the smart bar reads of its layout; runTool() records the calls
@@ -98,6 +81,7 @@ Item {
             property var toolsLine: ["emoji", "clipboard", "edit", "voice", "translate"]
             property string openTool: ""
             property bool toolsLatched: false
+            property bool toolsDismissed: false
             property bool toolsBlocked: false
             property bool toolsLeft: false
             property double lastCharacterPress: 0
@@ -190,11 +174,6 @@ Item {
             clipboard.longPressDelay = 500
             keyboard.lastPressedKey = null
             keyboard.lastInitialKey = null
-            fakeLayout.toolRowOn = true
-            fakeLayout.toolRowHeight = 112
-            fakeLayout.barHosted = true
-            fakeLayout.layoutIndex = 0
-            fakeLayout.handler = handlerA
             picked.clear()
             closed.clear()
         }
@@ -542,28 +521,8 @@ Item {
             verify(!timer.running, "not while hidden")
         }
 
-        // The tool row's parts (layouts/parrotfish/tools/), made per test.
-        function make(file, props) {
-            var c = Qt.createComponent("com/jolla/layouts/parrotfish/tools/" + file)
-            verify(c.status === Component.Ready, file + ": " + c.errorString())
-            var o = createTemporaryObject(c, root, props || {})
-            verify(o !== null, file)
-            return o
-        }
-
         function spy(target, signalName) {
             return createTemporaryObject(spyComponent, root, {"target": target, "signalName": signalName})
-        }
-
-        // The row's keys, left to right.
-        function toolKeys(item) {
-            var keys = findAll(item, function(c) { return c.toolKey === true })
-            keys.sort(function(a, b) { return a.x - b.x })
-            return keys
-        }
-
-        function toolKey(item, tool) {
-            return find(item, function(c) { return c.objectName === "tool-" + tool })
         }
 
         // KeyboardBase.keyAt()'s walk from `top`, at x, y in its coordinates.
@@ -576,396 +535,6 @@ Item {
                 y -= item.y
             }
             return null
-        }
-
-        // Finger `id` on the touch area at x, y of `item` (default: its
-        // middle).
-        function touchPoint(id, item, x, y) {
-            var p = touchArea.mapFromItem(item, x !== undefined ? x : item.width / 2,
-                                          y !== undefined ? y : item.height / 2)
-            return [{"pointId": id, "x": p.x, "y": p.y}]
-        }
-
-        // A touch that starts on `key` (KeyboardBase sets lastInitialKey
-        // first). The touch area's signal reaches the row as it reaches
-        // Jolla's handler, here after it.
-        function toolTap(key) {
-            touchArea.pressed(touchPoint(1, key))
-            keyboard.lastInitialKey = key
-            tap(key)
-            touchArea.released(touchPoint(1, key))
-        }
-
-        // The same, held for `ms`.
-        function toolHold(key, ms) {
-            touchArea.pressed(touchPoint(1, key))
-            keyboard.lastInitialKey = key
-            hold(key, ms)
-            touchArea.released(touchPoint(1, key))
-        }
-
-        function toolRow(tools, props) {
-            var p = props || {}
-            p.width = p.width !== undefined ? p.width : 1080
-            p.height = 120
-            p.tools = tools
-            return make("ToolRow.qml", p)
-        }
-
-        function test_toolRowKeys() {
-            var row = toolRow(["emoji", "clipboard", "voice"])
-            var keys = toolKeys(row)
-            compare(keys.map(function(k) { return k.objectName }), ["tool-emoji", "tool-clipboard", "tool-voice"])
-            var sum = 0
-            for (var i = 0; i < keys.length; ++i) {
-                compare(keys[i].width, keys[0].width, "equal widths")
-                compare(keys[i].height, row.height)
-                compare(keys[i].keyType, KeyType.FunctionKey, "a key Jolla's touch area finds")
-                sum += keys[i].width
-            }
-            compare(sum, row.width)
-            row.tools = ["emoji"]
-            compare(toolKeys(row).length, 1)
-            row.tools = []
-            compare(toolKeys(row).length, 0, "an empty strip")
-        }
-
-        function test_toolRowSplit() {
-            var row = toolRow(["emoji", "clipboard", "voice"], {"width": 2000, "gap": 500})
-            var keys = toolKeys(row), left = 0
-            compare(keys.length, 3)
-            for (var i = 0; i < keys.length; ++i) {
-                verify(keys[i].x + keys[i].width <= 750 || keys[i].x >= 1250, "none in the middle strip")
-                if (keys[i].x < 750)
-                    left++
-            }
-            verify(left >= keys.length - left, "the fuller half on the left")
-        }
-
-        function test_toolKeyTap() {
-            var row = toolRow(["emoji", "clipboard", "voice"])
-            var activated = spy(row, "activated")
-            toolTap(toolKey(row, "clipboard"))
-            compare(activated.count, 1)
-            compare(activated.signalArguments[0][0], "clipboard")
-            compare(activated.signalArguments[0][1], false)
-        }
-
-        // A finger that comes from another key and lifts on a tool: nothing.
-        function test_toolKeySlideRefused() {
-            var row = toolRow(["emoji", "clipboard", "voice"])
-            var activated = spy(row, "activated")
-            var from = toolKey(row, "voice"), to = toolKey(row, "clipboard")
-            keyboard.lastInitialKey = from
-            press(from)
-            slide(from, to)
-            release(to)
-            compare(activated.count, 0)
-        }
-
-        // Right after a character key a tool tap is a stray hit.
-        function test_toolKeyAfterCharacter() {
-            var row = toolRow(["emoji", "clipboard", "voice"])
-            var activated = spy(row, "activated")
-            tap(letter)
-            Clock.advance(100)
-            toolTap(toolKey(row, "clipboard"))
-            compare(activated.count, 0, "100 ms after a letter")
-            Clock.advance(200)
-            toolTap(toolKey(row, "clipboard"))
-            compare(activated.count, 1, "300 ms after it")
-        }
-
-        function test_toolKeyHold() {
-            var row = toolRow(["emoji", "clipboard", "voice"], {"delay": 100})
-            var activated = spy(row, "activated")
-            var key = toolKey(row, "voice")
-            var played = buttonPressEffect.played
-            touchArea.pressed(touchPoint(1, key))
-            keyboard.lastInitialKey = key
-            press(key)
-            wait(300)
-            compare(activated.count, 1, "at the delay")
-            compare(activated.signalArguments[0][0], "voice")
-            compare(activated.signalArguments[0][1], true)
-            compare(buttonPressEffect.played, played + 1, "felt as a long press")
-            release(key)
-            touchArea.released(touchPoint(1, key))
-            compare(activated.count, 1, "the release adds nothing")
-        }
-
-        // A row not shown (switch off: no height, or hidden) listens to
-        // nothing.
-        function test_toolRowOffListensToNothing() {
-            var row = toolRow(["emoji"])
-            row.height = 0
-            tap(letter)
-            compare(row.lastCharacterPress, 0, "no height")
-            row.height = 120
-            row.visible = false
-            tap(letter)
-            compare(row.lastCharacterPress, 0, "hidden")
-            row.visible = true
-            tap(letter)
-            verify(row.lastCharacterPress > 0, "shown")
-        }
-
-        // A touch that starts on no key (a gap, under a short list) and
-        // slides onto a tool key: Jolla takes the tool key as the touch's
-        // first key, the row knows better. Neither a tap nor a hold.
-        function test_toolKeyFromNoKeyRefused() {
-            var row = toolRow(["emoji", "clipboard", "voice"], {"delay": 100})
-            var activated = spy(row, "activated")
-            var key = toolKey(row, "clipboard")
-            var played = buttonPressEffect.played
-            touchArea.pressed(touchPoint(1, row, key.x + key.width / 2, row.height + 40))
-            keyboard.lastInitialKey = null
-            touchArea.updated(touchPoint(1, key))
-            keyboard.lastInitialKey = key   // KeyboardBase: the first key the touch meets
-            tap(key)
-            touchArea.released(touchPoint(1, key))
-            compare(activated.count, 0, "a slide from no key: no tap")
-            wait(10)
-            touchArea.pressed(touchPoint(2, row, key.x + key.width / 2, row.height + 40))
-            keyboard.lastInitialKey = null
-            touchArea.updated(touchPoint(2, key))
-            keyboard.lastInitialKey = key
-            hold(key, 300)
-            touchArea.released(touchPoint(2, key))
-            compare(activated.count, 0, "nor a hold")
-            compare(buttonPressEffect.played, played, "not felt")
-            wait(10)
-            toolTap(key)
-            compare(activated.count, 1, "a touch that starts on it counts")
-        }
-
-        // A long press stays one until the finger lifts: slid off the key
-        // (onto no key or another key) and back, its lift is no tap.
-        function test_toolKeyHeldUntilLift() {
-            var row = toolRow(["emoji", "clipboard", "voice"], {"delay": 100})
-            var activated = spy(row, "activated")
-            var key = toolKey(row, "voice"), other = toolKey(row, "clipboard")
-            touchArea.pressed(touchPoint(1, key))
-            keyboard.lastInitialKey = key
-            press(key)
-            wait(300)
-            compare(activated.count, 1, "the long press")
-            touchArea.updated(touchPoint(1, row, key.x + key.width / 2, row.height + 40))
-            key.pressed = false   // KeyboardBase: off onto no key
-            keyboard.lastPressedKey = null
-            touchArea.updated(touchPoint(1, key))
-            press(key)
-            release(key)
-            touchArea.released(touchPoint(1, key))
-            compare(activated.count, 1, "off onto no key and back: no tap")
-            wait(10)
-
-            touchArea.pressed(touchPoint(2, key))
-            keyboard.lastInitialKey = key
-            press(key)
-            wait(300)
-            compare(activated.count, 2, "another long press")
-            touchArea.updated(touchPoint(2, other))
-            slide(key, other)
-            touchArea.updated(touchPoint(2, key))
-            slide(other, key)
-            touchArea.released(touchPoint(2, key))
-            release(key)
-            compare(activated.count, 2, "off onto another key and back: no tap")
-            wait(10)
-
-            touchArea.pressed(touchPoint(3, key))
-            keyboard.lastInitialKey = key
-            press(key)
-            wait(300)
-            compare(activated.count, 3)
-            touchArea.updated(touchPoint(3, row, key.x + key.width / 2, row.height + 40))
-            cancel(key)   // lifted over no key: nothing clicked
-            touchArea.released(touchPoint(3, row, key.x + key.width / 2, row.height + 40))
-            wait(10)
-            toolTap(key)
-            compare(activated.count, 4, "the next touch taps")
-            compare(activated.signalArguments[3][1], false)
-        }
-
-        // The row may hear of the lift before Jolla's handler clicks the
-        // key: the tap still counts.
-        function test_toolKeyLiftHeardFirst() {
-            var row = toolRow(["emoji", "clipboard", "voice"])
-            var activated = spy(row, "activated")
-            var key = toolKey(row, "voice")
-            touchArea.pressed(touchPoint(3, key))
-            keyboard.lastInitialKey = key
-            press(key)
-            touchArea.released(touchPoint(3, key))
-            release(key)
-            compare(activated.count, 1)
-        }
-
-        // A long press the tap rule refuses is not felt either.
-        function test_toolKeyRefusedHoldSilent() {
-            var row = toolRow(["emoji", "clipboard", "voice"], {"delay": 100})
-            var activated = spy(row, "activated")
-            var key = toolKey(row, "voice")
-            var played = buttonPressEffect.played
-            keyboard.lastInitialKey = toolKey(row, "emoji")
-            press(key)
-            wait(300)
-            release(key)
-            compare(activated.count, 0)
-            compare(buttonPressEffect.played, played, "no long-press feel")
-        }
-
-        function test_toolRowLit() {
-            var row = toolRow(["emoji", "clipboard", "voice"], {"openTool": "clipboard"})
-            var activated = spy(row, "activated")
-            var key = toolKey(row, "clipboard")
-            verify(key.lit)
-            verify(String(key.icon.source).indexOf("icon-m-keyboard") >= 0, String(key.icon.source))
-            verify(!toolKey(row, "emoji").lit && !toolKey(row, "voice").lit)
-            verify(String(toolKey(row, "voice").icon.source).indexOf("icon-m-mic") >= 0)
-            toolTap(key)
-            compare(activated.count, 1, "the lit key closes its panel")
-            compare(activated.signalArguments[0][0], "clipboard")
-        }
-
-        function test_toolRowBlocked() {
-            var row = toolRow(["emoji", "clipboard", "voice"], {"blocked": true})
-            var keys = toolKeys(row)
-            for (var i = 0; i < keys.length; ++i)
-                compare(keys[i].enabled, false)
-            compare(keyAt(row, keys[1].x + keys[1].width / 2, row.height / 2), null, "Jolla's lookup skips them")
-            row.blocked = false
-            compare(keyAt(row, keys[1].x + keys[1].width / 2, row.height / 2), keys[1])
-        }
-
-        // The translation strip open: the row is blocked but for the
-        // translate key, which closes the strip.
-        function test_toolRowBlockedButExempt() {
-            var row = toolRow(["emoji", "translate", "edit"], {"blocked": true, "exempt": "translate",
-                                                              "openTool": "translate"})
-            var activated = spy(row, "activated")
-            verify(!toolKey(row, "emoji").enabled && !toolKey(row, "edit").enabled)
-            var key = toolKey(row, "translate")
-            verify(key.enabled, "the translate key still taps")
-            verify(String(key.icon.source).indexOf("icon-m-keyboard") >= 0, "lit: " + String(key.icon.source))
-            toolTap(key)
-            compare(activated.count, 1)
-            compare(activated.signalArguments[0][0], "translate")
-            row.exempt = ""
-            verify(!key.enabled)
-        }
-
-        // Voice running: its key is lit but blocked, so it keeps the mic
-        // (a keyboard icon would look tappable).
-        function test_toolRowBlockedLitKeepsIcon() {
-            var row = toolRow(["emoji", "clipboard", "voice"], {"blocked": true, "openTool": "voice"})
-            var voice = toolKey(row, "voice")
-            verify(voice.lit)
-            verify(String(voice.icon.source).indexOf("icon-m-mic") >= 0, String(voice.icon.source))
-            row.blocked = false
-            verify(String(voice.icon.source).indexOf("icon-m-keyboard") >= 0, String(voice.icon.source))
-        }
-
-        // An emoticon typed: the emoji key offers its emoji; a tap takes it,
-        // a long press opens the panel.
-        function test_toolRowEmoticonOffer() {
-            var row = toolRow(["emoji", "clipboard"], {"offer": "\uD83D\uDE00", "delay": 100})
-            var activated = spy(row, "activated")
-            var taken = spy(row, "offerTaken")
-            var key = toolKey(row, "emoji")
-            compare(key.offer, "\uD83D\uDE00")
-            compare(toolKey(row, "clipboard").offer, "", "only the emoji key")
-            toolTap(key)
-            compare(taken.count, 1)
-            compare(activated.count, 0)
-            toolHold(key, 300)
-            compare(activated.count, 1)
-            compare(activated.signalArguments[0][0], "emoji")
-            compare(activated.signalArguments[0][1], true)
-            compare(taken.count, 1)
-            row.openTool = "emoji"
-            toolTap(key)
-            compare(activated.count, 2, "lit: a tap closes the panel")
-            compare(activated.signalArguments[1][1], false)
-            compare(taken.count, 1)
-        }
-
-        function toolHeader() {
-            return make("ToolHeader.qml", {"width": 1080, "layout": fakeLayout})
-        }
-
-        function loadedBar(header) {
-            return find(header, function(c) { return c.objectName === "barA" || c.objectName === "barB" })
-        }
-
-        // The row over the bar the handler gives.
-        function test_toolHeaderOrder() {
-            var header = toolHeader()
-            header.row.tools = ["emoji", "clipboard", "voice"]
-            var bar = loadedBar(header)
-            verify(bar !== null, "the handler's bar")
-            compare(header.row.y, 0)
-            compare(header.row.height, 112)
-            compare(bar.mapToItem(header, 0, 0).y, 112, "the bar under the row")
-            compare(bar.width, 1080)
-            compare(header.height, 252)
-        }
-
-        // The tool keys are keys to Jolla's lookup; the bar is not.
-        function test_toolHeaderKeysAreKeys() {
-            var header = toolHeader()
-            header.row.tools = ["emoji", "clipboard", "voice"]
-            var key = keyAt(header, 540, 50)
-            verify(key !== null, "a key in the row")
-            compare(key.keyType, KeyType.FunctionKey)
-            compare(key.toolKey, true)
-            compare(key.objectName, "tool-clipboard")
-            compare(keyAt(header, 540, 180), null, "none over the bar")
-        }
-
-        // Split: no bar, the header is the row.
-        function test_toolHeaderSplit() {
-            fakeLayout.barHosted = false
-            var header = toolHeader()
-            header.row.tools = ["emoji"]
-            compare(loadedBar(header), null)
-            compare(header.height, 112)
-        }
-
-        // The bar sees its layout as keyboardLayout, and nothing else of
-        // ours on the loader (names a bar reads unqualified go there first).
-        function test_toolHeaderBarSeesLayout() {
-            var header = toolHeader()
-            var bar = loadedBar(header)
-            compare(bar.seen, fakeLayout)
-            var loader = bar.parent
-            verify(loader.keyboardLayout === fakeLayout, "the loader holds the layout")
-            var names = ["layout", "row", "tools", "handler", "header"]
-            for (var i = 0; i < names.length; ++i)
-                compare(loader[names[i]], undefined, names[i])
-        }
-
-        function test_toolHeaderFollowsHandler() {
-            var header = toolHeader()
-            compare(loadedBar(header).objectName, "barA")
-            fakeLayout.handler = handlerB
-            compare(loadedBar(header).objectName, "barB")
-        }
-
-        // The split's emoji key goes while the tool row is on (the row has it).
-        function test_emojiKeyLeavesForToolRow() {
-            var c = Qt.createComponent("com/jolla/layouts/parrotfish/emoji/EmojiButtonKey.qml")
-            verify(c.status === Component.Ready, c.errorString())
-            var withRow = Qt.createQmlObject('import QtQuick 2.15; Item { property bool splitActive: true;'
-                + ' property bool emojiAllowed: true; property bool toolRowOn: true; property int longPressDelay: 400 }', root)
-            var key = createTemporaryObject(c, root, {"layout": withRow})
-            compare(key.active, false, "the row has it")
-            withRow.toolRowOn = false
-            compare(key.active, true)
-            key.layout = Qt.createQmlObject('import QtQuick 2.15; Item { property bool splitActive: true;'
-                + ' property bool emojiAllowed: true; property int longPressDelay: 400 }', root)
-            compare(key.active, true, "a layout without the row")
         }
 
         // The smart bar (ToolsBar) on a fake layout, 1080 wide and as tall
@@ -1169,13 +738,29 @@ Item {
             barShows(bar, "panel")
         }
 
+        // A panel open: its tool lit in the line with its own icon and a
+        // highlight; the keyboard only on the close control.
         function test_barPanelClose() {
             var bar = smartBar({}, {"openTool": "clipboard"})
             barShows(bar, "panel")
-            compare(iconOf(lineSlot(bar, "clipboard")), "icon-m-keyboard", "lit")
+            var lit = lineSlot(bar, "clipboard")
+            compare(iconOf(lit), "icon-m-clipboard", "lit: its own icon")
+            verify(control(lit, "litHighlight") !== null, "lit: highlighted")
             compare(iconOf(lineSlot(bar, "edit")), "icon-m-text-input")
+            compare(control(lineSlot(bar, "edit"), "litHighlight"), null, "the others are not")
+            var keyboards = findAll(bar, function(c) {
+                return c.visible && String(c.source) === "image://theme/icon-m-keyboard"
+            })
+            compare(keyboards.length, 1, "one keyboard icon")
+            compare(iconOf(control(bar, "endSlot")), "icon-m-keyboard", "on the close control")
+            compare(control(control(bar, "endSlot"), "litHighlight"), null, "the close control is not lit")
+            mouseClick(lit)
+            compare(bar.layout.ran, [["clipboard", false]], "the lit tool closes its panel")
+            barShows(bar, "typing")
+            bar.layout.openTool = "clipboard"
+            barShows(bar, "panel")
             mouseClick(control(bar, "endSlot"))
-            compare(bar.layout.ran, [["clipboard", false]])
+            compare(bar.layout.ran, [["clipboard", false], ["clipboard", false]])
             compare(bar.layout.openTool, "")
             barShows(bar, "typing")
         }
@@ -1188,10 +773,67 @@ Item {
             compare(iconOf(control(bar, "endSlot")), "icon-m-menu")
             mouseClick(control(bar, "endSlot"))
             barShows(bar, "tools")
-            compare(iconOf(lineSlot(bar, "translate")), "icon-m-keyboard")
+            var translate = lineSlot(bar, "translate")
+            compare(translate.iconName, "icon-m-language-choice", "lit: its own icon")
+            verify(control(translate, "litHighlight") !== null, "lit: highlighted")
             verify(lineSlot(bar, "emoji").enabled)
             mouseClick(lineSlot(bar, "emoji"))
             compare(bar.layout.ran, [["emoji", false]])
+        }
+
+        // The strip open with the translate tool in the quick slot: lit there.
+        function test_barQuickSlotLit() {
+            var bar = smartBar({}, {"toolsLine": ["translate", "emoji"], "openTool": "translate"})
+            barShows(bar, "typing")
+            var quick = control(bar, "quickSlot")
+            compare(quick.iconName, "icon-m-language-choice")
+            verify(control(quick, "litHighlight") !== null)
+        }
+
+        // Ruling S4: the end control of the automatic line (an empty field)
+        // dismisses it; the toggle opens it again, the keyboard control
+        // returns to Typing.
+        function test_barDismissAutoLine() {
+            var bar = smartBar({"emptyField": true})
+            barShows(bar, "tools")
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.toolsLatched, false)
+            compare(bar.layout.toolsDismissed, true, "dismissed")
+            barShows(bar, "typing")
+            compare(iconOf(control(bar, "endSlot")), "icon-m-menu", "the toggle")
+            compare(bar.layout.ran, [], "no tool ran")
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.toolsLatched, true)
+            barShows(bar, "tools")
+            mouseClick(control(bar, "endSlot"))
+            barShows(bar, "typing")
+            compare(bar.layout.toolsDismissed, true)
+            bar.layout.toolsDismissed = false   // as the layout does when the field changes
+            barShows(bar, "tools")
+        }
+
+        // The same in a field that never predicts (the plain handler).
+        function test_barDismissNoPrediction() {
+            var bar = smartBar({"predicts": false})
+            barShows(bar, "tools")
+            mouseClick(control(bar, "endSlot"))
+            barShows(bar, "typing")
+            compare(bar.layout.toolsDismissed, true)
+        }
+
+        // A layout without toolsDismissed: the end control still ends the
+        // latch, without an error.
+        function test_barDismissWithoutLayoutState() {
+            var bar = smartBar()
+            var layout = createTemporaryQmlObject('import QtQuick 2.15; Item {'
+                + ' property var toolsLine: ["emoji", "edit"]; property string openTool: "";'
+                + ' property bool toolsLatched: true; property double lastCharacterPress: 0;'
+                + ' function runTool(tool, held) {} }', root)
+            bar.layout = layout
+            barShows(bar, "tools")
+            mouseClick(control(bar, "endSlot"))
+            compare(layout.toolsLatched, false)
+            barShows(bar, "typing")
         }
 
         // No tap right after a character key: the toggle, the quick slot and
@@ -1250,20 +892,40 @@ Item {
             compare(control(bar, "toolLine").x, control(bar, "endSlot").width)
         }
 
-        // ParrotfishKeyboard.qml is never made here: its tool row glue,
-        // checked by its text.
-        function test_layoutPutsToolHeaderFirst() {
+        // ParrotfishKeyboard.qml is never made here: its smart bar glue,
+        // checked by its text (tst_strip makes it).
+        function test_layoutHasNoToolRow() {
             var x = new XMLHttpRequest()
             x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/ParrotfishKeyboard.qml"), false)
             x.send()
             var text = x.responseText
             var numbers = text.search(/id: numberRow\s/)   // not numberRowConfig
             verify(numbers > 0, "the layout's text")
-            verify(text.indexOf("import \"tools\"") >= 0, "the tool row's files")
-            var header = text.indexOf("ToolHeader {")
-            verify(header >= 0, "a tool header")
-            verify(header < numbers, "first of the layout's own children")
-            verify(text.indexOf("useTopItem: !splitActive && !toolRowOn") >= 0, "Jolla's bar loader off with the row")
+            compare(text.indexOf("import \"tools\""), -1, "no tool row files")
+            compare(text.indexOf("ToolHeader"), -1, "no tool header")
+            compare(text.indexOf("tool-row"), -1, "the tool-row setting is never read")
+            compare(text.indexOf("toolRow"), -1, "nor its height")
+            verify(text.indexOf("useTopItem: !splitActive\n") >= 0, "Jolla's bar loader on unless split")
+            verify(text.indexOf("barBottom: splitActive ? 0 : Theme.itemSizeSmall") >= 0, "where the bar ends")
+            var strip = text.indexOf("TranslateStrip {")
+            verify(strip > 0 && strip < numbers, "the strip above the rows")
+            var items = text.match(/\n    (?!ConfigurationValue|Connections|Timer)[A-Z][A-Za-z]* \{/)
+            verify(items !== null && items[0] === "\n    TranslateStrip {", "the strip first of the layout's own children")
+            verify(/KeySettings\.keyHeight\([^;]*_keyRows, strip\)/.test(text), "_scaleKeyHeight passes the strip only")
+            verify(text.indexOf("KeySettings.stripCap") < 0, "the strip counted by KeySettings.keyHeight")
+            // The smart bar's state, one source.
+            var api = ["property var toolsLine: Tools.line(", "property bool toolsLatched",
+                       "property bool toolsDismissed", "property double lastCharacterPress",
+                       "property string openTool: Tools.openTool(", "property bool toolsLeft: _keysLeft",
+                       "function runTool(tool, held)"]
+            for (var a = 0; a < api.length; ++a)
+                verify(text.indexOf(api[a]) >= 0, api[a])
+            verify(/"translate": [^\n]*Translator\.available/.test(text), "translate only with a pack")
+            verify(/toolsLine\.indexOf\("translate"\) >= 0/.test(text), "runTool opens the strip from the line")
+            verify(/lastCharacterPress = Clock\.now\(\)/.test(text), "stamped with the bar's clock")
+            verify(/Tools\.latchAfterKey\(/.test(text), "the next character key returns to Typing")
+            verify(/if \(closed\.indexOf\("translate"\) >= 0[^)]*\)\s*translateSession\.end\(\)/.test(text),
+                   "the strip closed by the panels")
             // One panel at a time, by Tools.panelsClosedBy: voice too (two
             // panels would make the keyboard twice as tall).
             var panels = ["emoji", "clipboard", "edit", "voice"]
@@ -1687,24 +1349,6 @@ Item {
 
         // The translation strip's tool row glue in ParrotfishKeyboard.qml,
         // checked by its text (tst_strip.qml runs it in the real layout).
-        function test_layoutHostsTranslateTool() {
-            var x = new XMLHttpRequest()
-            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/ParrotfishKeyboard.qml"), false)
-            x.send()
-            var text = x.responseText
-            var header = text.indexOf("ToolHeader {")
-            var strip = text.indexOf("TranslateStrip {")
-            verify(header > 0 && strip > header, "the strip under the tool row and its bar")
-            verify(strip < text.search(/id: numberRow\s/), "above the rows")
-            verify(/"translate": [^\n]*Translator\.available/.test(text), "the key only with a pack")
-            verify(/tool === "translate"/.test(text), "runTool knows it")
-            verify(/row\.exempt: /.test(text), "the translate key taps while the strip blocks the row")
-            verify(/if \(closed\.indexOf\("translate"\) >= 0[^)]*\)\s*translateSession\.end\(\)/.test(text),
-                   "closed by the panels")
-            verify(text.indexOf("KeySettings.stripCap") < 0, "the strip counted by KeySettings.keyHeight")
-            verify(/toolRowHeight \+ strip\)/.test(text), "with the tool row")
-        }
-
         function test_clipboardAges() {
             ClipboardHistory.add("old", Clock.now() - 12 * 60000)
             showClipboard(["new"])
