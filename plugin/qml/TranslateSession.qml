@@ -120,6 +120,9 @@ QtObject {
         }
         accepting = true
         Translator.translate(_strip.text)
+        // Failed already: no state change tells (a retry must not finalise later).
+        if (Translator.state === "failed")
+            accepting = false
         // The same text as the last translation: answered at once.
         if (accepting && _current())
             _finalise()
@@ -203,8 +206,10 @@ QtObject {
 
     // The app reset the input method under a live preedit: as an OK on
     // what the field holds now (nothing more is sent, the strip empties).
+    // A reset right after the live preedit was sent is the app's answer to
+    // it (ruling 18a): the session goes on.
     function _appReset() {
-        if (!_open || _live.shown === "")
+        if (!_open || _live.shown === "" || _live.ownReset())
             return
         _live.abandon()
         _pause.stop()

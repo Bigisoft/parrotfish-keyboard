@@ -2785,10 +2785,80 @@ Item {
             openStrip()
             type("Hallo")
             waitResult("en:Hallo")
+            Clock.advance(400)   // not right after the preedit: the user's doing
+            var preedits = MInputMethodQuick.preedits.length
+            var commits = MInputMethodQuick.commits.length
             MInputMethodQuick.inputMethodReset()
             verify(session.open)
             compare(session.field.text, "")
             compare(session.live.shown, "")
+            compare(MInputMethodQuick.preedits.length, preedits, "nothing sent")
+            compare(MInputMethodQuick.commits.length, commits)
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        // A reset right after the live preedit (Sailfish Browser resets after
+        // each): the strip stays, and what the app may have committed is
+        // replaced by the next preedit.
+        function test_translateOwnResetKeepsStrip() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            verify(session.open)
+            compare(session.field.text, "Hallo")
+            compare(session.live.shown, "en:Hallo")
+            type(" ")
+            waitResult("en:Hallo ")
+            compare(MInputMethodQuick.preedits[MInputMethodQuick.preedits.length - 1],
+                    ["en:Hallo ", -8, 8, undefined], "in place of the text shown")
+            MInputMethodQuick.commits = []
+            session.accept()
+            compare(MInputMethodQuick.committedText, "en:Hallo ")
+            compare(MInputMethodQuick.commits, [[undefined, undefined, undefined]], "an ordinary commit then")
+        }
+
+        function test_translateOkAfterOwnReset() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            MInputMethodQuick.commits = []
+            verify(session.accept())
+            compare(MInputMethodQuick.committedText, "en:Hallo")
+            compare(MInputMethodQuick.commits, [[-8, 8, undefined]], "in place of the text shown")
+            compare(session.field.text, "")
+        }
+
+        // OK while the helper has failed already: no later result finalises.
+        function test_translateOkAfterFailure() {
+            nativeField()
+            openStrip()
+            type("!crash")
+            session.accept()
+            tryCompare(Translator, "state", "failed", 3000)
+            verify(!session.accepting)
+            session.accept()
+            tryCompare(Translator, "state", "failed", 3000)
+            verify(!session.accepting, "not waiting")
+            Translator.refresh()
+            wait(500)
+            compare(MInputMethodQuick.committedText, "")
+            verify(!session.accepting)
+        }
+
+        // Backspace in an empty strip: nothing reaches the app's text.
+        function test_translateBackspaceEmptyStrip() {
+            nativeField()
+            MInputMethodQuick.surroundingText = "ok"
+            MInputMethodQuick.cursorPosition = 2
+            openStrip()
+            verify(backspace() === true, "kept from Jolla's keyboard")
+            compare(MInputMethodQuick.sentKeys.length, 0)
+            compare(MInputMethodQuick.committedText, "")
+            compare(session.field.text, "")
         }
 
         function test_translateHideCloses() {
