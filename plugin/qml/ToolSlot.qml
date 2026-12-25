@@ -78,7 +78,14 @@ BackgroundItem {
                 : "image://theme/" + slot.iconName
         highlighted: slot.highlighted
         onStatusChanged: if (status === Image.Error && slot.iconName === "icon-m-language-choice")
-                             slot._noLanguageIcon = true
+                             languageFallback.start()
+    }
+
+    // Later: the status changes while source is being bound.
+    Timer {
+        id: languageFallback
+        interval: 0
+        onTriggered: slot._noLanguageIcon = true
     }
 
     Image {
