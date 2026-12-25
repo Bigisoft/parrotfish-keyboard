@@ -46,6 +46,7 @@ Item {
         // The translation strip (plugin/qml/TranslateSession.qml), as the layout's.
         property QtObject translateSession: TranslateSession { inUse: letters.layoutInUse }
         readonly property bool stripOpen: translateSession.open
+        property real stripHeight: 140
         // The smart bar's state, a stand-in for ParrotfishKeyboard.qml's
         // (tst_strip.qml tests the real one): the tools the tests list, run
         // as the layout runs them, for the handler in `toolsHandler`.
@@ -3207,6 +3208,59 @@ Item {
                 verify(part.indexOf("bottomMargin: verticalContainer.reserved") > 0, parts[i])
             }
             compare(column.split("bottom: verticalGridButton.top").length, 3, "the hint and the candidates")
+        }
+
+        // Jolla gives the column the whole layout's height, the translation
+        // strip at its top included: with the strip open all the column has
+        // starts under it, else it would cover the strip and take its taps.
+        function test_columnStartsUnderTheStrip() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                withNumbers.toolsHandler = hs[i]
+                withNumbers.toolsLatched = false
+                withNumbers.toolsDismissed = true   // no automatic line
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                try {
+                    var tools = named(column, "toolsColumn")
+                    var list = findIn(column, function(c) { return c.canRemove !== undefined && c.orientation !== undefined })
+                    var parts = [tools, list]
+                    if (hs[i] === handler) {
+                        parts.push(childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined }))
+                        parts.push(childOf(column, function(c) { return c.covering !== undefined && c.drag !== undefined }))
+                    }
+                    var bottoms = []
+                    for (var j = 0; j < parts.length; ++j) {
+                        verify(parts[j], i + ": part " + j)
+                        compare(parts[j].y, 0, i + ": no strip, from the top: " + j)
+                        bottoms.push(parts[j].y + parts[j].height)
+                    }
+                    openStrip(hs[i])
+                    compare(withNumbers.stripOpen, true)
+                    for (j = 0; j < parts.length; ++j) {
+                        compare(parts[j].y, withNumbers.stripHeight, i + ": under the strip: " + j)
+                        compare(parts[j].y + parts[j].height, bottoms[j], i + ": the foot stays: " + j)
+                    }
+                    withNumbers.translateSession.drop()
+                    for (j = 0; j < parts.length; ++j)
+                        compare(parts[j].y, 0, i + ": closed, from the top again: " + j)
+                } finally {
+                    withNumbers.translateSession.drop()
+                    column.destroy()
+                    withNumbers.toolsDismissed = false
+                }
+            }
+        }
+
+        // The Pinyin column too, by its text, as above.
+        function test_pinyinColumnStartsUnderTheStrip() {
+            var text = handlerSource("handlers/ParrotfishCjkHandler.qml")
+            var column = text.slice(text.indexOf("verticalItem: Component"))
+            var parts = ["DeleteColumn", "BarHint", "VerticalPredictionListView"]
+            for (var i = 0; i < parts.length; ++i) {
+                var part = column.slice(column.indexOf(parts[i] + " {"))
+                part = part.slice(0, part.indexOf("opacity:") > 0 ? part.indexOf("opacity:") : part.length)
+                verify(part.indexOf("topMargin: verticalContainer.stripSpace") > 0, parts[i])
+            }
         }
 
         // Split's column: its Paste button is the header of its suggestions.
