@@ -199,6 +199,21 @@ Item {
         return x.responseText.split("\n").filter(function(l) { return l.indexOf(how + " ") === 0 })
     }
 
+    // A file of the test's home ("" if there is none), and a new text for it.
+    function readHomeFile(path) {
+        var x = new XMLHttpRequest()
+        x.open("GET", "file://HOMEPATH/" + path, false)
+        x.send()
+        return x.responseText
+    }
+    function writeHomeFile(path, text) {
+        var x = new XMLHttpRequest()
+        x.open("PUT", "file://HOMEPATH/" + path, true)
+        x.send(text)
+        for (var i = 0; i < 40 && x.readyState !== XMLHttpRequest.DONE; ++i)
+            testCase.wait(50)
+    }
+
     // A Backspace tap; false: left to Jolla's InputHandler, which sends a
     // plain Backspace key event.
     function backspace() {
@@ -3293,6 +3308,7 @@ Item {
             MInputMethodQuick.inputMethodReset()
             compare(session.field.text, "Hallo")
             verify(session.live.tracking)
+            MInputMethodQuick.report()   // App Support tells the field after a reset
             type(" Welt")
             waitResult("en:Hallo Welt")
             compare(MInputMethodQuick.surroundingText, "en:Hallo Welt")
@@ -3380,6 +3396,169 @@ Item {
             backspace()
             tryCompare(MInputMethodQuick, "surroundingText", "", 1000)
             verify(session.open)
+        }
+        // Ruling 26: an app's reset in an Android field that reports its
+        // text may be a tap elsewhere, reported a moment later: a newer
+        // translation waits for a report that matches, and is applied once.
+        function test_livePlainResetWaitsForReport() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            var commits = MInputMethodQuick.commits.length
+            backspace()
+            waitResult("en:Hall")
+            wait(50)
+            compare(backspacesSent(), 0, "nothing deleted before the field's report")
+            compare(MInputMethodQuick.commits.length, commits)
+            MInputMethodQuick.report()
+            tryCompare(MInputMethodQuick, "surroundingText", "en:Hall", 500)
+            wait(50)
+            compare(backspacesSent(), 1, "applied once")
+            verify(session.open)
+            compare(session.field.text, "Hall", "still tracking")
+        }
+
+        // No report after the reset: the keyboard stops, nothing sent.
+        function test_livePlainResetNoReportLoses() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            var commits = MInputMethodQuick.commits.length
+            backspace()
+            waitResult("en:Hall")
+            tryCompare(session.field, "text", "", 2000, "lost: an implicit OK")
+            wait(100)
+            compare(backspacesSent(), 0)
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo")
+        }
+
+        // Ruling 27: an Android editor deletes a whole emoji sequence with
+        // one Backspace, so one Backspace a code point would delete more.
+        // When the part to replace holds one, the keyboard stops and the
+        // field keeps what it shows.
+        function test_livePlainEmojiSequenceStops_data() {
+            return [
+                { tag: "flag", from: "a\u{1F1EE}\u{1F1F9}", to: "ab" },
+                { tag: "skin tone", from: "ok\u{1F44D}\u{1F3FD}", to: "ok\u{1F44D}" }
+            ]
+        }
+        function test_livePlainEmojiSequenceStops(data) {
+            androidLive()
+            openStrip()
+            session.field.sendCommit(data.from)
+            waitResult("en:" + data.from)
+            compare(MInputMethodQuick.surroundingText, "en:" + data.from)
+            var commits = MInputMethodQuick.commits.length
+            session.field.sendCommit(data.to, -session.field.cursorPosition, session.field.surroundingText.length)
+            compare(session.field.text, data.to)
+            tryCompare(session.field, "text", "", 2000, "lost: an implicit OK")
+            wait(50)
+            compare(backspacesSent(), 0, "no Backspace")
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            compare(MInputMethodQuick.surroundingText, "en:" + data.from)
+        }
+
+        // Ruling 28: a line break committed as plain text may be taken as
+        // Enter (a chat app sends the message): sent as a space.
+        function test_livePlainNoLineBreak() {
+            androidLive()
+            openStrip()
+            session.field.sendCommit("Hallo\nWelt")
+            waitResult("en:Hallo\nWelt")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt")
+            session.field.sendCommit("!")
+            waitResult("en:Hallo\nWelt!")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+            compare(backspacesSent(), 0, "only the new part: the field matches what was sent")
+            verify(session.accept())
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+            verify(!/[\r\n\u2028\u2029]/.test(MInputMethodQuick.committedText), "no line break committed")
+        }
+
+        // Ruling 29: another layout (the same field focused) ends the strip
+        // as X does: a native field's live preedit is committed, plain text
+        // stays.
+        function test_translateLayoutSwitchKeeps() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            withNumbers.layoutInUse = false
+            try {
+                verify(!session.open)
+                compare(MInputMethodQuick.committedText, "en:Hallo", "the live preedit committed")
+                compare(MInputMethodQuick.preedit, "")
+            } finally {
+                withNumbers.layoutInUse = true
+            }
+        }
+
+        function test_livePlainLayoutSwitchKeeps() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            var keys = MInputMethodQuick.sentKeys.length
+            var commits = MInputMethodQuick.commits.length
+            withNumbers.layoutInUse = false
+            try {
+                verify(!session.open)
+                compare(MInputMethodQuick.surroundingText, "en:Hallo")
+                compare(MInputMethodQuick.sentKeys.length, keys)
+                compare(MInputMethodQuick.commits.length, commits)
+            } finally {
+                withNumbers.layoutInUse = true
+            }
+        }
+
+        // The strip never tells a focus change: the field writer hears
+        // Maliit's, so a terminal is guessed afresh in the next field.
+        function test_translateFocusChangeReachesWriter() {
+            openStrip()
+            handler._fieldWriter._textSeen = true
+            MInputMethodQuick.focusTargetChanged(true)
+            verify(!session.open)
+            verify(!handler._fieldWriter._textSeen, "the writer heard the focus change")
+        }
+
+        // Words typed in the strip stay out of the debug slips file, as out
+        // of learning.
+        function test_translateNoSlipsLogged() {
+            openStrip()
+            var picked = slips("picked").length
+            type("helo")
+            handler.applyPrediction("hello", 0)
+            compare(session.field.text.indexOf("hello"), 0)
+            compare(slips("picked").length, picked, "no slip logged")
+        }
+
+        // The last pack deleted while the strip is open: it closes as X does.
+        function test_translateEndsWithoutPacks() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            var markers = [".local/share/parrotfish-keyboard/translate/de-en/version",
+                           ".local/share/parrotfish-keyboard/translate/es-en/version"]
+            var saved = markers.map(readHomeFile)
+            try {
+                for (var i = 0; i < markers.length; ++i)
+                    writeHomeFile(markers[i], "broken\n")
+                Translator.refresh()
+                verify(!Translator.available, "the packs are broken now")
+                verify(!session.open, "the strip closed")
+                compare(MInputMethodQuick.committedText, "en:Hallo", "the live preedit committed")
+            } finally {
+                for (var j = 0; j < markers.length; ++j)
+                    writeHomeFile(markers[j], saved[j])
+                Translator.refresh()
+            }
+            verify(Translator.available)
         }
     }
 }
