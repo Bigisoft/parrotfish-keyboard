@@ -130,6 +130,8 @@ Item {
             session.drop()
             MInputMethodQuick.active = true
             MInputMethodQuick.hiddenText = false
+            // Another field: the layout forgets a password field seen before.
+            MInputMethodQuick.focusTargetChanged(true)
             MInputMethodQuick.contentType = Maliit.FreeTextContentType
             MInputMethodQuick.surroundingText = ""
             MInputMethodQuick.cursorPosition = 0
