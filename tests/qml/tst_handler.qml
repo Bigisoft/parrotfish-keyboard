@@ -2905,26 +2905,30 @@ Item {
         // toggle's place) stays itself; no quick slot, no empty line.
         function test_barPasswordSingleTool() {
             var top = smartBar()
-            var bar = toolsBarIn(top)
-            withNumbers.toolsLine = ["edit"]
-            context("Hi ")
-            type(":)")
-            verify(handler.emoticonBefore !== null)
-            MInputMethodQuick.hiddenText = true
-            compare(bar.offer, "", "a hidden field")
-            MInputMethodQuick.hiddenText = false
-            withNumbers.passwordField = true
-            compare(bar.offer, "", "a password field shown")
-            verify(!named(bar, "quickSlot").visible, "no quick slot")
-            var end = named(bar, "endSlot")
-            verify(end.visible)
-            compare(end.tool, "edit", "the single tool")
-            compare(bar.reserved, 140)
-            MInputMethodQuick.surroundingTextValid = true
-            MInputMethodQuick.surroundingText = ""
-            compare(bar.mode, "typing", "no empty line")
-            withNumbers.passwordField = false
-            top.destroy()
+            try {
+                var bar = toolsBarIn(top)
+                withNumbers.toolsLine = ["edit"]
+                context("Hi ")
+                type(":)")
+                verify(handler.emoticonBefore !== null)
+                MInputMethodQuick.hiddenText = true
+                compare(bar.offer, "", "a hidden field")
+                MInputMethodQuick.hiddenText = false
+                withNumbers.passwordField = true
+                compare(bar.offer, "", "a password field shown")
+                verify(!named(bar, "quickSlot").visible, "no quick slot")
+                var end = named(bar, "endSlot")
+                verify(end.visible)
+                compare(end.tool, "edit", "the single tool")
+                compare(bar.reserved, 140)
+                MInputMethodQuick.surroundingTextValid = true
+                MInputMethodQuick.surroundingText = ""
+                compare(bar.mode, "typing", "no empty line")
+            } finally {
+                // Also when a check fails: later tests need a normal field.
+                withNumbers.passwordField = false
+                top.destroy()
+            }
         }
 
         // The text editing panel's button, in split's middle column: only

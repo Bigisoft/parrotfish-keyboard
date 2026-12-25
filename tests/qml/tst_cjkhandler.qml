@@ -470,13 +470,14 @@ Item {
 
         // Where the layout says its bar ends (barBottom): split landscape
         // has none, the grid starts at the layout's top, closed from the
-        // middle column.
+        // middle column. The stand-in says useTopItem: barBottom wins over
+        // the fallback, which would put the grid Theme.itemSizeSmall lower.
         function test_gridUnderTheBar() {
             typeLetters("nihao")
             tryVerify(function() { return findEngine().rowCount() > 1 }, 3000)
             var own = keyboard.layout
             keyboard.layout = Qt.createQmlObject('import QtQuick 2.15; Item { property bool emojiView: false;'
-                + ' property bool useTopItem: false; property bool splitActive: true; property int barBottom: 0 }',
+                + ' property bool useTopItem: true; property bool splitActive: true; property int barBottom: 0 }',
                 root)
             handler.gridOpen = true
             verify(findGrid() !== null)

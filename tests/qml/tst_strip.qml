@@ -1039,10 +1039,11 @@ Item {
         }
 
         function test_otherHandlerNoStrip() {
+            keyboard.inputHandler = translatingHandler
             verify(parrotfish.translateAllowed)
+            verify(parrotfish.toolsLine.indexOf("translate") >= 0, "before: the translate slot")
             canvas.layoutModel = { "inputHandlers": { "PARROTFISH": otherHandler } }
             verify(!parrotfish.translateAllowed)
-            keyboard.inputHandler = translatingHandler
             compare(parrotfish.toolsLine.indexOf("translate"), -1, "no translate slot in the bar's line")
         }
 
