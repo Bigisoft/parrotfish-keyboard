@@ -13,6 +13,7 @@ Item {
     property bool down: false
     property bool chosen: false
     property string label
+    property string secondary   // a second name, small, under the label
     property string icon
     property real fontSize: Theme.fontSizeSmall
 
@@ -25,17 +26,31 @@ Item {
         visible: control.down
     }
 
-    Label {
-        anchors.fill: parent
-        anchors.leftMargin: Theme.paddingSmall
-        anchors.rightMargin: Theme.paddingSmall
+    Column {
+        anchors {
+            left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
+            leftMargin: Theme.paddingSmall; rightMargin: Theme.paddingSmall
+        }
         visible: control.icon === ""
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-        font.pixelSize: control.fontSize
-        color: control.down || control.chosen ? Theme.highlightColor : Theme.primaryColor
-        text: control.label
+
+        Label {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            font.pixelSize: control.fontSize
+            color: control.down || control.chosen ? Theme.highlightColor : Theme.primaryColor
+            text: control.label
+        }
+        Label {
+            objectName: "secondary"
+            width: parent.width
+            visible: control.secondary !== ""
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            font.pixelSize: Theme.fontSizeExtraSmall
+            color: control.down || control.chosen ? Theme.secondaryHighlightColor : Theme.secondaryColor
+            text: control.secondary
+        }
     }
 
     Icon {

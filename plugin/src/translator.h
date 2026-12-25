@@ -56,9 +56,10 @@ public:
     // Translates text; "" drops the result.
     Q_INVOKABLE void translate(const QString &text);
     Q_INVOKABLE void swap();
-    // The language's own name, from the catalog ("English" for en), else
-    // the code.
+    // The language's own name and its English one, from the catalog
+    // ("English" for en), else the code.
     Q_INVOKABLE QString nativeName(const QString &code) const;
+    Q_INVOKABLE QString englishName(const QString &code) const;
     // Drops the text and its translation, the helper's too.
     Q_INVOKABLE void clear();
 
@@ -77,8 +78,12 @@ private:
     void drop();
     void setStatus(const QString &state, const QString &error = QString(), const QString &language = QString());
 
+    struct Names { QString native, english; };
+    Names names(const QString &code) const;
+
     HelperProcess *m_helper;
-    mutable QHash<QString, QString> m_names;   // by code, read on first use
+    mutable QHash<QString, Names> m_names;   // by code
+    mutable bool m_namesRead = false;        // the catalog is read once
     bool m_available = false;
     QStringList m_languages;
     QString m_from;

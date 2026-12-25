@@ -86,14 +86,25 @@ void Translator::swap()
 
 QString Translator::nativeName(const QString &code) const
 {
+    return names(code).native;
+}
+
+QString Translator::englishName(const QString &code) const
+{
+    return names(code).english;
+}
+
+Translator::Names Translator::names(const QString &code) const
+{
     // English is in every pair, so the catalog has no entry for it.
     if (code == QStringLiteral("en"))
-        return QStringLiteral("English");
-    if (m_names.isEmpty()) {
+        return {QStringLiteral("English"), QStringLiteral("English")};
+    if (!m_namesRead) {
+        m_namesRead = true;
         for (const TranslateLanguage &language : TranslateStore::catalog(TranslatePaths::catalog()))
-            m_names.insert(language.code, language.native);
+            m_names.insert(language.code, {language.native, language.name});
     }
-    return m_names.value(code, code);
+    return m_names.value(code, {code, code});
 }
 
 void Translator::refresh()

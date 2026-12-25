@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // The strip's From and To picker, in place of the key rows: the installed
-// languages and English. A tap picks, a drag scrolls. Touches are read from
+// languages and English, by their own names with the English name under
+// each. A tap picks, a drag scrolls. Touches are read from
 // Jolla's touch area as in ../voice/VoicePanel.qml.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
@@ -16,7 +17,14 @@ Item {
     property Item layout: null
 
     readonly property QtObject session: layout ? layout.translateSession : null
-    readonly property var codes: Translator.languages
+    // Sorted by the languages' own names (Translator.languages is by code).
+    readonly property var codes: {
+        var sorted = Array.prototype.slice.call(Translator.languages)
+        sorted.sort(function(a, b) {
+            return Translator.nativeName(a).localeCompare(Translator.nativeName(b))
+        })
+        return sorted
+    }
     readonly property string side: layout ? layout.pickerSide : "from"
     readonly property int columns: layout && !layout.portraitMode ? 6 : 3
     readonly property real _cellWidth: width / columns
@@ -105,6 +113,7 @@ Item {
         }
         onCanceled: {
             if (TouchArea.point(touchPoints, grid._pointId)) {
+                keyboard.interactive = true
                 grid._pressed = ""
                 grid._pointId = -1
             }
@@ -125,6 +134,7 @@ Item {
                 down: grid._pressed === modelData
                 chosen: modelData === (grid.side === "from" ? Translator.from : Translator.to)
                 label: Translator.nativeName(modelData)
+                secondary: Translator.englishName(modelData) !== label ? Translator.englishName(modelData) : ""
             }
         }
     }

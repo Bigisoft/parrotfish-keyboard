@@ -130,6 +130,7 @@ Item {
         }
         onCanceled: {
             if (TouchArea.point(touchPoints, strip._pointId)) {
+                keyboard.interactive = true
                 strip._pressed = ""
                 strip._pointId = -1
             }
