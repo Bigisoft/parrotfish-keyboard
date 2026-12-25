@@ -37,6 +37,8 @@ Item {
         property bool emojiView: false
         property bool editView: false
         property bool editAllowed: true   // the column's edit button
+        property bool clipboardView: false
+        property bool clipboardAllowed: true   // and its clipboard button
         property bool passwordField: false
         property bool layoutInUse: true
         property bool translateAllowed: true
@@ -2742,17 +2744,20 @@ Item {
         // Split landscape's middle column (verticalItem): its ToolsBar
         // (vertical) with the handler's facts. While the tool line shows
         // (the split emoji key held, or as in the bar), the column's
-        // suggestions fade and its edit button goes: the line has the tool,
-        // twice would be one too many.
+        // suggestions and hint fade and its clipboard and edit buttons go:
+        // the line has those tools, twice would be one too many.
         function test_columnToolLine() {
             var hs = [handler, plainHandler]
             for (var i = 0; i < hs.length; ++i) {
                 withNumbers.toolsHandler = hs[i]
-                withNumbers.toolsLine = ["emoji", "edit", "translate"]
+                withNumbers.toolsLine = ["emoji", "clipboard", "edit", "translate"]
                 withNumbers.toolsLatched = false
                 withNumbers.toolsDismissed = true   // no automatic line to start with
                 withNumbers.emojiView = false
                 withNumbers.editView = false
+                Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                 "/apps/parrotfish-keyboard/autocorrect": "normal",
+                                 "/apps/parrotfish-keyboard/clipboard-history": true }
                 var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
                 try {
                     var tools = named(column, "toolsColumn")
@@ -2763,21 +2768,61 @@ Item {
                     var edit = findIn(column, function(c) { return c.iconSource !== undefined && c.available !== undefined })
                     var list = findIn(column, function(c) { return c.canRemove !== undefined && c.orientation !== undefined })
                     verify(edit !== null && list !== null, i + ": the column's parts")
+                    var clip = findIn(column, function(c) { return String(c).indexOf("ClipboardBarButton") === 0 })
+                    verify(clip !== null, i + ": the clipboard button")
                     compare(tools.mode, "typing")
                     verify(edit.visible, i + ": the edit button while typing")
+                    verify(clip.visible, i + ": the clipboard button while typing")
                     compare(list.opacity, 1)
                     withNumbers.toolsLatched = true
                     compare(tools.mode, "tools", i + ": latched")
                     verify(!edit.visible, i + ": not twice")
+                    verify(!clip.visible, i + ": nor the clipboard")
                     tryCompare(list, "opacity", 0)
                     compare(list.enabled, false)
                     withNumbers.toolsLatched = false
                     compare(tools.mode, "typing")
                     verify(edit.visible, i + ": back")
+                    verify(clip.visible, i + ": both")
                     tryCompare(list, "opacity", 1)
+
+                    // The handler's facts, as they change.
+                    compare(tools.emptyField, false, i + ": no text reported")
+                    MInputMethodQuick.surroundingTextValid = true
+                    compare(tools.emptyField, true, i + ": reported empty")
+                    compare(tools.appSuggestions, false)
+                    MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+                    compare(tools.appSuggestions, true, i + ": the app's suggestions")
+                    MInputMethodQuick.extensions = ({})
+                    compare(tools.appSuggestions, false)
+                    compare(tools.hint, false)
+                    compare(tools.deleting, false)
+                    if (hs[i] !== handler)
+                        continue
+                    handler.deleteDrag.hinting = true
+                    compare(tools.deleting, true, "a Backspace drag")
+                    handler.deleteDrag.hinting = false
+                    compare(tools.deleting, false)
+                    var hint = childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined })
+                    verify(hint !== null, "the column's hint")
+                    Dconf.values = { "/apps/parrotfish-keyboard/languages": "ru" }   // none for these keys
+                    tryCompare(tools, "hint", true)
+                    verify(hint.visible)
+                    compare(hint.opacity, 1)
+                    withNumbers.toolsLatched = true
+                    tryCompare(hint, "opacity", 0)
+                    compare(hint.enabled, false, "no tap on a hidden hint")
+                    withNumbers.toolsLatched = false
+                    tryCompare(hint, "opacity", 1)
                 } finally {
                     column.destroy()
                     withNumbers.toolsDismissed = false
+                    withNumbers.toolsLatched = false
+                    handler.deleteDrag.hinting = false
+                    MInputMethodQuick.extensions = ({})
+                    MInputMethodQuick.surroundingTextValid = false
+                    Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                     "/apps/parrotfish-keyboard/autocorrect": "normal" }
                 }
             }
         }

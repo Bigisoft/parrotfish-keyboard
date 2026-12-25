@@ -84,6 +84,7 @@ Item {
             property bool toolsDismissed: false
             property bool toolsBlocked: false
             property bool toolsLeft: false
+            property bool stripOpen: false
             property double lastCharacterPress: 0
             property int longPressDelay: 400
             property var ran: []
@@ -1024,6 +1025,33 @@ Item {
             compare(bar.layout.ran, [["edit", false]], "a plain tap")
         }
 
+        // Ruling S5 in the column: while the translation strip is open the
+        // automatic line never shows; a latch still does.
+        function test_columnStripOpen() {
+            var bar = toolColumn({"emptyField": true}, {"stripOpen": true})
+            barShows(bar, "typing")
+            bar.layout.toolsLatched = true
+            barShows(bar, "tools")
+            bar.layout.toolsLatched = false
+            barShows(bar, "typing")
+            bar.layout.stripOpen = false
+            barShows(bar, "tools")
+        }
+
+        // Ruling S4 in the column: the keyboard control dismisses the
+        // automatic line until the layout clears the dismissal.
+        function test_columnDismissAutoLine() {
+            var bar = toolColumn({"emptyField": true})
+            barShows(bar, "tools")
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.toolsDismissed, true, "dismissed")
+            barShows(bar, "typing")
+            compare(control(bar, "endSlot"), null, "nothing left in the column")
+            compare(bar.layout.ran, [], "no tool ran")
+            bar.layout.toolsDismissed = false   // as the layout does when the field changes
+            barShows(bar, "tools")
+        }
+
         // MiddleColumn holds the column's ToolsBar and tells the handler's
         // column content when to step aside.
         function test_middleColumnHostsToolLine() {
@@ -1068,6 +1096,7 @@ Item {
             var layout = createTemporaryQmlObject('import QtQuick 2.15; Item { property bool splitActive: true;'
                 + ' property bool emojiAllowed: true; property bool emojiView: false;'
                 + ' property bool toolsLatched: false; property int longPressDelay: 400;'
+                + ' property bool toolsBlocked: false;'
                 + ' property var toolsLine: ["emoji", "clipboard", "edit"] }', root)
             for (var k in layoutProps || {})
                 layout[k] = layoutProps[k]
@@ -1130,6 +1159,41 @@ Item {
             } finally {
                 keyboard.inputHandler = null
             }
+        }
+
+        // A touch given up by the touch area, or slid off onto another key,
+        // neither latches the line nor opens emoji.
+        function test_splitKeyCancelled() {
+            var key = splitKey()
+            var layout = key.layout
+            press(key)
+            cancel(key)
+            wait(layout.longPressDelay + 100)
+            compare(layout.toolsLatched, false, "cancelled: no hold")
+            compare(layout.emojiView, false, "cancelled: no tap")
+            var other = createTemporaryQmlObject('import QtQuick 2.15; Item { property bool pressed: false }', root)
+            press(key)
+            slide(key, other)
+            wait(layout.longPressDelay + 100)
+            compare(layout.toolsLatched, false, "slid off: no hold")
+            compare(layout.emojiView, false, "slid off: no tap")
+            keyboard.lastPressedKey = null
+            tap(key)
+            compare(layout.emojiView, true, "the next tap as ever")
+        }
+
+        // Voice input or pinyin composing (toolsBlocked): a hold latches
+        // nothing, which would show the line only after the candidate was
+        // picked. The release is a tap, as before.
+        function test_splitKeyBlocked() {
+            var key = splitKey({"toolsBlocked": true})
+            var layout = key.layout
+            hold(key, layout.longPressDelay + 100)
+            compare(layout.toolsLatched, false, "no latch while blocked")
+            compare(layout.emojiView, true, "a tap")
+            layout.toolsBlocked = false
+            hold(key, layout.longPressDelay + 100)
+            compare(layout.toolsLatched, true, "free again: the line")
         }
 
         // ParrotfishKeyboard.qml is never made here: its smart bar glue,
