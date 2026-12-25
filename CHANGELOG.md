@@ -5,6 +5,20 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.2.5 (2026-12-25)
+
+A test build of a fork, not a Parrotfish release: 1.6.2.4 with a lower
+translation strip.
+
+- The open translation strip takes two rows in portrait instead of three,
+  so the keys move up less: your text with OK, and under it the language
+  codes, the translation and X. Copy, Cut, Paste and Select all take the
+  lower row while something is selected. Landscape keeps its one row.
+- The strip also closes, sending nothing more, when an app marks the field
+  as a password only by its input hint.
+- Split landscape: e-mail and address fields, which have no emoji key, get
+  the tools button at the foot of the middle column.
+
 ## 1.6.2.4 (2026-12-25)
 
 A test build of a fork, not a Parrotfish release: 1.6.2.3 with the tools
