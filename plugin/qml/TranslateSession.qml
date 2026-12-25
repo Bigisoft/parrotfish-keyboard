@@ -227,17 +227,32 @@ QtObject {
         _edit(function() { _strip.sendCommit("") })
     }
     function paste() {
+        if (!Clipboard.text)
+            return   // nothing to paste: a selection stays
         _edit(function() { _strip.sendCommit(Clipboard.text) })
     }
 
+    // `change` between editBegin() and editEnd(). Inside an edit already
+    // (a handle being dragged), a word typed meanwhile with another finger
+    // goes into the strip first, as at editBegin(): else the move would
+    // take its letters while the handler still types them.
     function _edit(change) {
         if (!_open)
             return
         var nested = _editing
-        editBegin()
+        if (nested)
+            _finishWord()
+        else
+            editBegin()
         change()
         if (!nested)
             editEnd()
+    }
+
+    function _finishWord() {
+        var typing = _strip.preedit !== "" || (_handler && typeof _handler.preedit === "string" && _handler.preedit !== "")
+        if (typing && _handler && typeof _handler.cursorSlideBegin === "function")
+            _handler.cursorSlideBegin()
     }
 
     function _close() {

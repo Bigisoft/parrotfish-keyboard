@@ -66,8 +66,9 @@ QtObject {
 
     // The cursor and the anchor at `cursor`, then the text: `text`. Where
     // the text shrinks the cursor moves first (a handler reading the field
-    // on a change never sees it past the end), and the anchor always before
-    // the cursor (no selection seen in between).
+    // on a change never sees it past the end). The anchor is set before the
+    // cursor, so a handler that hears the cursor's change sees the final
+    // anchor with it.
     function _place(text, cursor) {
         if (text.length < surroundingText.length) {
             anchorPosition = cursor

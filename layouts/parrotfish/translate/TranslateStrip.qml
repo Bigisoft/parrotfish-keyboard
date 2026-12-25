@@ -90,14 +90,25 @@ Item {
     // How far the line is scrolled (the cursor kept in sight).
     property real _scroll: 0
     readonly property real sourceScroll: _scroll
-    // Paste and Select all, after a long press on the cursor's handle.
+    // Paste and Select all, after a long press on the cursor's handle or
+    // where there is no word.
     property bool _pasteControls: false
 
-    // Copy, Cut, Paste and Select all, in place of the languages.
-    readonly property bool editControls: field !== null && (field.hasSelection || _pasteControls)
-    readonly property var _editNames: field !== null && field.hasSelection
-                                      ? ["copy", "cut", "paste", "selectAll"] : ["paste", "selectAll"]
-    readonly property real _editWidth: (landscapeForm ? 3 * _row : closeControl.x) / _editNames.length
+    // Copy, Cut, Paste and Select all, in place of the languages: Copy and
+    // Cut with a selection, Paste with something on the clipboard (as
+    // Silica's fields), Select all with text.
+    readonly property var _editNames: {
+        if (field === null || (!field.hasSelection && !_pasteControls))
+            return []
+        var names = field.hasSelection ? ["copy", "cut"] : []
+        if (Clipboard.text)
+            names.push("paste")
+        if (field.text !== "")
+            names.push("selectAll")
+        return names
+    }
+    readonly property bool editControls: _editNames.length > 0
+    readonly property real _editWidth: (landscapeForm ? 3 * _row : closeControl.x) / Math.max(1, _editNames.length)
 
     function _controlAt(point) {
         var controls = [fromControl, swapControl, toControl, copyControl, cutControl, pasteControl,
@@ -229,16 +240,18 @@ Item {
 
     // The handle taken goes to `point`: the cursor, or the end of the
     // selection it holds (the ends never cross).
+    // Through the session, which first puts in a word typed meanwhile with
+    // another finger.
     function _dragTo(point) {
         var index = _indexAt(point)
         if (_grab === "cursor") {
-            field.select(index, index)
+            session.moveCursor(index, index)
         } else if (_grab === "start") {
             var end = field.selectionEnd
-            field.select(end, index < end ? index : field.boundary(end - 1, -1))
+            session.moveCursor(end, index < end ? index : field.boundary(end - 1, -1))
         } else if (_grab === "end") {
             var start = field.selectionStart
-            field.select(start, index > start ? index : field.boundary(start + 1, 1))
+            session.moveCursor(start, index > start ? index : field.boundary(start + 1, 1))
         }
     }
 
@@ -310,10 +323,13 @@ Item {
             return
         _held = true
         _lastTap = 0
-        if (_grab === "cursor")
+        if (_grab === "cursor") {
             _pasteControls = true
-        else if (_grab === "")
+        } else if (_grab === "") {
             session.selectWordAt(_indexAt(_lastPoint))
+            if (!field.hasSelection)
+                _pasteControls = true   // no word there: Paste and Select all
+        }
     }
 
     Timer {
