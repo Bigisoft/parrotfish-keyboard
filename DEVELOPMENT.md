@@ -133,6 +133,7 @@ Sanitizers: configure a second tree with
 ```sh
 voice/fetch-deps.sh        # once: voice input's prebuilt libraries (aarch64)
 cjk/fetch-deps.sh          # once: Chinese input's sources (aarch64; built in the RPM)
+ci/build-translate-engine.sh sdk   # once per engine pin: the translation engine (aarch64, Docker)
 sfdk config target=SailfishOS-5.1.0.11-aarch64
 sfdk build                 # RPM in RPMS/
 ```
@@ -263,7 +264,54 @@ through `ci/build-rpm.sh`, which also runs locally with Docker:
 ci/build-rpm.sh aarch64      # or armv7hl; RPM in out/ (the image is about 3 GB)
 ```
 
-For aarch64 it runs `voice/fetch-deps.sh` and `cjk/fetch-deps.sh` first.
+For aarch64 it runs `voice/fetch-deps.sh` and `cjk/fetch-deps.sh` first,
+and stops at once if `translate/prebuilt` is missing.
+
+### The translation engine
+
+The aarch64 package's translation helper `parrotfish-translate` is linked
+with Mozilla's Bergamot engine, built beforehand into `translate/prebuilt/`
+by `ci/build-translate-engine.sh`, because it takes 15 to 30 minutes:
+
+- `sdk` (the default): in the Sailfish SDK image, with the target's
+  compiler, `cmake`, `ninja` and `pcre2-devel`: `translate/fetch-deps.sh`,
+  then `translate/build-deps.sh` under scratchbox2. Result: the engine's
+  static libraries and `engine.cmake` in `translate/prebuilt/prefix`, and
+  their notices in `translate/prebuilt/licenses`. The RPM build links the
+  helper with them (`-DPARROTFISH_TRANSLATE_PREFIX`).
+- `zig` (the fallback, proved by the feasibility study): on plain Ubuntu,
+  zig 0.13 cross-compiles for aarch64 with glibc 2.28 and its `generic`
+  CPU (zig reads `-march` as a CPU name; this is the plain armv8-a baseline)
+  (`translate/zig-aarch64.cmake`), PCRE2 10.39 statically, the engine and
+  then the helper itself. Result: the stripped helper in
+  `translate/prebuilt/bin`, which the RPM build installs as it is
+  (`-DPARROTFISH_TRANSLATE_PREBUILT_HELPER`, the spec passes it when the
+  file is there), and the notices (with PCRE2's and LLVM's C++ library's).
+
+In CI the Release workflow's job `engine` runs
+`.github/workflows/translate-engine.yml`. A real release builds the engine
+afresh from the pinned sources every time and neither reads nor writes the
+Actions cache (`use_cache` false), so that no other run's cache entry can
+end up in a signed package. Dry runs (`use_cache` true) keep
+`translate/prebuilt` in the cache, keyed on the method, the SDK release and the hashes
+of the pins, the patch, the build scripts and the toolchain (with `zig`,
+also the helper's sources, since that route builds the helper): only the
+first dry run after one of them changes builds the engine. Its artifact
+`translate-engine-aarch64` is downloaded into `translate/prebuilt` by the
+aarch64 RPM build; `ci/build-rpm.sh` refuses a finished helper in
+`translate/prebuilt/bin` unless `TRANSLATE_METHOD=zig` (release.yml passes
+the chosen method), so the SDK route never ships a binary it didn't link.
+To force the zig route, run Release with
+`engine_method` set to `zig` (with `dry_run` to only try it), or change the
+`method` default in `translate-engine.yml` and the `engine_method` default
+in `release.yml`, with the reason here.
+
+A dry run (Release with `dry_run`) builds and checks the packages on any
+branch without the version gates, the provenance signature or a draft: its
+run is named "Release (dry run)" and its packages are the artifacts
+`dry-run-rpm-aarch64` and `dry-run-rpm-armv7hl`, which
+`language-packages.yml` never takes (it also verifies the provenance of
+the packages it attaches).
 
 With dictionaries in `prebuilt/` (copy `build/data/*.pfd` and
 `build/data/inputs.sha256` there), the RPM's build copies them instead of

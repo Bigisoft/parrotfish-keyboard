@@ -34,6 +34,9 @@ Item {
     property real _startY
     property bool _sliding: false
     property QtObject _handler: null   // the handler told of the slide
+    // The field the cursor moves in: the keyboard's handler's (the
+    // translation strip's while it is open), else the app's.
+    readonly property QtObject _field: keyboard.inputHandler && keyboard.inputHandler.field ? keyboard.inputHandler.field : MInputMethodQuick
     property int _way: 0               // the way it last went: -1 or 1; 0 not yet
     // Finger movement not yet turned into characters; where and when the
     // finger was last seen; its smoothed speed.
@@ -78,16 +81,16 @@ Item {
     }
 
     Connections {
-        target: spaceCursor._pointId !== -1 ? MInputMethodQuick : null
+        target: spaceCursor._pointId !== -1 ? spaceCursor._field : null
         onFocusTargetChanged: spaceCursor._stop()
     }
 
     CursorRoom {
         id: room
-        field: MInputMethodQuick
+        field: spaceCursor._field
         onArrow: {
             ++spaceCursor._sent
-            MInputMethodQuick.sendKey(way < 0 ? Qt.Key_Left : Qt.Key_Right, 0, "", Maliit.KeyClick)
+            spaceCursor._field.sendKey(way < 0 ? Qt.Key_Left : Qt.Key_Right, 0, "", Maliit.KeyClick)
         }
         onReady: spaceCursor._moveSteps()
         onNote: spaceCursor._log(message)
@@ -144,7 +147,7 @@ Item {
     }
 
     function _allowed() {
-        if (FieldText.android(MInputMethodQuick))
+        if (FieldText.android(_field))
             return false
         var handler = keyboard.inputHandler
         return !handler || typeof handler.canSlideCursor !== "function" || handler.canSlideCursor()

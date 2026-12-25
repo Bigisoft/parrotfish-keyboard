@@ -25,5 +25,13 @@ QtObject {
     readonly property color secondaryHighlightColor: "#5aa0c8"
     readonly property color highlightBackgroundColor: "#0077b3"
     readonly property color highlightDimmerColor: "#00283c"
+    readonly property real itemSizeExtraSmall: 70 * pixelRatio
+    readonly property real itemSizeMedium: 100 * pixelRatio
+    readonly property real horizontalPageMargin: 24 * pixelRatio
+    readonly property real fontSizeExtraSmall: 20 * pixelRatio
+    readonly property real iconSizeMedium: 64 * pixelRatio
+    readonly property real iconSizeLarge: 96 * pixelRatio
+    readonly property color secondaryColor: "#b0b0b0"
+    function dp(v) { return v * pixelRatio }
     function rgba(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
 }

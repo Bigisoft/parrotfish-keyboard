@@ -12,6 +12,10 @@ import "fieldtext.js" as FieldText
 QtObject {
     id: drag
 
+    // The field deleted in: the app's, or the translation strip's (not
+    // `field`: fieldChanged is a signal of its own).
+    property QtObject fieldObject: MInputMethodQuick
+
     property bool dragging: false
     // What the bar shows: the deleted text, and some text before it.
     property string marked: ""
@@ -72,7 +76,7 @@ QtObject {
     property bool _finishing: false
 
     property Connections _focus: Connections {
-        target: MInputMethodQuick
+        target: drag.fieldObject
         onFocusTargetChanged: drag.stop()
     }
 
@@ -234,7 +238,7 @@ QtObject {
         dismiss()
         note("drag: " + (text.length + pending.length) + " characters restored")
         if (text !== "")
-            MInputMethodQuick.sendCommit(text)
+            fieldObject.sendCommit(text)
         restored(pending, before + text)
     }
 
@@ -357,7 +361,7 @@ QtObject {
         if (want < had)
             _remove(before.substring(0, had), had - want)
         else if (want > had)
-            MInputMethodQuick.sendCommit(before.substring(had, want))
+            fieldObject.sendCommit(before.substring(had, want))
         if (want !== had)
             fieldChanged()
         if (pendingWanted && !_pendingVisible) {
@@ -376,15 +380,15 @@ QtObject {
         // A line break as the commit's text may be taken as Enter: as at the start.
         if (rest > 0 && !/[\n\r\u2028\u2029]/.test(text.charAt(rest - 1))) {
             var keep = text.substring(rest - EmojiUtil.codePointBefore(text, rest).length, rest)
-            MInputMethodQuick.sendCommit(keep, -(n + keep.length), n + keep.length)
+            fieldObject.sendCommit(keep, -(n + keep.length), n + keep.length)
             return
         }
         // At the start or after a line break: all but the first character, then it.
         var gone = text.substring(rest)
         var first = gone.substring(0, gone.length >= 2 && EmojiUtil.codePointBefore(gone, 2).length === 2 ? 2 : 1)
         if (n > first.length)
-            MInputMethodQuick.sendCommit(first, -n, n)
-        MInputMethodQuick.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+            fieldObject.sendCommit(first, -n, n)
+        fieldObject.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
     }
 
     // Where the step that ends at `end` starts: the spaces before `end`, and

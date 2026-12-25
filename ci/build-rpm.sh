@@ -8,6 +8,12 @@
 # RPM's build copies them if their inputs match instead of building them
 # (data/CMakeLists.txt); they are the same files on any machine.
 #
+# For aarch64, the translation engine must be in translate/prebuilt
+# (ci/build-translate-engine.sh); a finished helper there
+# (translate/prebuilt/bin, the zig route) is used only with
+# TRANSLATE_METHOD=zig, so that the SDK route never ships a binary it didn't
+# link itself.
+#
 #   ci/build-rpm.sh <aarch64|armv7hl> [Sailfish OS release, default 5.1.0.11]
 set -eu
 
@@ -18,6 +24,15 @@ image=coderus/sailfishos-platform-sdk-$arch:$release
 cd "$(dirname "$0")/.."
 # Voice's prebuilt libraries and Chinese input's sources (aarch64 only)
 if [ "$arch" = aarch64 ]; then
+    # The translation engine is built beforehand (long, and cached in CI).
+    if [ ! -f translate/prebuilt/prefix/engine.cmake ] && [ ! -f translate/prebuilt/bin/parrotfish-translate ]; then
+        echo "translate/prebuilt is missing: run ci/build-translate-engine.sh sdk (or zig) first" >&2
+        exit 1
+    fi
+    if [ -e translate/prebuilt/bin/parrotfish-translate ] && [ "${TRANSLATE_METHOD:-sdk}" != zig ]; then
+        echo "translate/prebuilt/bin/parrotfish-translate is a prebuilt helper, but TRANSLATE_METHOD is not zig: refused" >&2
+        exit 1
+    fi
     voice/fetch-deps.sh
     cjk/fetch-deps.sh
     python3 -I tools/data/chinese-release.py fetch data/chinese.json cjk/data   # the offline package

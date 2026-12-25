@@ -23,3 +23,7 @@ __pycache__/
 # Chinese input: the engine's sources and the pinyin data, never committed
 /cjk/deps/
 /cjk/data/
+
+# Translation engine: its sources and the built libraries, never committed
+/translate/deps/
+/translate/prebuilt/

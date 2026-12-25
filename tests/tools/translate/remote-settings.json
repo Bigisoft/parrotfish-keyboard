@@ -1,0 +1,469 @@
+{
+ "data": [
+  {
+   "name": "lex.50.50.azen.s2t.bin",
+   "version": "3.0a1",
+   "fileType": "lex",
+   "architecture": "tiny",
+   "sourceLanguage": "az",
+   "targetLanguage": "en",
+   "filter_expression": "env.channel == 'default' || env.channel == 'nightly'",
+   "decompressedHash": "d534a8a29537e2539cac09d23360f27291765a030d424e108b9b0cabaa593672",
+   "decompressedSize": 4820648,
+   "attachment": {
+    "hash": "fad58bcdb71a8383bcb4d110ec1f612c4b4315e5ad7850f7906762f8de1bc7ee",
+    "size": 1617609
+   }
+  },
+  {
+   "name": "model.azen.intgemm.alphas.bin",
+   "version": "3.0a1",
+   "fileType": "model",
+   "architecture": "tiny",
+   "sourceLanguage": "az",
+   "targetLanguage": "en",
+   "filter_expression": "env.channel == 'default' || env.channel == 'nightly'",
+   "decompressedHash": "fff0b00229e42e3df56be33ec903013aea80dbdd8fc0c3673f6249ab6102490f",
+   "decompressedSize": 17141051,
+   "attachment": {
+    "hash": "e5d6b2ccd3c62cb979b490cad7393ab44e12ae23c3cf0318f5652da477078f60",
+    "size": 12548876
+   }
+  },
+  {
+   "name": "vocab.azen.spm",
+   "version": "3.0a1",
+   "fileType": "vocab",
+   "architecture": "tiny",
+   "sourceLanguage": "az",
+   "targetLanguage": "en",
+   "filter_expression": "env.channel == 'default' || env.channel == 'nightly'",
+   "decompressedHash": "9ae0beed517ad39a95b4e1ae95be4ddfdeba8b004139886d40a3a50874e16aa6",
+   "decompressedSize": 835773,
+   "attachment": {
+    "hash": "dc3f8a572ae43906b0e33287a3f586913048d667caea4839ec5f6ba571e616f4",
+    "size": 355866
+   }
+  },
+  {
+   "name": "lex.50.50.azen.s2t.bin",
+   "version": "3.1",
+   "fileType": "lex",
+   "architecture": "base-memory",
+   "sourceLanguage": "az",
+   "targetLanguage": "en",
+   "filter_expression": "",
+   "decompressedHash": "d534a8a29537e2539cac09d23360f27291765a030d424e108b9b0cabaa593672",
+   "decompressedSize": 4820648,
+   "attachment": {
+    "hash": "fad58bcdb71a8383bcb4d110ec1f612c4b4315e5ad7850f7906762f8de1bc7ee",
+    "size": 1617609
+   }
+  },
+  {
+   "name": "model.azen.intgemm.alphas.bin",
+   "version": "3.1",
+   "fileType": "model",
+   "architecture": "base-memory",
+   "sourceLanguage": "az",
+   "targetLanguage": "en",
+   "filter_expression": "",
+   "decompressedHash": "21d16602a6b21738d2f750e918bc369b01d83e3d11d4ad1f9ce0a9c99599f50c",
+   "decompressedSize": 31561787,
+   "attachment": {
+    "hash": "6a05bff1756ec62293abf382e0c3ed379208cd30c7f955dd7f62ec85016be040",
+    "size": 22591895
+   }
+  },
+  {
+   "name": "vocab.azen.spm",
+   "version": "3.1",
+   "fileType": "vocab",
+   "architecture": "base-memory",
+   "sourceLanguage": "az",
+   "targetLanguage": "en",
+   "filter_expression": "",
+   "decompressedHash": "9ae0beed517ad39a95b4e1ae95be4ddfdeba8b004139886d40a3a50874e16aa6",
+   "decompressedSize": 835773,
+   "attachment": {
+    "hash": "dc3f8a572ae43906b0e33287a3f586913048d667caea4839ec5f6ba571e616f4",
+    "size": 355866
+   }
+  },
+  {
+   "name": "lex.50.50.deen.s2t.bin",
+   "version": "3.0",
+   "fileType": "lex",
+   "architecture": "base-memory",
+   "sourceLanguage": "de",
+   "targetLanguage": "en",
+   "filter_expression": "",
+   "decompressedHash": "113b98460468360cca68c042e1cddf49c4e1931cbb975ed04349c9a3bd607010",
+   "decompressedSize": 4945796,
+   "attachment": {
+    "hash": "a308bd1cae2bf372a352d2e37b9ba286616d2cf386d14bdf848b54f8eb1d7408",
+    "size": 1953706
+   }
+  },
+  {
+   "name": "model.deen.intgemm.alphas.bin",
+   "version": "3.0",
+   "fileType": "model",
+   "architecture": "base-memory",
+   "sourceLanguage": "de",
+   "targetLanguage": "en",
+   "filter_expression": "",
+   "decompressedHash": "3e6f7c2c2425d10824797270b382bee718ff34af2cab9308841c82ca46dc6f20",
+   "decompressedSize": 31561787,
+   "attachment": {
+    "hash": "1a1d3db174f2e555a2d5d11abc303cc839a84dace2de1dcc46d65e3a217d3a7c",
+    "size": 21611407
+   }
+  },
+  {
+   "name": "vocab.deen.spm",
+   "version": "3.0",
+   "fileType": "vocab",
+   "architecture": "base-memory",
+   "sourceLanguage": "de",
+   "targetLanguage": "en",
+   "filter_expression": "",
+   "decompressedHash": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c",
+   "decompressedSize": 810073,
+   "attachment": {
+    "hash": "688bd61fce9ff1a1f93b81f0f039f9a850a3f345b0a82e044a743ff48b71ffbc",
+    "size": 352776
+   }
+  },
+  {
+   "name": "lex.50.50.enaz.s2t.bin",
+   "version": "3.0",
+   "fileType": "lex",
+   "architecture": "tiny",
+   "sourceLanguage": "en",
+   "targetLanguage": "az",
+   "filter_expression": "",
+   "decompressedHash": "f87f5de2674cf48562df60843a658e0000bedfd75aa8ffa5e251e2cb1321f255",
+   "decompressedSize": 3332384,
+   "attachment": {
+    "hash": "aed12058b8df65887e7aed37427f1d5b326e8cffb6be49a9bfbf317175610f55",
+    "size": 1237985
+   }
+  },
+  {
+   "name": "model.enaz.intgemm.alphas.bin",
+   "version": "3.0",
+   "fileType": "model",
+   "architecture": "tiny",
+   "sourceLanguage": "en",
+   "targetLanguage": "az",
+   "filter_expression": "",
+   "decompressedHash": "9c87aa09ff4f81c320993fe412624ca3584fe9ccf5371247d64f1117dffcf168",
+   "decompressedSize": 17141051,
+   "attachment": {
+    "hash": "5a7d65f4386ee9d03dc9f3b990449628746fba474b88304e82d7bba21ad43fa9",
+    "size": 13140610
+   }
+  },
+  {
+   "name": "vocab.enaz.spm",
+   "version": "3.0",
+   "fileType": "vocab",
+   "architecture": "tiny",
+   "sourceLanguage": "en",
+   "targetLanguage": "az",
+   "filter_expression": "",
+   "decompressedHash": "afc1f4d7d20cd04addd3bc605acfdb83afbf62fb76d1a6bbc94cf42bf0286108",
+   "decompressedSize": 835729,
+   "attachment": {
+    "hash": "bfec71a3da13a6b72775bc3162fe6d908b5b14c51dfd47fdfaf56753c4f8e539",
+    "size": 355945
+   }
+  },
+  {
+   "name": "lex.50.50.enaz.s2t.bin",
+   "version": "3.1",
+   "fileType": "lex",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "az",
+   "filter_expression": "",
+   "decompressedHash": "6b2f36c13a98c677af7a5f4e0087636fe2af44e004dd142add1ac2207cfa8ad1",
+   "decompressedSize": 3166552,
+   "attachment": {
+    "hash": "e65500e0cd2b921d90e30e14ad9b438db1f2899c04042c43f74c98677f0771a4",
+    "size": 1231393
+   }
+  },
+  {
+   "name": "model.enaz.intgemm.alphas.bin",
+   "version": "3.1",
+   "fileType": "model",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "az",
+   "filter_expression": "",
+   "decompressedHash": "fcf1f5f36dd586db7078e938252f17ecb90ae6f2d1b28952fc3878738f81336a",
+   "decompressedSize": 31561787,
+   "attachment": {
+    "hash": "1b9afa8d56267a864d07923117eda992b393c02e6ac5757ec936c87a74983f3b",
+    "size": 22508721
+   }
+  },
+  {
+   "name": "vocab.enaz.spm",
+   "version": "3.1",
+   "fileType": "vocab",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "az",
+   "filter_expression": "",
+   "decompressedHash": "ebe0ebd2e652a03e2f23c2209b8c297930df2c5da9391c4afe7762ec04af899a",
+   "decompressedSize": 840767,
+   "attachment": {
+    "hash": "91e9c36e7a2179410aaac03b877cd0895888099979954f20cd749f3ef26f9a5f",
+    "size": 356843
+   }
+  },
+  {
+   "name": "lex.50.50.ende.s2t.bin",
+   "version": "3.0",
+   "fileType": "lex",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "de",
+   "filter_expression": "",
+   "decompressedHash": "7ed39f1cffbd68a27ddf05bbfe068de2060f1d7e69f1a20e27ae923551dd7393",
+   "decompressedSize": 4347672,
+   "attachment": {
+    "hash": "a483b34d541dc8d4097cbfafbb188d68ee54d68368b96ed2e3d1e16bcfad40aa",
+    "size": 1696246
+   }
+  },
+  {
+   "name": "model.ende.intgemm.alphas.bin",
+   "version": "3.0",
+   "fileType": "model",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "de",
+   "filter_expression": "",
+   "decompressedHash": "8df29d9494d19f47fd5d97c6a73474c6f657e9f81c1a607c431d02befdf3810f",
+   "decompressedSize": 31561787,
+   "attachment": {
+    "hash": "db0fa25f3767efdf913ad7d213adf51702a87fb9b07f5e6c64fc4dc13c2eb2cf",
+    "size": 22461496
+   }
+  },
+  {
+   "name": "vocab.ende.spm",
+   "version": "3.0",
+   "fileType": "vocab",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "de",
+   "filter_expression": "",
+   "decompressedHash": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c",
+   "decompressedSize": 810073,
+   "attachment": {
+    "hash": "688bd61fce9ff1a1f93b81f0f039f9a850a3f345b0a82e044a743ff48b71ffbc",
+    "size": 352776
+   }
+  },
+  {
+   "name": "lex.50.50.enja.s2t.bin",
+   "version": "3.0",
+   "fileType": "lex",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "ja",
+   "filter_expression": "",
+   "decompressedHash": "edfb7eb47b98a2689b804ab3614c31b24f1257aa54b1154da3d85e1ae8152d9f",
+   "decompressedSize": 4128360,
+   "attachment": {
+    "hash": "8954d5b63432366992b22ad2aaa11895e2643014835049fe677655540a705915",
+    "size": 1751977
+   }
+  },
+  {
+   "name": "model.enja.intgemm.alphas.bin",
+   "version": "3.0",
+   "fileType": "model",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "ja",
+   "filter_expression": "",
+   "decompressedHash": "59ae659f9bb63e4f81f474fe3c03d3f4499434b5f9e779fab7c12a45f31fd562",
+   "decompressedSize": 43849787,
+   "attachment": {
+    "hash": "f92259b9904812350b71f440c3328f3e2e856f31c1a3ab6002756380dd908e00",
+    "size": 32431590
+   }
+  },
+  {
+   "name": "srcvocab.enja.spm",
+   "version": "3.0",
+   "fileType": "srcvocab",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "ja",
+   "filter_expression": "",
+   "decompressedHash": "970c98d174fc01e0339fbabbf45af36a4be3f26f819ec1a5ea1189f71e091889",
+   "decompressedSize": 796275,
+   "attachment": {
+    "hash": "dd1e93d625d9a8d8a42f75255343f302ea37527933eda1a490652b66a7408a64",
+    "size": 345747
+   }
+  },
+  {
+   "name": "trgvocab.enja.spm",
+   "version": "3.0",
+   "fileType": "trgvocab",
+   "architecture": "base-memory",
+   "sourceLanguage": "en",
+   "targetLanguage": "ja",
+   "filter_expression": "",
+   "decompressedHash": "3b3d9f8f3a034d98d0a476f1794fa79c01e4e98a967ceb6777a66ba2d03ec1e1",
+   "decompressedSize": 827144,
+   "attachment": {
+    "hash": "5384abf34f0e1298f795bd14909a577272059041e60f91a5eb10500e35d0ee98",
+    "size": 361180
+   }
+  },
+  {
+   "name": "lex.50.50.jaen.s2t.bin",
+   "version": "3.0",
+   "fileType": "lex",
+   "architecture": "base",
+   "sourceLanguage": "ja",
+   "targetLanguage": "en",
+   "filter_expression": "env.appinfo.OS != 'Android'",
+   "decompressedHash": "8f858a72fcbaa476c582577b04d6f5f89d645d2335b0b4a794c2706d4b1f75ff",
+   "decompressedSize": 9346816,
+   "attachment": {
+    "hash": "e6715f3e8a9d2ff08004b8185305de73906d7c31352f99a7f0424b4bf96a9422",
+    "size": 3358329
+   }
+  },
+  {
+   "name": "model.jaen.intgemm.alphas.bin",
+   "version": "3.0",
+   "fileType": "model",
+   "architecture": "base",
+   "sourceLanguage": "ja",
+   "targetLanguage": "en",
+   "filter_expression": "env.appinfo.OS != 'Android'",
+   "decompressedHash": "a9bf800679bba570520e1161d7b4fbfcb957add32ca35812134add85689752ad",
+   "decompressedSize": 59504955,
+   "attachment": {
+    "hash": "c0c9f2e48979f022e16271049d96dbef9aa28f8fddc2d1db8fa0c399dec903f7",
+    "size": 41929252
+   }
+  },
+  {
+   "name": "vocab.jaen.spm",
+   "version": "3.0",
+   "fileType": "vocab",
+   "architecture": "base",
+   "sourceLanguage": "ja",
+   "targetLanguage": "en",
+   "filter_expression": "env.appinfo.OS != 'Android'",
+   "decompressedHash": "5cb217758bae05877bb3f0c2f612e4e7c1e4cb03c10db11f4a47098d7ae62919",
+   "decompressedSize": 1443222,
+   "attachment": {
+    "hash": "f41f32e36f879643a47fedbd0616fa12f416da62e23af8620ee4fc7705217acc",
+    "size": 617539
+   }
+  },
+  {
+   "name": "lex.50.50.jaen.s2t.bin",
+   "version": "3.1",
+   "fileType": "lex",
+   "architecture": "base-memory",
+   "sourceLanguage": "ja",
+   "targetLanguage": "en",
+   "filter_expression": "env.appinfo.OS == 'Android'",
+   "decompressedHash": "525f412f0d210536c2933c78ae395fa0bf2b5ee6cc5dda61ebc2e79410ebaee4",
+   "decompressedSize": 9348172,
+   "attachment": {
+    "hash": "571403c44adfa4d545e9e4d537e0e7e56ab6bc3858669db7545c70b0bf39f31e",
+    "size": 3359102
+   }
+  },
+  {
+   "name": "model.jaen.intgemm.alphas.bin",
+   "version": "3.1",
+   "fileType": "model",
+   "architecture": "base-memory",
+   "sourceLanguage": "ja",
+   "targetLanguage": "en",
+   "filter_expression": "env.appinfo.OS == 'Android'",
+   "decompressedHash": "3a603e20bfe1be86071913f9e23ab5129075bc0a8490151020ac4821e4f17302",
+   "decompressedSize": 43977787,
+   "attachment": {
+    "hash": "dadb385632174c77ab57c130c9e3cab1cd1a6874fe85b799a8b0af439fe78c91",
+    "size": 31973916
+   }
+  },
+  {
+   "name": "vocab.jaen.spm",
+   "version": "3.1",
+   "fileType": "vocab",
+   "architecture": "base-memory",
+   "sourceLanguage": "ja",
+   "targetLanguage": "en",
+   "filter_expression": "env.appinfo.OS == 'Android'",
+   "decompressedHash": "5cb217758bae05877bb3f0c2f612e4e7c1e4cb03c10db11f4a47098d7ae62919",
+   "decompressedSize": 1443222,
+   "attachment": {
+    "hash": "f41f32e36f879643a47fedbd0616fa12f416da62e23af8620ee4fc7705217acc",
+    "size": 617539
+   }
+  },
+  {
+   "name": "lex.50.50.nnen.s2t.bin",
+   "version": "3.0a1",
+   "fileType": "lex",
+   "architecture": "tiny",
+   "sourceLanguage": "nn",
+   "targetLanguage": "en",
+   "filter_expression": "env.channel == 'default' || env.channel == 'nightly'",
+   "decompressedHash": "b19abe7154430c1ee321e29391b14b2752c3350c3fbfcd1caf1ef7a0f9a30a97",
+   "decompressedSize": 1506236,
+   "attachment": {
+    "hash": "bdf2998b050f1ee63285857932d890ca13c17b0e62d4d984b7d5c10034d7d6bc",
+    "size": 564863
+   }
+  },
+  {
+   "name": "model.nnen.intgemm.alphas.bin",
+   "version": "3.0a1",
+   "fileType": "model",
+   "architecture": "tiny",
+   "sourceLanguage": "nn",
+   "targetLanguage": "en",
+   "filter_expression": "env.channel == 'default' || env.channel == 'nightly'",
+   "decompressedHash": "17550943381bdfae30b1d8ee29b33b2da2c9ae4d4b9749e2e66b2946e27dce7d",
+   "decompressedSize": 12980780,
+   "attachment": {
+    "hash": "1fb6735e5adf11272ade8e6315cd486ec94d3158d1d73ebf69b76dd25e5a7864",
+    "size": 10465316
+   }
+  },
+  {
+   "name": "vocab.nnen.spm",
+   "version": "3.0a1",
+   "fileType": "vocab",
+   "architecture": "tiny",
+   "sourceLanguage": "nn",
+   "targetLanguage": "en",
+   "filter_expression": "env.channel == 'default' || env.channel == 'nightly'",
+   "decompressedHash": "14625622062046b7c44eb79652efb113518bf4b52fa1b98a949934b7a94b0273",
+   "decompressedSize": 510942,
+   "attachment": {
+    "hash": "38af31a9b9bf55810fc9eba6181dbef91195c309085e2c728c3cc5facfb3d8bf",
+    "size": 225949
+   }
+  }
+ ]
+}

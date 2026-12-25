@@ -40,19 +40,36 @@ Source0:    %{name}-%{version}.tar.bz2
 # libime's Boost headers, kenlm's MIT parts (THIRD-PARTY.md).
 %global cjklicense AND BSL-1.0%{!?voicelicense: AND MIT}
 %endif
+# Offline translation: aarch64 only, the helper linked with the engine
+# ci/build-translate-engine.sh built into translate/prebuilt before the
+# build; left out of Chum's builds, as voice.
+%global translate 0
+%ifarch aarch64
+%if 0%{!?_chum:1}
+%global translate 1
+%endif
+%endif
+%if %{translate}
+# Bergamot's MPL-2.0, Marian's bundled zlib; LGPL-3.0-or-later for the
+# helper and MIT for Marian when voice hasn't named them (THIRD-PARTY.md).
+%global translatelicense AND MPL-2.0 AND Zlib%{!?voicelicense: AND LGPL-3.0-or-later AND MIT}
+%endif
 # The emulator (i486, never released; not Chum's i486 builds): the layout
 # with a stand-in helper that speaks the protocol (cjk/helper/fakesession.cpp),
-# and voice input's stand-in (voice/helper/standin.cpp).
+# voice input's stand-in (voice/helper/standin.cpp) and translation's
+# (translate/helper/engine-standin.cpp).
 %global cjkui %{cjk}
 %global voiceui %{voice}
+%global translateui %{translate}
 %ifarch %{ix86}
 %if 0%{!?_chum:1}
 %global cjkui 1
 %global voiceui 1
+%global translateui 1
 %endif
 %endif
 # After voicelicense: tags are read where they stand.
-License:    LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR%{?voicelicense: %{voicelicense}}%{?cjklicense: %{cjklicense}}
+License:    LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR%{?voicelicense: %{voicelicense}}%{?cjklicense: %{cjklicense}}%{?translatelicense: %{translatelicense}}
 # The private libraries of voice (sherpa-onnx, onnxruntime) and Chinese
 # input (libime, fcitx5-utils) are neither provided to nor required from
 # other packages.
@@ -86,6 +103,10 @@ BuildRequires:  boost-static
 BuildRequires:  bzip2-devel
 BuildRequires:  libzstd-devel
 BuildRequires:  gettext
+%endif
+%if %{translate}
+# The translation engine's sentence splitter (ssplit), linked dynamically.
+BuildRequires:  pkgconfig(libpcre2-8)
 %endif
 Requires:   jolla-keyboard
 Requires:   qt5-qtdeclarative
@@ -291,6 +312,10 @@ cmake -S . -B build-rpm \
     -DPARROTFISH_CJK_UI=%{cjkui} \
     -DPARROTFISH_CJK_PACKAGE_DATA=%{cjk} \
     -DPARROTFISH_CJK_PREFIX=$PWD/build-cjk/prefix \
+    -DPARROTFISH_TRANSLATE=%{translate} \
+    -DPARROTFISH_TRANSLATE_UI=%{translateui} \
+    -DPARROTFISH_TRANSLATE_PREFIX=$PWD/translate/prebuilt/prefix \
+    $(test -f translate/prebuilt/bin/parrotfish-translate && echo -DPARROTFISH_TRANSLATE_PREBUILT_HELPER=$PWD/translate/prebuilt/bin/parrotfish-translate) \
     -DPARROTFISH_VERSION=%{version}
 cmake --build build-rpm -- %{?_smp_mflags}
 
@@ -374,6 +399,16 @@ fi
 %license voice/licenses/*
 %{_libdir}/%{name}-voice
 %{_datadir}/%{name}-voice
+%endif
+%if %{translateui}
+%{_libexecdir}/%{name}-translate
+%endif
+%if %{translate}
+%license translate/prebuilt/licenses/*
+%if !%{voice}
+# The same LGPL-3.0 and GPL-3.0 texts as voice's: listed once.
+%license translate/licenses/*
+%endif
 %endif
 %if %{cjk}
 %license build-cjk/licenses/* cjk/licenses/*

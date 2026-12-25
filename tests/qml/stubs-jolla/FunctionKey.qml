@@ -11,7 +11,6 @@ KeyBase {
 
     property alias icon: icon
     property alias background: background
-    property bool separator
 
     keyType: KeyType.FunctionKey
     showPopper: false

@@ -31,6 +31,24 @@ function sameEnd(a, b) {
     return a.length < near || b.length < near ? a === b : a.slice(-200) === b.slice(-200)
 }
 
+// Code points in `text` (a surrogate pair counts once): one Backspace each.
+function codePoints(text) {
+    return text.replace(/[\uDC00-\uDFFF]/g, "").length
+}
+
+// Whether `before`, the text before the cursor, may be a late report of
+// the field while `expected` was typed: it ends as `expected` does with up
+// to `maxLag` of its last characters still missing.
+function laggingEnd(before, expected, maxLag) {
+    var tail = before.slice(-20)
+    for (var lag = 0; lag <= maxLag && lag <= expected.length; ++lag) {
+        var state = expected.substring(0, expected.length - lag)
+        if (tail.length > 0 ? state.slice(-tail.length) === tail : state === "")
+            return true
+    }
+    return false
+}
+
 // The field's text is reported and nothing is selected.
 function readable(mim) {
     return mim.surroundingTextValid && !mim.hasSelection

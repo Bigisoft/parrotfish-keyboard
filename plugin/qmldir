@@ -21,3 +21,7 @@ PredictionItem 1.0 PredictionItem.qml
 PredictionDelegate 1.0 PredictionDelegate.qml
 PredictionColumnDelegate 1.0 PredictionColumnDelegate.qml
 MiddleColumn 1.0 MiddleColumn.qml
+StripField 1.0 StripField.qml
+LiveOutput 1.0 LiveOutput.qml
+TranslateSession 1.0 TranslateSession.qml
+TranslateBarButton 1.0 TranslateBarButton.qml

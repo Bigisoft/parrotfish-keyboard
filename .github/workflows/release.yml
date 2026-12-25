@@ -10,10 +10,26 @@
 # packages' links, followed by GitHub's generated notes (contributors, full
 # changelog link). Publishing the draft starts language-packages.yml, which
 # takes the language packages from this run's artifact rpm-aarch64.
+#
+# dry_run: on any branch, without the version gates, and without signing,
+# drafting or attaching anything: the builds and the package checks only.
+# Its run is named "Release (dry run)" and its packages dry-run-rpm-<arch>,
+# so that language-packages.yml never takes them for a release's.
 name: Release
+run-name: ${{ inputs.dry_run && 'Release (dry run)' || 'Release' }}
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and check only (no gates, no draft release)
+        type: boolean
+        default: false
+      engine_method:
+        description: How the translation engine is built (sdk, or the zig fallback)
+        type: choice
+        options: [sdk, zig]
+        default: sdk
 
 permissions:
   contents: read
@@ -33,9 +49,15 @@ jobs:
           # All of the history, to compare the commit with main
           fetch-depth: 0
       - id: spec
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           version=$(sed -n 's/^Version:[[:space:]]*//p' rpm/parrotfish-keyboard.spec)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: $version, no release gates"
+            exit 0
+          fi
           case "$version" in
             *~*)
               echo "::error::$version is a test version; a release has no ~ suffix"
@@ -60,8 +82,17 @@ jobs:
     needs: version
     uses: ./.github/workflows/checks.yml
 
+  # The translation engine for the aarch64 package (cached between runs).
+  engine:
+    needs: version
+    uses: ./.github/workflows/translate-engine.yml
+    with:
+      method: ${{ inputs.engine_method || 'sdk' }}
+      # A release builds it afresh; only dry runs take it from the cache.
+      use_cache: ${{ inputs.dry_run }}
+
   build:
-    needs: [version, checks]
+    needs: [version, checks, engine]
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -75,7 +106,15 @@ jobs:
         with:
           name: dictionaries
           path: prebuilt
+      - if: matrix.arch == 'aarch64'
+        uses: actions/download-artifact@v8
+        with:
+          name: translate-engine-aarch64
+          path: translate/prebuilt
       - run: ci/build-rpm.sh ${{ matrix.arch }} "$SFOS_RELEASE"
+        env:
+          # A prebuilt helper is taken only from the zig route.
+          TRANSLATE_METHOD: ${{ inputs.engine_method || 'sdk' }}
       # Both builds make the same noarch language packages: only aarch64's
       # are kept (artifact rpm-aarch64, for language-packages.yml), as two
       # copies downloaded into one folder at once overwrite each other.
@@ -83,7 +122,7 @@ jobs:
         run: rm -f out/*.noarch.rpm
       - uses: actions/upload-artifact@v7
         with:
-          name: rpm-${{ matrix.arch }}
+          name: ${{ inputs.dry_run && 'dry-run-' || '' }}rpm-${{ matrix.arch }}
           path: out/*.rpm
           if-no-files-found: error
 
@@ -98,7 +137,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: rpm-*
+          pattern: ${{ inputs.dry_run && 'dry-run-' || '' }}rpm-*
           path: rpms
           merge-multiple: true
       # Every package whole (header and payload digests) before it's
@@ -108,20 +147,39 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends rpm > /dev/null
           ls -l rpms
           rpm -K --nosignature rpms/*.rpm
+          # Offline translation's helper: in the aarch64 package, not in
+          # armv7hl's. (Here-strings, not pipes: grep -q stopping early
+          # would fail rpm with SIGPIPE under pipefail.)
+          aarch64=$(rpm -qlp rpms/parrotfish-keyboard-[0-9]*.aarch64.rpm)
+          armv7hl=$(rpm -qlp rpms/parrotfish-keyboard-[0-9]*.armv7hl.rpm)
+          if ! grep -qx /usr/libexec/parrotfish-keyboard-translate/parrotfish-translate <<< "$aarch64"; then
+            echo "::error::the aarch64 package has no translation helper"
+            exit 1
+          fi
+          if grep -q parrotfish-keyboard-translate <<< "$armv7hl"; then
+            echo "::error::the armv7hl package has the translation helper"
+            exit 1
+          fi
       # Harpoon can refuse packages without it.
       - name: Sign the packages' build provenance
+        if: ${{ !inputs.dry_run }}
         uses: actions/attest@v4
         with:
           subject-path: rpms/*.rpm
-      # The exact sources of the Chinese input libraries in the aarch64
-      # package, with our patch: the LGPL wants them from the same place.
-      - name: Chinese input's sources
+      # The exact sources of the Chinese input libraries and of the
+      # translation engine in the aarch64 package, with our patches: the
+      # LGPL and the MPL want them from the same place.
+      - name: Chinese input's and translation's sources
         run: |
           sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd > /dev/null
           cjk/fetch-deps.sh
+          translate/fetch-deps.sh
           mkdir sources
           cp cjk/deps/downloads/*.tar.zst cjk/patches/*.patch sources/
+          cp translate/deps/downloads/* translate/patches/*.patch sources/
+          ls -l sources
       - name: Create release
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
