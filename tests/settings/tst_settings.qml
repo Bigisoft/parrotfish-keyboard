@@ -410,6 +410,7 @@ Item {
             compare(Tools.withQuick(undefined, "emoji"), "emoji clipboard edit voice translate")
             compare(Tools.withQuick("voice emoji", "nothing"), "voice emoji", "no such tool")
             compare(Tools.withQuick("voice emoji", "more"), "voice emoji")
+            compare(Tools.withQuick("nothing more", "edit"), "edit", "set, with no tool in it: only the chosen")
         }
 
         // What ends the bar in Typing.
@@ -423,7 +424,9 @@ Item {
         // The bar's mode: the first rule that matches, in this order.
         function test_toolsMode() {
             var every = {"blocked": true, "deleting": true, "panelOpen": true, "latched": true,
-                         "appSuggestions": true, "hint": true, "emptyField": true, "predicts": false}
+                         "appSuggestions": true, "hint": true, "emptyField": true, "predicts": false,
+                         "toggle": true}
+            // The mode with everything that holds, the names in `off` flipped.
             function mode(off) {
                 var s = {}
                 for (var key in every)
@@ -446,6 +449,19 @@ Item {
             compare(mode(auto.concat("emptyField")), "tools", "no prediction here")
             compare(mode(auto.concat("emptyField", "predicts")), "typing")
             compare(Tools.mode({}), "typing", "nothing said: predicts")
+
+            // No tool line without the toggle (one tool or none): never
+            // "tools"; a panel still shows its close control.
+            var tools = {"one": ["edit"], "none": []}
+            for (var name in tools) {
+                var toggle = Tools.controls(tools[name]).end === "toggle"
+                compare(Tools.mode({"toggle": toggle, "emptyField": true, "predicts": true}), "typing",
+                        name + ": an empty field")
+                compare(Tools.mode({"toggle": toggle, "predicts": false}), "typing", name + ": no prediction")
+                compare(Tools.mode({"toggle": toggle, "latched": true, "predicts": true}), "typing",
+                        name + ": the latch")
+                compare(Tools.mode({"toggle": toggle, "panelOpen": true}), "panel", name + ": a panel")
+            }
         }
 
         // The next character key returns to Typing; other keys don't.
