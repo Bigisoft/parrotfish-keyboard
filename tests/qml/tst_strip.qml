@@ -300,6 +300,7 @@ Item {
         // Pinned in the tool row, the bar's translate button goes; not
         // pinned, the button stays.
         function test_translateButtonWithToolRow() {
+            keyboard.inputHandler = translatingHandler   // the row's key needs a handler that translates
             var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
                                        + ' TranslateBarButton { height: 100 }', root)
             b.layout = parrotfish
