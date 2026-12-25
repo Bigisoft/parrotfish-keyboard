@@ -8,10 +8,13 @@
 // it is plain text, replaced on each update: the part after what the old
 // and new translation have in common is deleted with Backspace and the rest
 // committed. The keyboard follows the plain text it put in the field and
-// stops for good (lost()) when the field's reports no longer match it.
+// stops for good (lost()) when the field's reports no longer match it, or
+// when the part to delete holds an emoji sequence. Plain text never holds a
+// line break (sent as a space).
 import QtQuick 2.6
 import com.meego.maliitquick 1.0
 import "fieldtext.js" as FieldText
+import "emojiutil.js" as EmojiUtil
 import "clock.js" as Clock
 
 QtObject {
@@ -70,7 +73,8 @@ QtObject {
         interval: 0
         onTriggered: live._check()
     }
-    // No matching report within a second of the last send: lost.
+    // No matching report within a second of the last send (or of an app's
+    // reset): lost.
     property Timer _deadline: Timer {
         onTriggered: {
             if (live._lagging) {
@@ -111,7 +115,7 @@ QtObject {
         }
         _result = result
         if (mode === "plain") {
-            _replaceInserted(_prefix + result)   // also replaces an update still waiting
+            _replaceInserted(_prefix + _plainText(result))   // also replaces an update still waiting
             return
         }
         if (_shown === _prefix + result)
@@ -130,13 +134,23 @@ QtObject {
     // 5.2): not the user's doing. Nothing is sent; the shown text counts as
     // plain text in the field, tracked, and the rest of this sentence is
     // plain mode (a replacing preedit would lose letters there).
-    // Also true in a plain field whose reports tell whether its text
-    // changed (_check()), or a terminal: a reset is no change of its text.
-    // A field that reports no text: false (the reset may be the only sign).
+    // Also true in a terminal (a reset is no change of its text), and in
+    // an Android field whose reports tell whether its text changed: the
+    // reset may be a tap elsewhere, reported a moment later, so nothing is
+    // sent until a report matches (_check()), for at most a second (ruling
+    // 26). A field that reports no text: false (the reset may be the only
+    // sign).
     function ownReset() {
-        if (_startMode === "plain")
-            return (MInputMethodQuick.surroundingTextValid && FieldText.android(MInputMethodQuick))
-                    || _writer.maybeTerminal()
+        if (_startMode === "plain") {
+            if (_writer.maybeTerminal())
+                return true
+            if (!MInputMethodQuick.surroundingTextValid || !FieldText.android(MInputMethodQuick))
+                return false
+            _lagging = true
+            _deadline.interval = 1000
+            _deadline.restart()
+            return true
+        }
         if (mode !== "preedit" || _shown === "" || Clock.now() - _sentTime >= 300)
             return false
         mode = "plain"
@@ -160,7 +174,8 @@ QtObject {
     // What they have in common stays, one Backspace a code point of the
     // rest of the old, then the rest of the new is committed (ruling 20).
     // _shown is the new text before anything is sent: the field's reports
-    // in between show states on the way to it, or of the old text.
+    // in between show states on the way to it, or of the old text. An emoji
+    // sequence in the part to delete: lost, nothing sent (ruling 27).
     function _apply(text) {
         var old = _shown
         if (old === text)
@@ -170,6 +185,11 @@ QtObject {
             ++same
         if (same > 0 && /[\uD800-\uDBFF]/.test(old.charAt(same - 1)))
             --same   // not inside a surrogate pair
+        if (_sequenceAfter(old, same)) {
+            _forget()
+            lost()
+            return
+        }
         if (same < old.length)
             _earlier = _earlier.concat([old]).slice(-10)
         _shown = text
@@ -184,6 +204,25 @@ QtObject {
             MInputMethodQuick.sendCommit(text.substring(same))
         if (text === "")
             _restart()   // nothing shown: the next text decides its prefix again
+    }
+
+    // Whether part of an emoji of more than one code point (a flag, a skin
+    // tone, a ZWJ sequence, a keycap, a VS16) lies after `from` in `text`:
+    // an Android editor deletes the whole sequence with one Backspace, so
+    // one Backspace a code point would delete text before it too.
+    function _sequenceAfter(text, from) {
+        for (var end = text.length; end > from; --end) {
+            if (EmojiUtil.emojiAtEnd(text.substring(0, end)) !== "")
+                return true
+        }
+        return false
+    }
+
+    // Plain text in the field never holds a line break: an app may take a
+    // committed one as Enter (a chat sends the message). A space instead
+    // (ruling 28); a preedit keeps it.
+    function _plainText(result) {
+        return result.replace(/\r\n|[\r\n\u2028\u2029]/g, " ")
     }
 
     // The update that waited, now the field's report matches.
@@ -247,7 +286,7 @@ QtObject {
                 MInputMethodQuick.sendCommit(_shown)   // in the preedit's place
         } else if (_shown !== "") {
             if (_result !== "")
-                _replaceInserted(_prefix + _result)
+                _replaceInserted(_prefix + _plainText(_result))
             // lost() may have fired in there: the session then ended the
             // sentence and _forget() ran; forgetting again below is harmless.
             if (_pending) {
@@ -255,7 +294,7 @@ QtObject {
                 return false
             }
         } else if (_result !== "") {
-            MInputMethodQuick.sendCommit(_prefix + _result)
+            MInputMethodQuick.sendCommit(_prefix + _plainText(_result))
             _sentTime = Clock.now()
         }
         _forget()
