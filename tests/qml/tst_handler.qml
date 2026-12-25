@@ -175,15 +175,19 @@ Item {
         return MInputMethodQuick.commits.filter(function(c) {
             return c[0] === -1 && c[1] === 1 && c[2] === undefined }).length
     }
+    // The app's field reports `text` before the cursor (as an Android
+    // app: only that), and the keyboard reads it.
+    function reportField(text) {
+        MInputMethodQuick.surroundingText = text
+        MInputMethodQuick.cursorPosition = text.length
+        testCase.wait(20)
+    }
     // App Support reports an earlier state of the field late, then the
     // current one.
     function reportLate(text) {
         var now = MInputMethodQuick.surroundingText
-        var cursor = MInputMethodQuick.cursorPosition
-        MInputMethodQuick.surroundingText = text
-        MInputMethodQuick.cursorPosition = text.length
-        MInputMethodQuick.surroundingText = now
-        MInputMethodQuick.cursorPosition = cursor
+        reportField(text)
+        reportField(now)
     }
 
     // slips.log lines starting with `how` (the debug file is on).
@@ -3045,7 +3049,7 @@ Item {
             waitResult("en:Hallo ")
             MInputMethodQuick.surroundingText = "something else"
             MInputMethodQuick.cursorPosition = 4
-            compare(session.field.text, "", "implicit OK")
+            tryCompare(session.field, "text", "", 500, "implicit OK")
             type("Welt")
             waitResult("en:Welt")
             compare(MInputMethodQuick.surroundingText, "some en:Weltthing else",
@@ -3107,9 +3111,112 @@ Item {
             backspace()
             type("c")
             waitResult("en:ac")
-            verify(deletingCommitsSent() >= 1, "terminal: deleting commit, not the Backspace key")
+            compare(deletingCommitsSent(), 1, "terminal: a deleting commit, not the Backspace key")
             compare(backspacesSent(), 0)
             compare(MInputMethodQuick.preedits.length, 0)
+        }
+
+        // Ruling 23: a report that only may be late never lets the keyboard
+        // delete. The user put the cursor at the start of the translation, or
+        // just before it: the next update waits for a report that matches,
+        // none comes, and the keyboard stops without deleting anything.
+        function test_livePlainCursorBeforeText_data() {
+            return [
+                { tag: "at the start", report: "Hi " },
+                { tag: "one before", report: "Hi" },
+                { tag: "two before", report: "H" }
+            ]
+        }
+        function test_livePlainCursorBeforeText(data) {
+            androidLive()
+            MInputMethodQuick.surroundingText = "Hi "
+            MInputMethodQuick.cursorPosition = 3
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            compare(MInputMethodQuick.surroundingText, "Hi en:Hallo")
+            var commits = MInputMethodQuick.commits.length
+            reportField(data.report)
+            backspace()
+            tryCompare(session.field, "text", "", 2000, "implicit OK")
+            compare(backspacesSent(), 0)
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            compare(MInputMethodQuick.surroundingText, data.report)
+        }
+
+        // A late report, then one that matches: the update waits, then is
+        // applied once.
+        function test_livePlainLateThenExact() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            var commits = MInputMethodQuick.commits.length
+            reportField("en:Hal")
+            type("Welt!")
+            waitResult("en:Hallo Welt!")
+            compare(MInputMethodQuick.commits.length, commits, "waits for the field")
+            reportField("en:Hallo ")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+            compare(MInputMethodQuick.commits.length, commits + 1, "applied once")
+            compare(backspacesSent(), 0)
+            compare(session.field.text, "Hallo Welt!", "still tracking")
+        }
+
+        function test_livePlainLateNoExact() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            var commits = MInputMethodQuick.commits.length
+            reportField("en:Hal")
+            type("Welt!")
+            waitResult("en:Hallo Welt!")
+            tryCompare(session.field, "text", "", 2000, "lost after the window")
+            wait(200)
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            compare(backspacesSent(), 0)
+            compare(MInputMethodQuick.surroundingText, "en:Hal")
+        }
+
+        // OK while the field lags: it waits as the update does.
+        function test_livePlainOkWhileLagging() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            reportField("en:Hal")
+            type("Welt!")
+            waitResult("en:Hallo Welt!")
+            verify(session.accept())
+            verify(session.accepting, "waits for the field")
+            compare(session.field.text, "Hallo Welt!")
+            reportField("en:Hallo ")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+            verify(!session.accepting)
+            compare(session.field.text, "")
+            compare(session.live.shown, "")
+        }
+
+        // A field that reports no text: a reset may be the only sign the
+        // user tapped elsewhere (ruling 18): an implicit OK; nothing of the
+        // old translation is deleted later.
+        function test_livePlainNoReportsResetIsOk() {
+            androidField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            compare(MInputMethodQuick.committedText, "en:Hallo")
+            var commits = MInputMethodQuick.commits.length
+            MInputMethodQuick.inputMethodReset()
+            compare(session.field.text, "", "implicit OK")
+            compare(session.live.shown, "")
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            type("x")
+            waitResult("en:x")
+            compare(backspacesSent(), 0, "the old translation is not deleted")
+            compare(deletingCommitsSent(), 0)
+            compare(MInputMethodQuick.commits.length, commits + 1, "only the new sentence")
         }
 
         // App Support may reset the input method: not a change of the
