@@ -5,6 +5,17 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.2.2 (2026-12-25)
+
+A test build of a fork, not a Parrotfish release.
+
+### New
+
+- **Offline translation while typing** (64-bit phones): download a language
+  in the settings, then the bar has a translate button. It opens a strip
+  above the keys: type in one language and the translation appears in the
+  app's field. Nothing typed leaves the phone.
+
 ## 1.6.2 (2026-12-24)
 
 ### Fixed

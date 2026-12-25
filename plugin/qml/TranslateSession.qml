@@ -106,6 +106,23 @@ QtObject {
         return true
     }
 
+    // The strip's From and To, picked or swapped: remembered, and the text
+    // translated again.
+    function choose(from, to) {
+        if (!_open || from === "" || to === "" || from === to)
+            return
+        _pause.stop()
+        accepting = false
+        Translator.from = from
+        Translator.to = to
+        _fromConfig.value = from
+        _toConfig.value = to
+        if (/^\s*$/.test(_strip.text))
+            Translator.prepare()
+        else
+            _translate()
+    }
+
     // OK, or Enter: false when the strip holds nothing to translate.
     function accept() {
         if (!_open)

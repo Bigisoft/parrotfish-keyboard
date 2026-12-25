@@ -13,6 +13,7 @@ import "../.."
 import "arrangements.js" as Arrangements
 import "handlerchoice.js" as HandlerChoice
 import "emoji"
+import "translate"
 import "voice"
 
 KeyboardLayout {
@@ -305,10 +306,21 @@ KeyboardLayout {
         // Jolla's handlers have no emoji button to close the panel with.
         onInputHandlerChanged: parrotfishLayout.emojiView = false
     }
-    readonly property bool _rowsShown: !emojiView && !voiceView
+    readonly property bool _rowsShown: !emojiView && !voiceView && !pickerOpen
+    // The strip's language picker (translate/LanguageGrid.qml) instead of
+    // the rows, and the side it picks: "from" or "to".
+    property bool pickerOpen: false
+    property string pickerSide: "from"
+    onPickerOpenChanged: if (pickerOpen) emojiView = false
+    onVoiceViewChanged: if (voiceView) pickerOpen = false
     // Read when the panel opens, so that they don't move while it's open.
     property var emojiRecent: []
-    onEmojiViewChanged: if (emojiView) emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+    onEmojiViewChanged: {
+        if (!emojiView)
+            return
+        pickerOpen = false
+        emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+    }
     // An emoji typed (the handlers tell); not from the settings' preview
     // field (parrotfishNoLearning).
     function emojiUsed(emoji) {
@@ -421,7 +433,21 @@ KeyboardLayout {
     // The layout's own handler, served or not (the plain one swipes with it).
     readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
     // The translation strip's session (plugin/qml/TranslateSession.qml); not a child.
-    readonly property QtObject translateSession: TranslateSession { inUse: parrotfishLayout.layoutInUse }
+    readonly property QtObject translateSession: TranslateSession {
+        inUse: parrotfishLayout.layoutInUse
+        onOpenChanged: parrotfishLayout._stripToggled()
+    }
+    // The strip's height: three rows in portrait, one in landscape.
+    readonly property real stripHeight: (portraitMode ? 3 : 1) * Theme.itemSizeExtraSmall
+    // Opening it closes the emoji panel; in landscape the rows get lower.
+    function _stripToggled() {
+        if (translateSession.open)
+            emojiView = false
+        else
+            pickerOpen = false
+        _scaleKeyHeight()
+        updateSizes()
+    }
     // The strip can open: not in a password field, and not with a handler
     // that can't type into it (pinyin).
     readonly property bool translateAllowed: !_fieldKind.password && ownHandler !== undefined
@@ -607,6 +633,9 @@ KeyboardLayout {
         defaultValue: "75"
     }
 
+    // Above the rows, under Jolla's bar.
+    TranslateStrip { layout: parrotfishLayout }
+
     // Not one of Jolla's rows, whose sizing doesn't fit a shorter row: placed
     // by _placeNumbers().
     readonly property int _numberRowHeight: numberRowOn ? Math.round(keyHeight * numberRowPercent / 100) : 0
@@ -675,6 +704,12 @@ KeyboardLayout {
 
     VoicePanel {
         visible: parrotfishLayout.voiceView
+        height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
+    }
+
+    LanguageGrid {
+        visible: parrotfishLayout.pickerOpen
+        layout: parrotfishLayout
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
     }
 
@@ -1017,6 +1052,10 @@ KeyboardLayout {
     function _scaleKeyHeight() {
         var jolla = portraitMode ? geometry.keyHeightPortrait : geometry.keyHeightLandscape
         var scaled = Math.round(jolla * keyHeightPercent / 100)
+        // Room for the translation strip (not yet a session while loading).
+        var strip = translateSession && translateSession.open ? stripHeight : 0
+        scaled = KeySettings.stripCap(scaled, jolla, portraitMode, Screen.width, Theme.itemSizeSmall,
+                                      4 + (numberRowOn ? numberRowPercent / 100 : 0), strip)
         if (keyHeight !== scaled)
             keyHeight = scaled
     }

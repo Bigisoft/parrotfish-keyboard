@@ -84,6 +84,18 @@ void Translator::swap()
     drop();
 }
 
+QString Translator::nativeName(const QString &code) const
+{
+    // English is in every pair, so the catalog has no entry for it.
+    if (code == QStringLiteral("en"))
+        return QStringLiteral("English");
+    if (m_names.isEmpty()) {
+        for (const TranslateLanguage &language : TranslateStore::catalog(TranslatePaths::catalog()))
+            m_names.insert(language.code, language.native);
+    }
+    return m_names.value(code, code);
+}
+
 void Translator::refresh()
 {
     const QStringList languages = TranslateStore::usableCodes(TranslatePaths::packsDir());

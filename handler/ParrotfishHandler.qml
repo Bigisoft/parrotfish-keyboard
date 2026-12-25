@@ -1632,6 +1632,16 @@ InputHandler {
                 onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
             }
 
+            TranslateBarButton {
+                id: translateButton
+
+                z: 1
+                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                layout: keyboard.layout
+                handler: inputHandler
+                allowed: !inputHandler.voiceActive
+            }
+
             Item {
                 anchors.fill: parent
                 visible: inputHandler.voiceActive
@@ -1660,7 +1670,7 @@ InputHandler {
             // A drag from Backspace, or the hint, over the suggestions.
             DeleteBar {
                 id: deleteBar
-                anchors { left: parent.left; right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: translateButton.left; top: parent.top; bottom: parent.bottom }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1670,7 +1680,7 @@ InputHandler {
             // empty bar. Centred with an icon, unlike a suggestion.
             BarHint {
                 id: hintArea
-                anchors { left: parent.left; right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: translateButton.left; top: parent.top; bottom: parent.bottom }
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || predictionList.count === 0)
                          && !deleteBar.covering
@@ -1684,7 +1694,7 @@ InputHandler {
                 visible: !inputHandler.voiceActive && !deleteBar.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: emojiButton.left }
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: translateButton.left }
                 clip: true
                 handler: inputHandler
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine

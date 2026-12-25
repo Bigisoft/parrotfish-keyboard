@@ -148,10 +148,18 @@ InputHandler {
                 onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
             }
 
+            TranslateBarButton {
+                id: translateButton
+                z: 1
+                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                layout: keyboard.layout
+                handler: plain
+            }
+
             HorizontalPredictionListView {
                 id: horizontalList
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: emojiButton.left }
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: translateButton.left }
                 clip: true
                 handler: plain
                 model: suggestionModel

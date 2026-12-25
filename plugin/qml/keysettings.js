@@ -19,6 +19,16 @@ function languageKeys(value, sticky) {
     return v === "true" ? "full" : v === "single" ? "single" : ""
 }
 
+// The row height with the translation strip open in landscape: the keyboard
+// (the bar, the strip and `rows` key rows) takes at most three quarters of
+// the screen's short side, but rows stay at least 80% of Jolla's.
+function stripCap(height, jolla, portrait, screenShort, bar, rows, strip) {
+    if (portrait || strip <= 0)
+        return height
+    return Math.min(height, Math.max(Math.floor((0.75 * screenShort - bar - strip) / rows),
+                                     Math.round(jolla * 0.8)))
+}
+
 // The sticky key and the language keys on the left (added-keys-side); until
 // it is chosen, where 1.6.0 had a key that was on (sticky-side, language-keys-side).
 function keysLeft(side, sticky, languageKeysValue, oldStickySide, oldLanguageSide) {

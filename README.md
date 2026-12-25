@@ -167,7 +167,8 @@ rm -r ~/.local/share/parrotfish-keyboard
   by SHA-256. GitHub, Hugging Face and Mozilla's file host (Google Cloud
   Storage) see the download, as for any download. Speech is recognised on the
   phone, by a process that can't use the network; the audio is neither
-  sent nor saved. Pinyin is converted the same way, in a process of its
+  sent nor saved. Translation runs on the phone too, in a process that
+  can't use the network, and nothing typed into its strip is stored. Pinyin is converted the same way, in a process of its
   own that can't use the network.
   Learned words are stored only on the phone. *Clear all learned data*, in
   the settings, removes them. Recent emoji are kept with the settings; a

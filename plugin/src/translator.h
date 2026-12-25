@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #pragma once
 
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -55,6 +56,9 @@ public:
     // Translates text; "" drops the result.
     Q_INVOKABLE void translate(const QString &text);
     Q_INVOKABLE void swap();
+    // The language's own name, from the catalog ("English" for en), else
+    // the code.
+    Q_INVOKABLE QString nativeName(const QString &code) const;
     // Drops the text and its translation, the helper's too.
     Q_INVOKABLE void clear();
 
@@ -74,6 +78,7 @@ private:
     void setStatus(const QString &state, const QString &error = QString(), const QString &language = QString());
 
     HelperProcess *m_helper;
+    mutable QHash<QString, QString> m_names;   // by code, read on first use
     bool m_available = false;
     QStringList m_languages;
     QString m_from;
