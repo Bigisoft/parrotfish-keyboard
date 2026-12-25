@@ -11,6 +11,7 @@
 import QtQuick 2.6
 import com.meego.maliitquick 1.0
 import Nemo.Configuration 1.0
+import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
 
 QtObject {
@@ -30,6 +31,7 @@ QtObject {
 
     property bool _open: false
     property var _handler: null
+    property bool _editing: false
 
     property QtObject _strip: StripField {
         onCapped: session.notice = "cap"
@@ -177,7 +179,69 @@ QtObject {
         _close()
     }
 
+    // Editing the strip's text away from where the handler types (a tap,
+    // a handle, the edit controls): the handler's word goes into the strip
+    // first, as typed, as before a slide on the spacebar (SpaceCursor.qml);
+    // editEnd() when the finger lifts. The strip's cursor is its own: the
+    // app's field is not moved.
+    function editBegin() {
+        if (!_open || _editing)
+            return
+        _editing = true
+        if (_handler && typeof _handler.cursorSlideBegin === "function")
+            _handler.cursorSlideBegin()
+    }
+    function editEnd() {
+        if (!_editing)
+            return
+        _editing = false
+        if (_handler && typeof _handler.cursorSlideEnd === "function")
+            _handler.cursorSlideEnd()
+    }
+
+    // Selects from `anchor` to `cursor` of the strip's text (equal: moves
+    // the cursor there).
+    function moveCursor(anchor, cursor) {
+        _edit(function() { _strip.select(anchor, cursor) })
+    }
+    function selectWordAt(position) {
+        _edit(function() { _strip.selectWordAt(position) })
+    }
+    function selectAll() {
+        _edit(function() { _strip.selectAll() })
+    }
+
+    // Copy, Cut and Paste with the system's clipboard, as the keyboard's
+    // paste key; nothing is kept anywhere else. A paste is cut at the
+    // strip's cap (its notice shows).
+    function copy() {
+        if (!_open || !_strip.hasSelection)
+            return
+        Clipboard.text = _strip.selectedText
+        _edit(function() { _strip.select(_strip.selectionEnd, _strip.selectionEnd) })
+    }
+    function cut() {
+        if (!_open || !_strip.hasSelection)
+            return
+        Clipboard.text = _strip.selectedText
+        _edit(function() { _strip.sendCommit("") })
+    }
+    function paste() {
+        _edit(function() { _strip.sendCommit(Clipboard.text) })
+    }
+
+    function _edit(change) {
+        if (!_open)
+            return
+        var nested = _editing
+        editBegin()
+        change()
+        if (!nested)
+            editEnd()
+    }
+
     function _close() {
+        editEnd()
         _pause.stop()
         accepting = false
         if (_handler && typeof _handler.translateEnd === "function")
