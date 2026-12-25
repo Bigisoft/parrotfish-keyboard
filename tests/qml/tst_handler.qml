@@ -2798,8 +2798,8 @@ Item {
         }
 
         // A reset right after the live preedit (Sailfish Browser resets after
-        // each): the strip stays, and what the app may have committed is
-        // replaced by the next preedit.
+        // each and commits it): the strip stays, the text shown counts as
+        // plain text in the field, and nothing more is sent while typing.
         function test_translateOwnResetKeepsStrip() {
             nativeField()
             openStrip()
@@ -2808,15 +2808,16 @@ Item {
             MInputMethodQuick.inputMethodReset()
             verify(session.open)
             compare(session.field.text, "Hallo")
+            compare(session.live.mode, "plain")
             compare(session.live.shown, "en:Hallo")
+            verify(session.live.tracking)
+            var preedits = MInputMethodQuick.preedits.length
+            var commits = MInputMethodQuick.commits.length
             type(" ")
             waitResult("en:Hallo ")
-            compare(MInputMethodQuick.preedits[MInputMethodQuick.preedits.length - 1],
-                    ["en:Hallo ", -8, 8, undefined], "in place of the text shown")
-            MInputMethodQuick.commits = []
-            session.accept()
-            compare(MInputMethodQuick.committedText, "en:Hallo ")
-            compare(MInputMethodQuick.commits, [[undefined, undefined, undefined]], "an ordinary commit then")
+            compare(MInputMethodQuick.preedits.length, preedits, "no preedit")
+            compare(MInputMethodQuick.commits.length, commits, "no commit")
+            compare(MInputMethodQuick.committedText, "")
         }
 
         function test_translateOkAfterOwnReset() {
@@ -2825,11 +2826,15 @@ Item {
             type("Hallo")
             waitResult("en:Hallo")
             MInputMethodQuick.inputMethodReset()
-            MInputMethodQuick.commits = []
+            var preedits = MInputMethodQuick.preedits.length
+            var commits = MInputMethodQuick.commits.length
             verify(session.accept())
-            compare(MInputMethodQuick.committedText, "en:Hallo")
-            compare(MInputMethodQuick.commits, [[-8, 8, undefined]], "in place of the text shown")
+            compare(MInputMethodQuick.preedits.length, preedits, "already in the field")
+            compare(MInputMethodQuick.commits.length, commits)
+            compare(MInputMethodQuick.committedText, "")
             compare(session.field.text, "")
+            compare(session.live.shown, "")
+            compare(session.live.mode, "preedit", "the next sentence: preedit again")
         }
 
         // OK while the helper has failed already: no later result finalises.

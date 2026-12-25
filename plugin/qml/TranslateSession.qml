@@ -207,7 +207,7 @@ QtObject {
     // The app reset the input method under a live preedit: as an OK on
     // what the field holds now (nothing more is sent, the strip empties).
     // A reset right after the live preedit was sent is the app's answer to
-    // it (ruling 18a): the session goes on.
+    // it (ruling 18b): the session goes on, LiveOutput in plain mode.
     function _appReset() {
         if (!_open || _live.shown === "" || _live.ownReset())
             return
