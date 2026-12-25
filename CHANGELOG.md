@@ -14,6 +14,11 @@ translation.
   in the settings, then the bar has a translate button. It opens a strip
   above the keys: type in one language and the translation appears in the
   app's field. Nothing typed leaves the phone.
+- With the tool row on, translation keeps its button in the bar, or gets a
+  key in the row when it is added to the tools. The strip, the clipboard
+  history and the text editing keys take turns: opening one closes the
+  other. In landscape the keys get lower to make room for the strip and
+  the tool row together.
 
 ## 1.6.2.1 (2026-12-24)
 
