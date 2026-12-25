@@ -18,7 +18,6 @@ import "translate"
 import "voice"
 import "clipboard"
 import "edit"
-import "tools"
 
 KeyboardLayout {
     id: parrotfishLayout
@@ -270,33 +269,39 @@ KeyboardLayout {
         key: "/apps/parrotfish-keyboard/edit-panel"   // true (the default), false
         defaultValue: true
     }
-    // The tool row above the bar (tools/ToolHeader.qml), which then hosts the
-    // bar in place of Jolla's loader. Its keys: the pinned tools available
-    // here (Tools.pinned); none, as in password fields: an empty strip.
-    readonly property bool toolRowOn: toolRowConfig.value === true || toolRowConfig.value === "true"
-    readonly property int toolRowHeight: toolRowOn ? Tools.rowHeight(Theme.itemSizeSmall) : 0
-    readonly property bool barHosted: toolRowOn && !splitActive
     // Where the bar ends, from the layout's top (the Chinese candidate grid).
-    readonly property int barBottom: toolRowHeight + (splitActive ? 0 : Theme.itemSizeSmall)
-    useTopItem: !splitActive && !toolRowOn
+    readonly property int barBottom: splitActive ? 0 : Theme.itemSizeSmall
+    useTopItem: !splitActive
     readonly property var _handlerInUse: typeof keyboard !== "undefined" ? keyboard.inputHandler : null
-    readonly property var toolsPinned: Tools.pinned(toolsConfig.value, {
+
+    // The smart bar's state (plugin/qml/ToolsBar.qml in the handlers' bars
+    // reads it, the rules are tools.js). The tool line: the tools setting's
+    // entries available here (Tools.line); a password field: edit only.
+    readonly property var toolsLine: Tools.line(toolsConfig.value, {
         "emoji": emojiAllowed, "clipboard": clipboardAllowed, "edit": editPanelOn,
         "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function",
-        "translate": Translator.available && translateAllowed && !!_handlerInUse
+        "translate": Translator.available && translateAllowed && !!translateSession && !!_handlerInUse
                      && typeof _handlerInUse.translateBegin === "function"
-    }, false)
+    })
+    // The tool whose panel (or the translation strip) is open: lit in the line.
+    readonly property string openTool: Tools.openTool(emojiView, clipboardView, voiceView, editView, stripOpen)
     readonly property bool toolsBlocked: !!_handlerInUse && _handlerInUse.toolsBlocked === true
-    onToolRowOnChanged: {
-        _scaleKeyHeight()
-        updateSizes()
-        if (splitActive)
-            _relayoutLater.restart()   // the split's emoji key goes or comes back
-    }
-    onToolRowHeightChanged: {
-        _scaleKeyHeight()
-        updateSizes()
-    }
+    // The bar's quick slot and end control on the added keys' side.
+    readonly property bool toolsLeft: _keysLeft
+    // The tool line asked for with the toggle (the bar sets it): until the
+    // next character key, another field or the keyboard hides.
+    property bool toolsLatched: false
+    // The automatic tool line (an empty field, a field that never predicts)
+    // closed with its end control (the bar sets it): until another field,
+    // the keyboard hides or the field is emptied, not on every key.
+    property bool toolsDismissed: false
+    // When a character key was last pressed (Clock, ms): a tool tap this
+    // soon is a stray hit (Tools.tapCounts).
+    property double lastCharacterPress: 0
+    // The field holds nothing, the word being typed included.
+    readonly property bool _fieldEmpty: MInputMethodQuick.surroundingText === ""
+                                        && !(_handlerInUse && _handlerInUse.preedit)
+    on_FieldEmptyChanged: if (_fieldEmpty) toolsDismissed = false
     function runTool(tool, held) {
         if (tool === "emoji") {
             emojiView = !emojiView
@@ -310,18 +315,13 @@ KeyboardLayout {
         } else if (tool === "translate") {
             if (translateSession.open)
                 translateSession.end()
-            else if (toolsPinned.indexOf("translate") >= 0)
+            else if (toolsLine.indexOf("translate") >= 0)
                 translateSession.begin(_handlerInUse)
         }
     }
     ConfigurationValue {
-        id: toolRowConfig
-        key: "/apps/parrotfish-keyboard/tool-row"   // false (the default), true
-        defaultValue: false
-    }
-    ConfigurationValue {
         id: toolsConfig
-        key: "/apps/parrotfish-keyboard/tools"   // tool ids, space separated ("": Tools.defaultPinned)
+        key: "/apps/parrotfish-keyboard/tools"   // tool ids, space separated ("": Tools.defaultOrder)
         defaultValue: ""
     }
     // For the handler's clipboard history: a password field, also once shown.
@@ -364,6 +364,7 @@ KeyboardLayout {
             emojiView = false
             clipboardView = false
             editView = false
+            toolsLatched = false
         }
         _updateAutocaps()
     }
@@ -563,7 +564,7 @@ KeyboardLayout {
     readonly property real _keyRows: (arrangement && arrangement.rows ? arrangement.rows.length : 3) + 1
                                      + (numberRowOn ? numberRowPercent / 100 : 0)
     on_KeyRowsChanged: {
-        if (!portraitMode && (keyHeightPercent > 100 || toolRowOn || stripOpen)) {
+        if (!portraitMode && (keyHeightPercent > 100 || stripOpen)) {
             _scaleKeyHeight()
             updateSizes()
         }
@@ -605,8 +606,8 @@ KeyboardLayout {
     readonly property real stripHeight: (portraitMode ? 3 : 1) * Theme.itemSizeExtraSmall
     readonly property bool stripOpen: !!translateSession && translateSession.open
     // Opening it closes the panels (Tools.panelsClosedBy); in landscape the
-    // rows get lower. While it is open the tool row is off but for its key,
-    // and the bar's edit and clipboard buttons hide.
+    // rows get lower. While it is open the bar's edit and clipboard buttons
+    // hide.
     function _stripToggled() {
         if (translateSession.open)
             _closePanelsFor("translate")
@@ -810,34 +811,22 @@ KeyboardLayout {
     // by _placeNumbers().
     readonly property int _numberRowHeight: numberRowOn ? Math.round(keyHeight * numberRowPercent / 100) : 0
 
-    // First of the layout's own rows: Jolla's bar loader is off while it shows.
-    ToolHeader {
-        id: toolHeader
-        layout: parrotfishLayout
-        visible: parrotfishLayout.toolRowOn
-        row.tools: parrotfishLayout.toolRowOn ? parrotfishLayout.toolsPinned : []
-        row.gap: parrotfishLayout.avoidanceWidth
-        row.openTool: Tools.openTool(parrotfishLayout.emojiView, parrotfishLayout.clipboardView,
-                                     parrotfishLayout.voiceView, parrotfishLayout.editView,
-                                     parrotfishLayout.stripOpen)
-        row.blocked: parrotfishLayout.toolsBlocked || parrotfishLayout.stripOpen
-        row.exempt: parrotfishLayout.toolsBlocked ? "" : "translate"
-        row.delay: parrotfishLayout.longPressDelay
-        row.current: parrotfishLayout.layoutInUse
-        row.offer: parrotfishLayout._handlerInUse && parrotfishLayout._handlerInUse.emoticonBefore
-                   ? parrotfishLayout._handlerInUse.emoticonBefore.emoji : ""
-    }
+    // The next character key ends the latched tool line (Tools.latchAfterKey)
+    // and stamps the press for the tap rule. Only while this layout is shown.
     Connections {
-        target: toolHeader.row
-        onActivated: parrotfishLayout.runTool(tool, held)
-        onOfferTaken: {
-            var handler = parrotfishLayout._handlerInUse
-            if (handler && typeof handler.replaceEmoticon === "function")
-                handler.replaceEmoticon()
+        target: parrotfishLayout.layoutInUse ? keyboard : null
+        onLastPressedKeyChanged: {
+            var key = keyboard.lastPressedKey
+            if (!key)
+                return
+            if (key.keyType === KeyType.CharacterKey)
+                parrotfishLayout.lastCharacterPress = Clock.now()
+            parrotfishLayout.toolsLatched = Tools.latchAfterKey(parrotfishLayout.toolsLatched, key.keyType,
+                                                                KeyType.CharacterKey)
         }
     }
 
-    // Above the rows, under Jolla's bar or the tool row and the bar it hosts.
+    // First of the layout's own rows: above the rows, under Jolla's bar.
     TranslateStrip { layout: parrotfishLayout }
 
     Item {
@@ -979,8 +968,15 @@ KeyboardLayout {
 
     Connections {
         target: MInputMethodQuick
+        // Another field: the tool line as the field asks for it.
+        onFocusTargetChanged: {
+            parrotfishLayout.toolsLatched = false
+            parrotfishLayout.toolsDismissed = false
+        }
         onActiveChanged: {
             if (!MInputMethodQuick.active) {
+                parrotfishLayout.toolsLatched = false
+                parrotfishLayout.toolsDismissed = false
                 parrotfishLayout._swipeGate.reset()
                 parrotfishLayout._tapSplit.reset()
                 parrotfishLayout.emojiView = false
@@ -1294,13 +1290,13 @@ KeyboardLayout {
 
     function _scaleKeyHeight() {
         var jolla = portraitMode ? geometry.keyHeightPortrait : geometry.keyHeightLandscape
-        // The translation strip (not yet a session while loading) counts as
-        // the tool row does: one row where it counts, landscape. Not
+        // The translation strip (not yet a session while loading): one row
+        // where it counts, landscape; the only row besides the bar. Not
         // stripHeight, which may not have followed a rotation yet.
         var strip = translateSession && translateSession.open ? Theme.itemSizeExtraSmall : 0
         var scaled = KeySettings.keyHeight(jolla, keyHeightPercent, portraitMode,
                                            Math.min(Screen.width, Screen.height),
-                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows, toolRowHeight + strip)
+                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows, strip)
         if (keyHeight !== scaled)
             keyHeight = scaled
     }
