@@ -3291,6 +3291,98 @@ Item {
             compare(session.field.text, "a")
         }
 
+        // Editing in the strip (Task 15): a move of the strip's cursor (a
+        // tap, a handle, a selection) puts the word being typed into the
+        // strip first, as typed, as before a cursor slide; keys then act
+        // at the new cursor.
+        function test_translateMoveCommitsWordFirst() {
+            openStrip()
+            type("hallo welt")
+            compare(handler.preedit, "welt")
+            session.moveCursor(0, 0)
+            compare(handler.preedit, "")
+            compare(session.field.preedit, "")
+            compare(session.field.surroundingText, "hallo welt", "as typed")
+            compare(session.field.cursorPosition, 0)
+            type("x")
+            compare(session.field.text, "xhallo welt")
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        function test_translateBackspaceInTheMiddle() {
+            openStrip()
+            type("hallo welt")
+            session.moveCursor(5, 5)
+            backspace()
+            compare(session.field.text, "hall welt")
+            compare(MInputMethodQuick.sentKeys.length, 0)
+        }
+
+        function test_translatePredictionAtCursor() {
+            openStrip()
+            type("helo welt")
+            session.moveCursor(4, 4)
+            Clock.advance(1000)   // long after the last key
+            tryCompare(handler, "preedit", "helo", 2000, "the word at the cursor taken back")
+            handler.applyPrediction("hello", 0)
+            compare(session.field.text, "hello welt")
+        }
+
+        function test_translateTypingReplacesSelection() {
+            openStrip()
+            type("hallo welt")
+            session.moveCursor(6, 10)
+            compare(session.field.selectedText, "welt")
+            type("x")
+            compare(session.field.text, "hallo x")
+            session.moveCursor(0, 5)
+            backspace()
+            compare(session.field.text, " x")
+            compare(MInputMethodQuick.sentKeys.length, 0)
+        }
+
+        // A second finger types while a handle is dragged (editBegin()
+        // held): the next move puts that word in first, nothing doubles.
+        function test_translateTypingDuringDragNotDoubled() {
+            openStrip()
+            type("hallo welt")
+            session.editBegin()
+            session.moveCursor(5, 5)
+            type("ab")
+            session.moveCursor(0, 0)
+            compare(handler.preedit, "")
+            type("c")
+            session.editEnd()
+            compare(session.field.text, "challoab welt")
+        }
+
+        // The live translation follows an edit in the middle of the strip
+        // through the paths it always takes.
+        function test_liveNativeFollowsMiddleEdit() {
+            nativeField()
+            openStrip()
+            type("Hallo Welt")
+            waitResult("en:Hallo Welt")
+            session.moveCursor(5, 5)
+            type("x")
+            waitResult("en:Hallox Welt")
+            compare(MInputMethodQuick.preedit, "en:Hallox Welt")
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        function test_livePlainFollowsMiddleEdit() {
+            androidLive()
+            openStrip()
+            type("Hallo Welt")
+            waitResult("en:Hallo Welt")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt")
+            session.moveCursor(5, 5)
+            type("x")
+            waitResult("en:Hallox Welt")
+            compare(MInputMethodQuick.surroundingText, "en:Hallox Welt")
+            compare(backspacesSent(), 5, "only the changed tail")
+        }
+
         // The bar's translate button (plugin/qml/TranslateBarButton.qml), in
         // the handler's top item.
         function barButton(h) {

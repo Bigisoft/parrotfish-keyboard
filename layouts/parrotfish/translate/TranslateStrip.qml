@@ -5,6 +5,10 @@
 // row while its session (TranslateSession) is open. Portrait: the languages,
 // the text being typed with OK, the translation. Landscape: the same in one
 // row. Touches are read from Jolla's touch area as in ../voice/VoicePanel.qml.
+// The text is edited as in a text field: a tap places the cursor, its handle
+// drags it, a double tap or a long press selects a word, the selection's
+// handles drag its ends; Copy, Cut, Paste and Select all then show in place
+// of the languages.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
@@ -62,12 +66,53 @@ Item {
     property Item _touchArea: null
     Component.onCompleted: _touchArea = typeof keyboard !== "undefined" ? TouchArea.find(keyboard) : null
 
-    // The control the finger pressed, by name, or "".
+    // The control the finger pressed, by name, "source" (the text), or "".
     property string _pressed: ""
     property int _pointId: -1
 
+    // On the text: the handle taken ("cursor", "start", "end", or "": the
+    // text itself), where the finger went down (in the touch area) and was
+    // last seen, whether it moved, whether it was held (a long press).
+    property string _grab: ""
+    property real _pressX
+    property real _pressY
+    property real _pressScroll
+    property var _lastPoint: null
+    property bool _moved: false
+    property bool _held: false
+    // The last tap on the text (ms and where), for a double tap.
+    property double _lastTap: 0
+    property real _lastTapX
+    readonly property int _doubleTapTime: Qt.styleHints && Qt.styleHints.mouseDoubleClickInterval > 0
+                                          ? Qt.styleHints.mouseDoubleClickInterval : 400
+    // A handle held at an end of the line: the way it scrolls (-1, 1), or 0.
+    property int _edge: 0
+    // How far the line is scrolled (the cursor kept in sight).
+    property real _scroll: 0
+    readonly property real sourceScroll: _scroll
+    // Paste and Select all, after a long press on the cursor's handle or
+    // where there is no word.
+    property bool _pasteControls: false
+
+    // Copy, Cut, Paste and Select all, in place of the languages: Copy and
+    // Cut with a selection, Paste with something on the clipboard (as
+    // Silica's fields), Select all with text.
+    readonly property var _editNames: {
+        if (field === null || (!field.hasSelection && !_pasteControls))
+            return []
+        var names = field.hasSelection ? ["copy", "cut"] : []
+        if (Clipboard.text)
+            names.push("paste")
+        if (field.text !== "")
+            names.push("selectAll")
+        return names
+    }
+    readonly property bool editControls: _editNames.length > 0
+    readonly property real _editWidth: (landscapeForm ? 3 * _row : closeControl.x) / Math.max(1, _editNames.length)
+
     function _controlAt(point) {
-        var controls = [fromControl, swapControl, toControl, closeControl, okControl, messageControl]
+        var controls = [fromControl, swapControl, toControl, copyControl, cutControl, pasteControl,
+                        selectAllControl, closeControl, okControl, messageControl]
         for (var i = 0; i < controls.length; ++i) {
             if (!controls[i].visible)
                 continue
@@ -91,12 +136,229 @@ Item {
             session.accept()
         } else if (name === "message") {
             _retry()
+        } else if (name === "copy") {
+            session.copy()
+        } else if (name === "cut") {
+            session.cut()
+        } else if (name === "paste") {
+            _pasteControls = false
+            session.paste()
+        } else if (name === "selectAll") {
+            _pasteControls = false
+            session.selectAll()
         }
     }
 
     onVisibleChanged: {
+        if (_pressed === "source" && _moved && _grab !== "" && session)
+            session.editEnd()
         _pressed = ""
         _pointId = -1
+        _grab = ""
+        _edge = 0
+        _lastTap = 0
+        _scroll = 0
+        _pasteControls = false
+        holdTimer.stop()
+    }
+
+    // Where character `index` of the text starts, from the line's start.
+    function _advance(index) {
+        if (!field || index <= 0)
+            return 0
+        return metrics.advanceWidth(field.text.substring(0, index))
+    }
+
+    // Where character `index` of the text (field.text, the word being typed
+    // included) shows on the source line, from its left edge.
+    function sourceX(index) {
+        return _advance(index) - _scroll
+    }
+
+    // The position in the text nearest to `point` (in the touch area), on
+    // the line as scrolled; never inside a character (StripField.boundary).
+    function _indexAt(point) {
+        var text = field.text
+        var x = sourceArea.mapFromItem(_touchArea, point.x, point.y).x + _scroll
+        var low = 0, high = text.length
+        while (low < high) {
+            var middle = Math.ceil((low + high) / 2)
+            if (_advance(middle) <= x)
+                low = middle
+            else
+                high = middle - 1
+        }
+        if (low < text.length && _advance(low + 1) - x < x - _advance(low))
+            ++low
+        var before = field.boundary(low, -1), after = field.boundary(low, 1)
+        return after !== before && _advance(after) - x < x - _advance(before) ? after : before
+    }
+
+    // `point` (in the touch area) is on the source line, not a control.
+    function _onSource(point) {
+        var p = sourceArea.mapFromItem(_touchArea, point.x, point.y)
+        return p.y >= 0 && p.y < sourceArea.height && p.x >= -Theme.horizontalPageMargin
+                && p.x < sourceArea.width + Theme.paddingSmall
+    }
+
+    // The handle under `point`: "cursor", "start", "end", or "". Handles are
+    // taken below the text, within half a row of them.
+    function _handleAt(point) {
+        var p = sourceArea.mapFromItem(_touchArea, point.x, point.y)
+        if (p.y < sourceArea.height / 2 + Theme.paddingSmall)
+            return ""
+        var handles = field.hasSelection ? [["start", field.selectionStart], ["end", field.selectionEnd]]
+                                         : (cursorHandle.visible ? [["cursor", sourceArea.cursor]] : [])
+        var found = "", nearest = _row / 2
+        for (var i = 0; i < handles.length; ++i) {
+            var distance = Math.abs(sourceX(handles[i][1]) - p.x)
+            if (distance < nearest) {
+                nearest = distance
+                found = handles[i][0]
+            }
+        }
+        return found
+    }
+
+    // The line scrolled so that the cursor shows.
+    function _follow() {
+        if (!field)
+            return
+        var cursor = _advance(sourceArea.cursor)
+        var room = Math.max(0, sourceArea.width - Theme.paddingSmall)
+        var scroll = _scroll
+        if (cursor - scroll > room)
+            scroll = cursor - room
+        if (cursor < scroll)
+            scroll = cursor
+        _scrollTo(scroll)
+    }
+    function _scrollTo(scroll) {
+        var most = Math.max(0, _advance(field ? field.text.length : 0) + Theme.paddingSmall - sourceArea.width)
+        _scroll = Math.max(0, Math.min(scroll, most))
+    }
+
+    // The handle taken goes to `point`: the cursor, or the end of the
+    // selection it holds (the ends never cross).
+    // Through the session, which first puts in a word typed meanwhile with
+    // another finger.
+    function _dragTo(point) {
+        var index = _indexAt(point)
+        if (_grab === "cursor") {
+            session.moveCursor(index, index)
+        } else if (_grab === "start") {
+            var end = field.selectionEnd
+            session.moveCursor(end, index < end ? index : field.boundary(end - 1, -1))
+        } else if (_grab === "end") {
+            var start = field.selectionStart
+            session.moveCursor(start, index > start ? index : field.boundary(start + 1, 1))
+        }
+    }
+
+    function _sourcePressed(point) {
+        _pressed = "source"
+        _grab = _handleAt(point)
+        _pressX = point.x
+        _pressY = point.y
+        _pressScroll = _scroll
+        _lastPoint = { "x": point.x, "y": point.y }
+        _moved = false
+        _held = false
+        _edge = 0
+        _pasteControls = false
+        holdTimer.restart()
+    }
+
+    function _sourceMoved(point) {
+        if (!_moved) {
+            if (Math.abs(point.x - _pressX) < Theme.startDragDistance
+                    && Math.abs(point.y - _pressY) < Theme.startDragDistance)
+                return
+            _moved = true
+            holdTimer.stop()
+            if (_grab !== "")
+                session.editBegin()   // the word being typed goes in first
+        }
+        _lastPoint = { "x": point.x, "y": point.y }
+        if (_grab === "") {
+            _scrollTo(_pressScroll - (point.x - _pressX))   // the line follows the finger
+            return
+        }
+        var x = sourceArea.mapFromItem(_touchArea, point.x, point.y).x
+        var zone = Theme.paddingLarge
+        _edge = x < zone ? -1 : (x > sourceArea.width - zone ? 1 : 0)
+        _dragTo(point)
+    }
+
+    function _sourceReleased(point, canceled) {
+        holdTimer.stop()
+        var grab = _grab, moved = _moved, held = _held
+        _grab = ""
+        _edge = 0
+        if (moved && grab !== "")
+            session.editEnd()
+        else if (!moved && !held && !canceled)
+            _tap(point)
+    }
+
+    // A tap places the cursor; a second one at the same place soon after
+    // selects the word there.
+    function _tap(point) {
+        var index = _indexAt(point)
+        var now = Date.now()
+        if (now - _lastTap < _doubleTapTime && Math.abs(point.x - _lastTapX) < Theme.startDragDistance) {
+            _lastTap = 0
+            session.selectWordAt(index)
+            return
+        }
+        _lastTap = now
+        _lastTapX = point.x
+        session.moveCursor(index, index)
+    }
+
+    // Held still: on the cursor's handle Paste and Select all show, on the
+    // text the word there is selected.
+    function _hold() {
+        if (_pressed !== "source" || _moved)
+            return
+        _held = true
+        _lastTap = 0
+        if (_grab === "cursor") {
+            _pasteControls = true
+        } else if (_grab === "") {
+            session.selectWordAt(_indexAt(_lastPoint))
+            if (!field.hasSelection)
+                _pasteControls = true   // no word there: Paste and Select all
+        }
+    }
+
+    Timer {
+        id: holdTimer
+        interval: strip.layout && strip.layout.longPressDelay > 0 ? strip.layout.longPressDelay : 400
+        onTriggered: strip._hold()
+    }
+
+    // A handle held at an end of the line scrolls it.
+    Timer {
+        interval: 50
+        repeat: true
+        running: strip._edge !== 0 && strip._pressed === "source" && strip._grab !== ""
+        onTriggered: {
+            strip._scrollTo(strip._scroll + strip._edge * Theme.paddingMedium)
+            strip._dragTo(strip._lastPoint)
+        }
+    }
+
+    Connections {
+        target: strip.field
+        onTextChanged: {
+            strip._pasteControls = false
+            strip._follow()
+        }
+        onCursorPositionChanged: {
+            strip._pasteControls = false
+            strip._follow()
+        }
     }
 
     Connections {
@@ -110,29 +372,41 @@ Item {
                     keyboard.interactive = false   // no swipe to another layout
                     strip._pointId = touchPoints[i].pointId
                     strip._pressed = strip._controlAt(touchPoints[i])
+                    if (strip._pressed === "" && strip.field && strip._onSource(touchPoints[i]))
+                        strip._sourcePressed(touchPoints[i])
                     return
                 }
             }
         }
         onUpdated: {
             var p = TouchArea.point(touchPoints, strip._pointId)
-            if (p && strip._pressed !== "" && strip._controlAt(p) !== strip._pressed)
+            if (p && strip._pressed === "source")
+                strip._sourceMoved(p)
+            else if (p && strip._pressed !== "" && strip._controlAt(p) !== strip._pressed)
                 strip._pressed = ""   // slid off: nothing happens on release
         }
         onReleased: {
-            if (!TouchArea.point(touchPoints, strip._pointId))
+            var p = TouchArea.point(touchPoints, strip._pointId)
+            if (!p)
                 return
             var control = strip._pressed
             strip._pressed = ""
             strip._pointId = -1
-            if (control !== "")
+            keyboard.interactive = true
+            if (control === "source")
+                strip._sourceReleased(p, false)
+            else if (control !== "")
                 strip._activate(control)
         }
         onCanceled: {
-            if (TouchArea.point(touchPoints, strip._pointId)) {
+            var p = TouchArea.point(touchPoints, strip._pointId)
+            if (p) {
+                var control = strip._pressed
                 keyboard.interactive = true
                 strip._pressed = ""
                 strip._pointId = -1
+                if (control === "source")
+                    strip._sourceReleased(p, true)
             }
         }
     }
@@ -144,6 +418,7 @@ Item {
 
     StripControl {
         id: fromControl
+        visible: !strip.editControls
         objectName: "from"
         width: strip._languageWidth
         height: strip._row
@@ -153,6 +428,7 @@ Item {
 
     StripControl {
         id: swapControl
+        visible: !strip.editControls
         objectName: "swap"
         x: fromControl.width
         width: strip._row
@@ -163,12 +439,64 @@ Item {
 
     StripControl {
         id: toControl
+        visible: !strip.editControls
         objectName: "to"
         x: swapControl.x + swapControl.width
         width: strip._languageWidth
         height: strip._row
         down: strip._pressed === objectName
         label: strip._name(Translator.to)
+    }
+
+    // Copy, Cut, Paste and Select all (while there is a selection; after a
+    // long press on the cursor's handle Paste and Select all), in place of
+    // the languages.
+    StripControl {
+        id: copyControl
+        objectName: "copy"
+        visible: strip.editControls && strip._editNames.indexOf(objectName) >= 0
+        x: Math.max(0, strip._editNames.indexOf(objectName)) * strip._editWidth
+        width: strip._editWidth
+        height: strip._row
+        down: strip._pressed === objectName
+        fontSize: strip.landscapeForm ? Theme.fontSizeExtraSmall : Theme.fontSizeSmall
+        label: qsTr("Copy")
+    }
+
+    StripControl {
+        id: cutControl
+        objectName: "cut"
+        visible: strip.editControls && strip._editNames.indexOf(objectName) >= 0
+        x: Math.max(0, strip._editNames.indexOf(objectName)) * strip._editWidth
+        width: strip._editWidth
+        height: strip._row
+        down: strip._pressed === objectName
+        fontSize: strip.landscapeForm ? Theme.fontSizeExtraSmall : Theme.fontSizeSmall
+        label: qsTr("Cut")
+    }
+
+    StripControl {
+        id: pasteControl
+        objectName: "paste"
+        visible: strip.editControls && strip._editNames.indexOf(objectName) >= 0
+        x: Math.max(0, strip._editNames.indexOf(objectName)) * strip._editWidth
+        width: strip._editWidth
+        height: strip._row
+        down: strip._pressed === objectName
+        fontSize: strip.landscapeForm ? Theme.fontSizeExtraSmall : Theme.fontSizeSmall
+        label: qsTr("Paste")
+    }
+
+    StripControl {
+        id: selectAllControl
+        objectName: "selectAll"
+        visible: strip.editControls && strip._editNames.indexOf(objectName) >= 0
+        x: Math.max(0, strip._editNames.indexOf(objectName)) * strip._editWidth
+        width: strip._editWidth
+        height: strip._row
+        down: strip._pressed === objectName
+        fontSize: strip.landscapeForm ? Theme.fontSizeExtraSmall : Theme.fontSizeSmall
+        label: strip.landscapeForm ? qsTr("All") : qsTr("Select all")
     }
 
     StripControl {
@@ -181,48 +509,87 @@ Item {
         icon: "image://theme/icon-m-dismiss"
     }
 
-    // The text being typed, scrolled so that the cursor shows.
+    // The text being typed (the word being typed included), scrolled so
+    // that the cursor shows; the selection highlighted; the handles below.
     Item {
         id: sourceArea
+        objectName: "source"
         x: strip.landscapeForm ? toControl.x + toControl.width + Theme.paddingSmall : Theme.horizontalPageMargin
         y: strip.landscapeForm ? 0 : strip._row
         width: strip.landscapeForm ? Math.max(0, strip._textWidth - 2 * Theme.paddingSmall)
                                    : Math.max(0, okControl.x - x - Theme.paddingSmall)
         height: strip._row
         clip: true
+        onWidthChanged: strip._follow()
 
-        readonly property int cursor: strip.field ? strip.field.cursorPosition : 0
+        // The cursor, in the text shown: after the word being typed.
+        readonly property int cursor: strip.field ? strip.field.cursorPosition + strip.field.preedit.length : 0
+        readonly property bool selecting: strip.field !== null && strip.field.hasSelection
 
-        Row {
+        FontMetrics {
+            id: metrics
+            font: sourceText.font
+        }
+
+        Item {
+            x: -strip._scroll
+            width: sourceText.width
             height: parent.height
-            x: Math.min(0, sourceArea.width - before.width - cursorMark.width)
+
+            Rectangle {
+                objectName: "selection"
+                visible: sourceArea.selecting
+                x: strip._advance(strip.field ? strip.field.selectionStart : 0)
+                y: cursorMark.y
+                width: strip._advance(strip.field ? strip.field.selectionEnd : 0) - x
+                height: cursorMark.height
+                color: Theme.highlightBackgroundColor
+                opacity: Theme.highlightBackgroundOpacity
+            }
 
             Text {
-                id: before
-                objectName: "sourceBefore"
+                id: sourceText
+                objectName: "sourceText"
                 height: parent.height
                 verticalAlignment: Text.AlignVCenter
                 textFormat: Text.PlainText
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.primaryColor
-                text: strip.field ? strip.field.surroundingText.substring(0, sourceArea.cursor) + strip.field.preedit
-                                  : ""
+                text: strip.field ? strip.field.text : ""
             }
+
             Rectangle {
                 id: cursorMark
-                anchors.verticalCenter: parent.verticalCenter
+                visible: !sourceArea.selecting
+                x: strip._advance(sourceArea.cursor) - width / 2
+                y: Math.round((parent.height - height) / 2)
                 width: Math.max(2, Math.round(Theme.pixelRatio * 2))
-                height: Theme.fontSizeSmall * 1.2
+                height: Math.round(Theme.fontSizeSmall * 1.2)
                 color: Theme.highlightColor
             }
-            Text {
-                height: parent.height
-                verticalAlignment: Text.AlignVCenter
-                textFormat: Text.PlainText
-                font: before.font
-                color: Theme.primaryColor
-                text: strip.field ? strip.field.surroundingText.substring(sourceArea.cursor) : ""
+
+            StripHandle {
+                id: cursorHandle
+                objectName: "cursorHandle"
+                visible: strip.field !== null && strip.field.text !== "" && !sourceArea.selecting
+                position: cursorMark.x + cursorMark.width / 2
+                y: cursorMark.y + cursorMark.height
+                down: strip._grab === "cursor" && strip._moved
+            }
+            StripHandle {
+                objectName: "startHandle"
+                visible: sourceArea.selecting
+                position: strip._advance(strip.field ? strip.field.selectionStart : 0)
+                y: cursorMark.y + cursorMark.height
+                down: strip._grab === "start"
+            }
+            StripHandle {
+                objectName: "endHandle"
+                visible: sourceArea.selecting
+                position: strip._advance(strip.field ? strip.field.selectionEnd : 0)
+                y: cursorMark.y + cursorMark.height
+                down: strip._grab === "end"
             }
         }
     }
