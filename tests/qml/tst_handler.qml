@@ -41,6 +41,29 @@ Item {
         property bool translateAllowed: true
         // The translation strip (plugin/qml/TranslateSession.qml), as the layout's.
         property QtObject translateSession: TranslateSession { inUse: letters.layoutInUse }
+        readonly property bool stripOpen: translateSession.open
+        // The smart bar's state, a stand-in for ParrotfishKeyboard.qml's
+        // (tst_strip.qml tests the real one): the tools the tests list, run
+        // as the layout runs them, for the handler in `toolsHandler`.
+        property var toolsLine: ["emoji", "edit", "translate"]
+        property var toolsHandler: null
+        readonly property string openTool: emojiView ? "emoji" : editView ? "edit" : stripOpen ? "translate" : ""
+        readonly property bool toolsBlocked: !!toolsHandler && toolsHandler.toolsBlocked === true
+        property bool toolsLeft: false
+        property bool toolsLatched: false
+        property bool toolsDismissed: false
+        property double lastCharacterPress: 0
+        property int longPressDelay: 500
+        function runTool(tool, held) {
+            if (tool === "emoji")
+                emojiView = !emojiView
+            else if (tool === "edit")
+                editView = !editView
+            else if (tool === "translate" && translateSession.open)
+                translateSession.end()
+            else if (tool === "translate")
+                translateSession.begin(toolsHandler)
+        }
         width: 1080; height: 800
         Repeater {
             model: letters.numberRow ? "1234567890".split("") : []
@@ -2596,58 +2619,247 @@ Item {
             compare(MInputMethodQuick.committedText, "ecosia.org")
         }
 
-        // The emoji button follows the layout: none where it allows no emoji
-        // (passwords), and only with a layout that has the panel.
-        function test_emojiButtonAllowed() {
-            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EmojiBarButton {'
-                + ' layout: QtObject { property bool emojiView: false; property bool emojiAllowed: false } }', root)
-            compare(b.available, false, "not allowed")
-            b.layout.emojiAllowed = true
-            compare(b.available, true)
-            b.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool emojiView: false }', root)
-            compare(b.available, true, "a layout without the rule")
-            b.layout = null
-            compare(b.available, false, "no layout")
-            b.destroy()
+        // The bar (topItem) of `h` (the main handler if none) on the
+        // stand-in layout, its smart bar in toolsBar; destroy() when done.
+        function smartBar(h) {
+            h = h || handler
+            withNumbers.toolsHandler = h
+            withNumbers.toolsLine = ["emoji", "edit", "translate"]
+            withNumbers.toolsLeft = false
+            withNumbers.toolsLatched = false
+            withNumbers.toolsDismissed = false
+            withNumbers.emojiView = false
+            withNumbers.editView = false
+            var top = h.topItem.createObject(root, { "width": 1080, "height": 140 })
+            verify(toolsBarIn(top), "a ToolsBar in the bar")
+            return top
+        }
+        function toolsBarIn(top) {
+            return findIn(top, function(item) { return item.objectName === "toolsBar" })
+        }
+        function findIn(item, test) {
+            if (test(item))
+                return item
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = findIn(item.children[i], test)
+                if (found)
+                    return found
+            }
+            return null
+        }
+        function named(item, name) {
+            return findIn(item, function(i) { return i.objectName === name })
+        }
+        // The bar's suggestions, its Backspace-drag overlay and its hint.
+        function suggestionsIn(top) {
+            return findIn(top, function(i) { return i.highlightRangeMode !== undefined && i.canRemove !== undefined })
+        }
+        function deleteBarIn(top) {
+            return findIn(top, function(i) { return i.covering !== undefined && i.drag !== undefined })
+        }
+        function hintIn(top) {
+            return findIn(top, function(i) { return i.warning !== undefined && i.stacked !== undefined })
+        }
+        function handlerSource(file) {
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl(file), false)
+            x.send()
+            return x.responseText
         }
 
-        // With the tool row on, the bar's emoji and clipboard buttons go (the
-        // row has them); off, or a layout without the row: as before.
-        function test_barButtonsLeaveForToolRow() {
-            var e = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EmojiBarButton {'
-                + ' height: 100; layout: QtObject { property bool emojiView: false; property bool emojiAllowed: true;'
-                + ' property bool toolRowOn: true } }', root)
-            compare(e.available, false, "the row has it")
-            compare(e.visible, false)
-            compare(e.width, 0)
-            e.layout.toolRowOn = false
-            compare(e.available, true)
-            compare(e.width, 100)
-            e.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool emojiView: false;'
-                + ' property bool emojiAllowed: true }', root)
-            compare(e.available, true, "a layout without the row")
-            e.destroy()
+        // The tools live in the smart bar (ToolsBar): the bar's own emoji and
+        // translate buttons are gone, and so are its clipboard and edit
+        // buttons (they stay in split's middle column).
+        function test_barButtonsGone() {
+            var gone = ["EmojiBarButton", "TranslateBarButton"]
+            for (var i = 0; i < gone.length; ++i) {
+                var made = null
+                try {
+                    made = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; '
+                                              + gone[i] + ' {}', root)
+                } catch (e) {
+                }
+                compare(made, null, gone[i] + " is gone")
+            }
+            var files = ["handlers/ParrotfishHandler.qml", "handlers/ParrotfishPlainHandler.qml"]
+            for (var j = 0; j < files.length; ++j) {
+                var text = handlerSource(files[j])
+                var bar = text.slice(text.indexOf("topItem: Component"), text.indexOf("verticalItem: Component"))
+                verify(bar.length > 0, files[j])
+                var buttons = ["EmojiBarButton", "TranslateBarButton", "ClipboardBarButton", "EditBarButton"]
+                for (var k = 0; k < buttons.length; ++k)
+                    compare(bar.indexOf(buttons[k]), -1, files[j] + ": no " + buttons[k] + " in the bar")
+                verify(bar.indexOf("ToolsBar {") > 0, files[j] + ": the smart bar")
+            }
+        }
+
+        // The middle column's clipboard and edit buttons don't care about a
+        // tool row any more.
+        function test_columnButtonsIgnoreToolRow() {
             var c = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; ClipboardBarButton {'
                 + ' height: 100; layout: QtObject { property bool clipboardView: false;'
                 + ' property bool clipboardAllowed: true; property bool toolRowOn: true } }', root)
-            compare(c.available, false, "the row has it")
-            compare(c.visible, false)
-            c.layout.toolRowOn = false
-            compare(c.available, true)
-            c.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool clipboardView: false;'
-                + ' property bool clipboardAllowed: true }', root)
-            compare(c.available, true, "a layout without the row")
+            compare(c.available, true, "a stale toolRowOn")
             c.destroy()
+            var e = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true;'
+                + ' property bool toolRowOn: true } }', root)
+            compare(e.available, true, "a stale toolRowOn")
+            e.destroy()
         }
 
-        // The text editing panel's button, next to the clipboard button:
-        // only with the switch on (editAllowed), not during voice input
-        // (allowed), not with the tool row on, only with a layout that has
-        // the panel.
+        // The smart bar over each bar: it fills it above the suggestions,
+        // with the layout, the handler and the handler's facts.
+        function test_barHasToolsBar() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                var what = i === 0 ? "Latin: " : "plain: "
+                compare(bar.layout, withNumbers, what + "the layout")
+                compare(bar.handler, hs[i], what + "the handler")
+                compare(bar.width, 1080, what + "fills the bar")
+                compare(bar.height, 140)
+                compare(bar.z, 1, what + "above the suggestions")
+                compare(bar.predicts, i === 0, what + "predicts")
+                compare(bar.reserved, 280, what + "quick slot and toggle")
+                top.destroy()
+            }
+            var text = handlerSource("handlers/ParrotfishHandler.qml")
+            verify(text.indexOf("hint: hintArea.visible") > 0, "the dictionary hint wins")
+            verify(text.indexOf("deleting: deleteBar.covering") > 0, "a Backspace drag over the bar")
+            verify(text.indexOf("appSuggestions: inputHandler.showApplicationSuggestions") > 0, "app suggestions win")
+        }
+
+        // The suggestions, the Backspace-drag overlay and the hint end where
+        // the tools begin (on the left when the added keys are), and fade
+        // out under the tool line.
+        function test_barSuggestionsBesideTheTools() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            var parts = { "suggestions": suggestionsIn(top), "delete bar": deleteBarIn(top), "hint": hintIn(top) }
+            for (var name in parts) {
+                verify(parts[name], name)
+                compare(parts[name].x, 0, name)
+                compare(parts[name].x + parts[name].width, 1080 - bar.reserved, name + " ends at the tools")
+            }
+            withNumbers.toolsLeft = true
+            for (name in parts) {
+                compare(parts[name].x, bar.reserved, name + ": mirrored")
+                compare(parts[name].x + parts[name].width, 1080, name + ": mirrored")
+            }
+            withNumbers.toolsLeft = false
+            var list = parts["suggestions"]
+            compare(list.opacity, 1)
+            verify(list.enabled)
+            withNumbers.toolsLatched = true
+            compare(bar.mode, "tools")
+            tryCompare(list, "opacity", 0)
+            verify(!list.enabled, "no tap on a hidden suggestion")
+            verify(deleteBarIn(top).z > bar.z, "the drag still covers the line")
+            withNumbers.toolsLatched = false
+            tryCompare(list, "opacity", 1)
+            top.destroy()
+        }
+
+        // The empty field is the handler's (its `field`, the strip's while it
+        // is open), known only once the field reports its text; ruling S5:
+        // no automatic line while the strip is open.
+        function test_barEmptyFieldThroughField() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            compare(bar.emptyField, false, "no text reported")
+            compare(bar.mode, "typing")
+            MInputMethodQuick.surroundingTextValid = true
+            compare(bar.emptyField, true, "reported empty")
+            compare(bar.mode, "tools", "the automatic line")
+            type("h")
+            compare(bar.emptyField, false, "a word being typed")
+            compare(bar.mode, "typing")
+            handler.reset()
+            context("hello ")
+            compare(bar.emptyField, false)
+            openStrip()
+            compare(bar.emptyField, true, "the strip's field")
+            compare(bar.mode, "typing", "the strip open: no automatic line")
+            session.end()
+            compare(bar.emptyField, false, "the app's again")
+            top.destroy()
+        }
+
+        // Android app suggestions and autofill always win over the automatic
+        // line; the toggle stays. Also in the plain handler.
+        function test_barAppSuggestionsWin() {
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+            try {
+                var hs = [handler, plainHandler]
+                for (var i = 0; i < hs.length; ++i) {
+                    var top = smartBar(hs[i])
+                    var bar = toolsBarIn(top)
+                    compare(bar.appSuggestions, true, i + ": the app's suggestions")
+                    compare(bar.mode, "typing", i + ": they win")
+                    verify(named(bar, "endSlot").visible, i + ": the toggle stays")
+                    mouseClick(named(bar, "endSlot"))
+                    compare(bar.mode, "tools", i + ": and opens the line")
+                    top.destroy()
+                }
+            } finally {
+                MInputMethodQuick.extensions = ({})
+                withNumbers.toolsLatched = false
+            }
+        }
+
+        // The emoticon before the cursor is offered on the quick slot; a tap
+        // takes it.
+        function test_barEmoticonOffer() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            context("Hi ")
+            type(":)")
+            compare(bar.offer, "\u{1F642}")
+            var quick = named(bar, "quickSlot")
+            verify(quick.visible)
+            MInputMethodQuick.committedText = ""
+            mouseClick(quick)
+            compare(MInputMethodQuick.committedText, "\u{1F642}", "taken")
+            compare(withNumbers.emojiView, false, "not the panel")
+            top.destroy()
+        }
+
+        // A password field: no emoji offered, so the only tool (edit, in the
+        // toggle's place) stays itself; no quick slot, no empty line.
+        function test_barPasswordSingleTool() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            withNumbers.toolsLine = ["edit"]
+            context("Hi ")
+            type(":)")
+            verify(handler.emoticonBefore !== null)
+            MInputMethodQuick.hiddenText = true
+            compare(bar.offer, "", "a hidden field")
+            MInputMethodQuick.hiddenText = false
+            withNumbers.passwordField = true
+            compare(bar.offer, "", "a password field shown")
+            verify(!named(bar, "quickSlot").visible, "no quick slot")
+            var end = named(bar, "endSlot")
+            verify(end.visible)
+            compare(end.tool, "edit", "the single tool")
+            compare(bar.reserved, 140)
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.surroundingText = ""
+            compare(bar.mode, "typing", "no empty line")
+            withNumbers.passwordField = false
+            top.destroy()
+        }
+
+        // The text editing panel's button, in split's middle column: only
+        // with the switch on (editAllowed), not during voice input
+        // (allowed), only with a layout that has the panel.
         function test_editButton() {
             var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
-                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true;'
-                + ' property bool toolRowOn: false } }', root)
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true } }',
+                root)
             var toggled = 0
             b.toggleRequested.connect(function() { toggled++ })
             compare(b.available, true)
@@ -2667,8 +2879,6 @@ Item {
             b.allowed = false
             compare(b.available, false, "voice running")
             b.allowed = true
-            b.layout.toolRowOn = true
-            compare(b.available, false, "the tool row has it")
             b.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool emojiView: false }', root)
             compare(b.available, false, "a layout without the panel")
             b.layout = null
@@ -2676,24 +2886,24 @@ Item {
             b.destroy()
         }
 
-        // Each bar puts the edit button right next to the clipboard button.
+        // The edit button is in split's middle column only; the bar has the
+        // edit tool, and its suggestions end at the tools.
         function test_editButtonInTheBars() {
             var files = ["handlers/ParrotfishHandler.qml", "handlers/ParrotfishPlainHandler.qml"]
             for (var i = 0; i < files.length; ++i) {
-                var x = new XMLHttpRequest()
-                x.open("GET", Qt.resolvedUrl(files[i]), false)
-                x.send()
-                var text = x.responseText
+                var text = handlerSource(files[i])
                 var bar = text.indexOf("topItem: Component")
                 var column = text.indexOf("verticalItem: Component")
                 verify(bar > 0 && column > bar, files[i])
-                var button = text.indexOf("EditBarButton {", bar)
-                verify(button > bar && button < column, files[i] + ": in the bar")
-                verify(/EditBarButton \{[^}]*anchors \{ right: clipboardButton\.left;/.test(text.slice(bar, column)),
-                       files[i] + ": left of the clipboard button")
+                compare(text.slice(bar, column).indexOf("EditBarButton {"), -1, files[i] + ": not in the bar")
                 verify(text.indexOf("EditBarButton {", column) > column, files[i] + ": in split's middle column")
-                verify(text.slice(bar, column).indexOf("right: editButton.left") > 0,
-                       files[i] + ": the suggestions end at it")
+            }
+            var hs = [handler, plainHandler]
+            for (var j = 0; j < hs.length; ++j) {
+                var top = smartBar(hs[j])
+                var list = suggestionsIn(top)
+                compare(list.x + list.width, 1080 - toolsBarIn(top).reserved, j + ": the suggestions end at the tools")
+                top.destroy()
             }
         }
 
@@ -3383,67 +3593,63 @@ Item {
             compare(backspacesSent(), 5, "only the changed tail")
         }
 
-        // The bar's translate button (plugin/qml/TranslateBarButton.qml), in
-        // the handler's top item.
-        function barButton(h) {
-            var bar = (h || handler).topItem.createObject(root, { "width": 1080, "height": 140 })
-            var children = bar.children
-            for (var i = 0; i < children.length; ++i)
-                if (children[i].objectName === "translateBarButton")
-                    return children[i]
-            throw new Error("no translate button in the bar")
+        // The translate tool in the bar's line (the layout decides where it
+        // is available: tst_strip.qml), for the handler of the bar.
+        function translateSlot(top) {
+            withNumbers.toolsLatched = true
+            var bar = toolsBarIn(top)
+            compare(bar.mode, "tools", "the line")
+            tryVerify(function() { return named(bar, "tool-translate") !== null }, 1000, "a translate slot")
+            tryCompare(named(bar, "toolLine"), "opacity", 1)
+            return named(bar, "tool-translate")
         }
 
-        function test_translateButtonOpensAndCloses() {
-            var b = barButton()
-            verify(b.visible)
-            b.clicked(null)
+        function test_translateSlotOpensAndCloses() {
+            var top = smartBar()
+            mouseClick(translateSlot(top))
             verify(session.open)
-            b.clicked(null)
+            compare(withNumbers.toolsLatched, false, "the tap ends the latch")
+            var slot = translateSlot(top)
+            verify(slot.lit, "lit while the strip is open")
+            mouseClick(slot)
             verify(!session.open)
-            b.parent.destroy()
+            top.destroy()
         }
 
-        function test_translateButtonPasswordHidden() {
-            var b = barButton()
-            MInputMethodQuick.hiddenText = true
-            verify(!b.visible)
-            b.parent.destroy()
-        }
-
-        function test_translateButtonLayoutRefuses() {
-            var b = barButton()
-            withNumbers.translateAllowed = false
-            try {
-                verify(!b.visible)
-            } finally {
-                withNumbers.translateAllowed = true
-            }
-            b.parent.destroy()
-        }
-
-        function test_translateButtonHiddenDuringVoice() {
-            var b = barButton()
-            verify(b.visible)
+        // Voice input has the bar: no tools, not even latched.
+        function test_translateSlotHiddenDuringVoice() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            compare(bar.reserved, 280)
             handler.startVoice()
             try {
                 compare(Voice.state, "listening")
-                verify(!b.visible)
+                withNumbers.toolsLatched = true
+                compare(bar.mode, "typing", "blocked")
+                compare(bar.reserved, 0)
+                verify(!named(bar, "quickSlot").visible)
+                verify(!named(bar, "endSlot").visible)
+                tryCompare(named(bar, "toolLine"), "visible", false)
             } finally {
                 Voice.cancel()
+                withNumbers.toolsLatched = false
             }
-            verify(b.visible)
-            b.parent.destroy()
+            compare(bar.reserved, 280)
+            top.destroy()
         }
 
         // Fields without prediction (terminals, e-mail) have the plain
-        // handler's bar.
-        function test_translateButtonPlainHandler() {
-            var b = barButton(plainHandler)
-            b.clicked(null)
+        // handler's bar: the tool line shows by itself (it never predicts).
+        function test_translateSlotPlainHandler() {
+            var top = smartBar(plainHandler)
+            compare(toolsBarIn(top).mode, "tools", "the automatic line")
+            var bar = toolsBarIn(top)
+            tryVerify(function() { return named(bar, "tool-translate") !== null }, 1000, "a translate slot")
+            tryCompare(named(bar, "toolLine"), "opacity", 1)
+            mouseClick(named(bar, "tool-translate"))
             verify(session.open)
             compare(plainHandler.field, session.field)
-            b.parent.destroy()
+            top.destroy()
         }
 
         // Android fields and terminals (spec 17.1 rule 1): the translation is

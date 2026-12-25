@@ -34,6 +34,9 @@ Item {
     QtObject {
         id: translatingHandler
         property string typingLanguage: ""
+        // The field typed into, as ParrotfishHandler's: the strip's while it
+        // is open (the layout's empty-field check goes through it).
+        readonly property QtObject field: root.session && root.session.open ? root.session.field : MInputMethodQuick
         // The word being typed, shown in the strip as ParrotfishHandler
         // shows it; a cursor slide puts it in as typed (its hooks counted).
         property string preedit: ""
@@ -369,6 +372,7 @@ Item {
         }
 
         function test_dismissedClearedByEmptyingTheField() {
+            MInputMethodQuick.surroundingTextValid = true
             var bar = smartBar({"emptyField": true})
             mouseClick(find(bar, "endSlot"))
             MInputMethodQuick.surroundingText = "a"
@@ -380,6 +384,68 @@ Item {
             bar.emptyField = true
             compare(parrotfish.toolsDismissed, false, "the field emptied")
             compare(bar.mode, "tools")
+            // A field that doesn't report its text is not known to be empty.
+            MInputMethodQuick.surroundingText = "a"
+            parrotfish.toolsDismissed = true
+            MInputMethodQuick.surroundingTextValid = false
+            MInputMethodQuick.surroundingText = ""
+            compare(parrotfish.toolsDismissed, true, "no text reported")
+            MInputMethodQuick.surroundingTextValid = true
+            compare(parrotfish.toolsDismissed, false, "reported empty")
+        }
+
+        // The empty-field check follows the handler's field (the seam): the
+        // strip's while it is open, whatever the app's field holds. Opening
+        // and closing the strip clear the dismissal too; typing doesn't.
+        function test_dismissedFollowsTheStripField() {
+            keyboard.inputHandler = translatingHandler
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.surroundingText = "hello"
+            MInputMethodQuick.cursorPosition = 5
+            parrotfish.toolsDismissed = true
+            openStrip()
+            compare(parrotfish.toolsDismissed, false, "the strip opened")
+            parrotfish.toolsDismissed = true
+            session.field.sendCommit("a")
+            compare(parrotfish.toolsDismissed, true, "not on every key")
+            session.field.sendCommit("b")
+            compare(parrotfish.toolsDismissed, true)
+            session.field.clear()
+            compare(MInputMethodQuick.surroundingText, "hello", "the app's field untouched")
+            compare(parrotfish.toolsDismissed, false, "the strip's field emptied")
+            parrotfish.toolsDismissed = true
+            session.end()
+            compare(parrotfish.toolsDismissed, false, "the strip closed")
+            parrotfish.toolsDismissed = true
+            MInputMethodQuick.surroundingText = "hello!"
+            compare(parrotfish.toolsDismissed, true, "back on the app's field: not on every key")
+        }
+
+        // Ruling S5: while the strip is open the automatic line never shows;
+        // the toggle still opens the line.
+        function test_stripOpenNoAutoLine() {
+            keyboard.inputHandler = translatingHandler
+            var bar = smartBar({"emptyField": true})
+            compare(bar.mode, "tools", "an empty field")
+            openStrip()
+            compare(bar.mode, "typing", "the strip open: suggestions")
+            bar.predicts = false
+            compare(bar.mode, "typing", "also for a handler that never predicts")
+            mouseClick(find(bar, "endSlot"))
+            compare(bar.mode, "tools", "the toggle")
+            parrotfish.toolsLatched = false
+            session.end()
+            compare(bar.mode, "tools", "closed: the automatic line again")
+        }
+
+        // Another layout: the latch and the dismissal go.
+        function test_dismissedClearedWhenLayoutLeaves() {
+            parrotfish.toolsDismissed = true
+            parrotfish.toolsLatched = true
+            keyboard.layout = null
+            keyboard.layout = parrotfish
+            compare(parrotfish.toolsDismissed, false)
+            compare(parrotfish.toolsLatched, false)
         }
 
         function test_dismissedAndLatchClearedOnHide() {
@@ -976,11 +1042,16 @@ Item {
             verify(parrotfish.translateAllowed)
             canvas.layoutModel = { "inputHandlers": { "PARROTFISH": otherHandler } }
             verify(!parrotfish.translateAllowed)
+            keyboard.inputHandler = translatingHandler
+            compare(parrotfish.toolsLine.indexOf("translate"), -1, "no translate slot in the bar's line")
         }
 
         function test_passwordNoStrip() {
+            keyboard.inputHandler = translatingHandler
+            verify(parrotfish.toolsLine.indexOf("translate") >= 0, "before")
             MInputMethodQuick.hiddenText = true
             tryVerify(function() { return !parrotfish.translateAllowed })
+            compare(parrotfish.toolsLine.indexOf("translate"), -1, "no translate slot in the bar's line")
         }
     }
 }

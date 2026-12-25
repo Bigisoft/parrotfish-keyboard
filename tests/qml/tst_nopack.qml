@@ -8,17 +8,17 @@ import Nemo.Configuration 1.0
 import Parrotfish.Keyboard 1.0
 import "jk/layouts/parrotfish"
 
-// Without a language pack neither the bar nor the tool row has a translate
-// button. The real layout (ParrotfishKeyboard.qml) with the stand-ins of
+// Without a language pack the smart bar's tool line has no translate slot.
+// The real layout (ParrotfishKeyboard.qml) with the stand-ins of
 // tst_strip.qml.
 Item {
     id: root
     width: 1080; height: 2000
 
-    QtObject {
-        id: layoutStub
-        property bool translateAllowed: true
-        property QtObject translateSession: QtObject { property bool open: false }
+    // The smart bar on the real layout.
+    Component {
+        id: barComponent
+        ToolsBar { y: 1800; width: 1080; height: 140; predicts: true }
     }
 
     QtObject {
@@ -98,14 +98,30 @@ Item {
             Dconf.values = { "/apps/parrotfish-keyboard/languages": "en" }
         }
 
-        function test_buttonHidden() {
-            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
-                                       + ' TranslateBarButton { height: 100 }', root)
-            b.layout = layoutStub
+        function find(item, name) {
+            if (item.objectName === name)
+                return item
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = find(item.children[i], name)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
+        // The bar's line, opened with the toggle: every tool but translate.
+        function test_noTranslateSlot() {
             verify(!Translator.available)
-            verify(!b.visible)
-            compare(b.width, 0)
-            b.destroy()
+            parrotfish.toolsLatched = false
+            var bar = createTemporaryObject(barComponent, root, { "layout": parrotfish })
+            compare(bar.toolLine.indexOf("translate"), -1, "line: " + bar.toolLine)
+            verify(bar.toolLine.length > 1, "the others: " + bar.toolLine)
+            parrotfish.toolsLatched = true
+            compare(bar.mode, "tools")
+            tryCompare(find(bar, "toolLine"), "count", bar.toolLine.length)
+            compare(find(bar, "tool-translate"), null, "no slot")
+            verify(find(bar, "tool-" + bar.toolLine[0]) !== null, "the line is shown")
+            parrotfish.toolsLatched = false
         }
 
         // In the tools setting, but no pack: no translate slot in the line.

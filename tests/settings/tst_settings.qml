@@ -383,8 +383,8 @@ Item {
         // The bar's mode: the first rule that matches, in this order.
         function test_toolsMode() {
             var every = {"blocked": true, "deleting": true, "panelOpen": true, "latched": true,
-                         "appSuggestions": true, "hint": true, "dismissed": true, "emptyField": true,
-                         "predicts": false, "toggle": true}
+                         "appSuggestions": true, "hint": true, "dismissed": true, "stripOpen": true,
+                         "emptyField": true, "predicts": false, "toggle": true}
             // The mode with everything that holds, the names in `off` flipped.
             function mode(off) {
                 var s = {}
@@ -404,7 +404,10 @@ Item {
             compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions"]), "typing", "the hint")
             compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint"]), "typing",
                     "the automatic line dismissed")
-            var auto = ["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed"]
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed"]),
+                    "typing", "the translation strip open")
+            var auto = ["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed",
+                        "stripOpen"]
             compare(mode(auto), "tools", "an empty field that never predicts")
             compare(mode(auto.concat("predicts")), "tools", "an empty field")
             compare(mode(auto.concat("emptyField")), "tools", "no prediction here")
@@ -442,6 +445,21 @@ Item {
             compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "latched": true,
                                 "blocked": true}), "typing", "blocked still wins")
             compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": false}), "tools", "cleared")
+        }
+
+        // Ruling S5: while the translation strip is open the automatic line
+        // never shows (the bar stays for suggestions); the toggle, a panel
+        // and the rules before still work.
+        function test_toolsModeStripOpen() {
+            compare(Tools.mode({"toggle": true, "emptyField": true, "stripOpen": true}), "typing", "an empty strip")
+            compare(Tools.mode({"toggle": true, "predicts": false, "stripOpen": true}), "typing",
+                    "a handler that never predicts")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "stripOpen": true, "latched": true}), "tools",
+                    "the toggle still opens the line")
+            compare(Tools.mode({"toggle": true, "stripOpen": true, "panelOpen": true}), "panel", "a panel")
+            compare(Tools.mode({"toggle": true, "stripOpen": true, "latched": true, "blocked": true}), "typing",
+                    "blocked still wins")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "stripOpen": false}), "tools", "closed")
         }
 
         // The next character key returns to Typing; other keys don't.

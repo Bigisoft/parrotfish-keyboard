@@ -35,6 +35,20 @@ Item {
             property bool useTopItem: true
             property string used: ""
             function emojiUsed(emoji) { used = emoji }
+            // The smart bar's state, as ParrotfishKeyboard.qml's.
+            property var toolsLine: ["emoji", "edit"]
+            readonly property string openTool: emojiView ? "emoji" : editView ? "edit" : ""
+            readonly property bool toolsBlocked: handler.toolsBlocked
+            property bool toolsLatched: false
+            property bool toolsDismissed: false
+            property double lastCharacterPress: 0
+            property int longPressDelay: 500
+            function runTool(tool, held) {
+                if (tool === "emoji")
+                    emojiView = !emojiView
+                else if (tool === "edit")
+                    editView = !editView
+            }
         }
         property bool chineseOverrideForEnter: false
         readonly property real currentLayoutHeight: 360
@@ -454,16 +468,20 @@ Item {
             compare(findGrid(), null)
         }
 
-        // With the tool row the bar ends lower (barBottom): the grid starts there.
+        // Where the layout says its bar ends (barBottom): split landscape
+        // has none, the grid starts at the layout's top, closed from the
+        // middle column.
         function test_gridUnderTheBar() {
             typeLetters("nihao")
             tryVerify(function() { return findEngine().rowCount() > 1 }, 3000)
             var own = keyboard.layout
             keyboard.layout = Qt.createQmlObject('import QtQuick 2.15; Item { property bool emojiView: false;'
-                + ' property bool useTopItem: false; property int barBottom: 200 }', root)
+                + ' property bool useTopItem: false; property bool splitActive: true; property int barBottom: 0 }',
+                root)
             handler.gridOpen = true
             verify(findGrid() !== null)
-            compare(findGrid().y, keyboard.height - keyboard.currentLayoutHeight + 200, "under the tool row and the bar")
+            compare(findGrid().y, keyboard.height - keyboard.currentLayoutHeight, "no bar: at the layout's top")
+            compare(findGrid().closeRowHeight, geometry.keyHeightLandscape, "the middle column's row")
             handler.gridOpen = false
             var other = keyboard.layout
             keyboard.layout = own
@@ -473,7 +491,7 @@ Item {
             handler.gridOpen = false
         }
 
-        // The tool row's keys are off while pinyin is pending.
+        // The smart bar's tools are off while pinyin is pending.
         function test_toolsBlockedWhileComposing() {
             compare(handler.toolsBlocked, false, "nothing pending")
             typeLetters("ni")
@@ -482,6 +500,72 @@ Item {
             tap(space)
             tryVerify(function() { return !findEngine().composing }, 3000)
             compare(handler.toolsBlocked, false, "committed")
+        }
+
+        // The bar (TopItem) with its ToolsBar, and the parts beside it.
+        function findNamed(item, name) {
+            if (item.objectName === name)
+                return item
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = findNamed(item.children[i], name)
+                if (found)
+                    return found
+            }
+            return null
+        }
+        function findCandidates(item) {
+            for (var i = 0; i < item.children.length; ++i) {
+                var child = item.children[i]
+                if (child.highlightRangeMode !== undefined && child.handler === handler)
+                    return child
+            }
+            return null
+        }
+
+        // The smart bar in the candidates' bar: the tools at its end, the
+        // candidates beside them; the automatic tool line in an empty
+        // field. While pinyin is pending the bar is the candidates' alone
+        // (blocked): no quick slot, no toggle, the grid button at the end.
+        function test_barBlockedWhileComposing() {
+            MInputMethodQuick.surroundingTextValid = true
+            var bar = handler.topItem.createObject(root, { "width": 480, "height": 60 })
+            try {
+                var tools = findNamed(bar, "toolsBar")
+                verify(tools !== null, "a ToolsBar in the bar")
+                compare(tools.layout, keyboard.layout)
+                compare(tools.width, 480, "fills the bar")
+                compare(tools.z, 1)
+                compare(tools.predicts, true)
+                compare(tools.emptyField, true, "an empty field")
+                compare(tools.mode, "tools", "the automatic line")
+                compare(tools.reserved, 120, "quick slot and toggle")
+                var list = findCandidates(bar)
+                verify(list !== null, "the candidates")
+                compare(list.x + list.width, 480 - tools.reserved, "the candidates end at the tools")
+                typeLetters("nihao")
+                tryVerify(function() { return findEngine().composing && findEngine().candidateCount > 1 }, 3000)
+                compare(tools.emptyField, false, "composing")
+                compare(keyboard.layout.toolsBlocked, true)
+                compare(tools.mode, "typing")
+                compare(tools.reserved, 0, "blocked: no tools")
+                var grid = findNamed(bar, "gridButton")
+                verify(grid !== null && grid.visible, "the grid button")
+                compare(grid.x + grid.width, 480, "at the end")
+                compare(list.x + list.width, grid.x, "the candidates end at it")
+                keyboard.layout.toolsLatched = true
+                compare(tools.mode, "typing", "the latch waits")
+                keyboard.layout.toolsLatched = false
+                tap(space)
+                tryVerify(function() { return !findEngine().composing }, 3000)
+                compare(tools.reserved, 120, "committed: the tools again")
+                MInputMethodQuick.surroundingTextValid = false
+                MInputMethodQuick.surroundingText = ""
+                compare(tools.emptyField, false, "a field that reports no text")
+            } finally {
+                keyboard.layout.toolsLatched = false
+                MInputMethodQuick.surroundingTextValid = true
+                bar.destroy()
+            }
         }
 
         // A tool tap is no typing: taken, nothing composed.
