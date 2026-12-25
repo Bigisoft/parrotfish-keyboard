@@ -2650,15 +2650,22 @@ Item {
         function named(item, name) {
             return findIn(item, function(i) { return i.objectName === name })
         }
-        // The bar's suggestions, its Backspace-drag overlay and its hint.
+        // The bar's suggestions, its Backspace-drag overlay and its hint:
+        // children of the bar (the overlay has a hint of its own).
+        function childOf(top, test) {
+            for (var i = 0; i < top.children.length; ++i)
+                if (test(top.children[i]))
+                    return top.children[i]
+            return null
+        }
         function suggestionsIn(top) {
-            return findIn(top, function(i) { return i.highlightRangeMode !== undefined && i.canRemove !== undefined })
+            return childOf(top, function(i) { return i.highlightRangeMode !== undefined && i.canRemove !== undefined })
         }
         function deleteBarIn(top) {
-            return findIn(top, function(i) { return i.covering !== undefined && i.drag !== undefined })
+            return childOf(top, function(i) { return i.covering !== undefined && i.drag !== undefined })
         }
         function hintIn(top) {
-            return findIn(top, function(i) { return i.warning !== undefined && i.stacked !== undefined })
+            return childOf(top, function(i) { return i.warning !== undefined && i.stacked !== undefined })
         }
         function handlerSource(file) {
             var x = new XMLHttpRequest()
