@@ -157,6 +157,7 @@ Item {
             session.drop()
             MInputMethodQuick.active = true
             MInputMethodQuick.hiddenText = false
+            MInputMethodQuick.extensions = ({})
             // Another field: the layout forgets a password field seen before.
             MInputMethodQuick.focusTargetChanged(true)
             MInputMethodQuick.contentType = Maliit.FreeTextContentType
@@ -184,6 +185,7 @@ Item {
             parrotfish.lastCharacterPress = 0
             keyboard.inputHandler = null
             keyboard.lastPressedKey = null
+            Clipboard.text = ""
             Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
                              "/apps/parrotfish-keyboard/translate-from": "de",
                              "/apps/parrotfish-keyboard/translate-to": "en" }
@@ -192,6 +194,10 @@ Item {
         function landscape() {
             parrotfish.portraitMode = false
             parrotfish.width = 2520
+        }
+        function portrait() {
+            parrotfish.portraitMode = true
+            parrotfish.width = 1080
         }
 
         function openStrip() {
@@ -231,10 +237,60 @@ Item {
             verify(!strip().visible)
         }
 
-        function test_stripPortraitThreeRows() {
+        // Where a part of the strip is, in the strip.
+        function rect(name) {
+            var item = find(strip(), name)
+            verify(item, name + " is there")
+            var p = item.mapToItem(strip(), 0, 0)
+            return { "left": p.x, "right": p.x + item.width, "top": p.y, "bottom": p.y + item.height }
+        }
+        function shownParts() {
+            return ["from", "swap", "to", "copy", "cut", "paste", "selectAll", "close", "source", "ok",
+                    "translation", "message"].filter(shown)
+        }
+        // The parts shown are inside the strip, each in one row, none over
+        // another.
+        function verifyApart() {
+            var parts = shownParts()
+            var row = Theme.itemSizeExtraSmall
+            for (var i = 0; i < parts.length; ++i) {
+                var a = rect(parts[i])
+                verify(a.left >= 0 && a.right <= strip().width + 0.5 && a.right > a.left, parts[i] + " across")
+                verify(a.top >= 0 && a.bottom <= strip().height, parts[i] + " down")
+                compare(a.top % row, 0, parts[i] + " starts a row")
+                compare(a.bottom - a.top, row, parts[i] + " is one row high")
+                for (var j = 0; j < i; ++j) {
+                    var b = rect(parts[j])
+                    verify(a.left >= b.right - 0.5 || b.left >= a.right - 0.5 || a.top >= b.bottom || b.top >= a.bottom,
+                           parts[i] + " over " + parts[j])
+                }
+            }
+        }
+        function rowOf(name) { return Math.round(rect(name).top / Theme.itemSizeExtraSmall) + 1 }
+        // A tap at a point of the strip, whatever is there.
+        function tapStrip(x, y) {
+            var p = strip().mapToItem(touchArea, x, y)
+            pressAt(p)
+            releaseAt(p)
+            wait(50)
+        }
+        // The Label under `item` that shows `text`.
+        function labelOf(item, text) {
+            if (item.truncated !== undefined && item.text === text)
+                return item
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = labelOf(item.children[i], text)
+                if (found)
+                    return found
+            }
+            return null
+        }
+        readonly property real row: Theme.itemSizeExtraSmall
+
+        function test_stripPortraitTwoRows() {
             openStrip()
             compare(strip().height, parrotfish.stripHeight)
-            compare(parrotfish.stripHeight, 3 * Theme.itemSizeExtraSmall)
+            compare(parrotfish.stripHeight, 2 * Theme.itemSizeExtraSmall)
             compare(strip().width, 1080)
             verify(strip().landscapeForm === false)
             compare(parrotfish.keyHeight, Math.round(150 * 0.85), "portrait: no cap")
@@ -557,8 +613,8 @@ Item {
 
         function test_names() {
             openStrip()
-            compare(find(strip(), "from").label, "Deutsch")
-            compare(find(strip(), "to").label, "English")
+            compare(find(strip(), "from").label, "DE")
+            compare(find(strip(), "to").label, "EN")
             landscape()
             tryCompare(find(strip(), "from"), "label", "DE")
             compare(find(strip(), "to").label, "EN")
@@ -1076,6 +1132,396 @@ Item {
             longPress(sourcePoint(0))
             verify(!strip().editControls, "nothing to offer")
             verify(shown("from"))
+        }
+
+        // Row 1: the text and OK; row 2: the languages, the translation, X.
+        function test_portraitRows() {
+            openStrip()
+            session.field.sendCommit("Hallo ")
+            waitResult("en:Hallo ")
+            compare(shownParts(), ["from", "swap", "to", "close", "source", "ok", "translation"])
+            verifyApart()
+            compare(["source", "ok"].map(rowOf), [1, 1])
+            compare(["from", "swap", "to", "translation", "close"].map(rowOf), [2, 2, 2, 2, 2])
+            compare(rect("ok").right, 1080, "OK at the right end")
+            compare(rect("close").right, 1080, "X at the right end")
+            compare(rect("from").left, 0)
+            compare(rect("swap").left, rect("from").right)
+            compare(rect("to").left, rect("swap").right)
+            verify(rect("translation").left >= rect("to").right)
+            verify(rect("translation").right <= rect("close").left)
+            verify(rect("source").right <= rect("ok").left)
+        }
+
+        // Landscape: one row, in the order and the sizes it had.
+        function test_landscapeOrder() {
+            landscape()
+            openStrip()
+            session.field.sendCommit("Hallo ")
+            waitResult("en:Hallo ")
+            verifyApart()
+            var order = ["from", "swap", "to", "source", "translation", "ok", "close"]
+            for (var i = 0; i < order.length; ++i) {
+                compare(rowOf(order[i]), 1, order[i])
+                if (i > 0)
+                    verify(rect(order[i]).left >= rect(order[i - 1]).right - 0.5, order[i] + " after " + order[i - 1])
+                if (order[i] !== "source" && order[i] !== "translation")
+                    compare(rect(order[i]).right - rect(order[i]).left, row, order[i])
+            }
+            compare(rect("close").right, 2520)
+        }
+
+        // The keys make room for two rows and come back.
+        function test_keysMoveByTwoRows() {
+            wait(50)   // laid out after the test before
+            var before = firstKeyRow().y
+            openStrip()
+            compare(firstKeyRow().y - before, 2 * row)
+            session.end()
+            tryVerify(function() { return firstKeyRow().y === before }, 1000, "back")
+        }
+
+        // Taps at the places themselves: the ends and the starts of the rows.
+        function test_tapsInTheRows() {
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.anchorPosition = 0
+            openStrip()
+            session.field.sendCommit("Hallo ")
+            waitResult("en:Hallo ")
+            tapStrip(row / 2, row / 2)
+            verify(!parrotfish.pickerOpen, "the text above the languages")
+            verify(session.field.cursorPosition < 6, "the cursor moved")
+            tapStrip(row / 2, 1.5 * row)
+            verify(parrotfish.pickerOpen, "From, under the text")
+            compare(parrotfish.pickerSide, "from")
+            tapStrip(2.5 * row, 1.5 * row)
+            compare(parrotfish.pickerSide, "to")
+            tapStrip(2.5 * row, 1.5 * row)
+            verify(!parrotfish.pickerOpen)
+            var cursor = session.field.cursorPosition
+            tapStrip(1080 / 2, 1.5 * row)
+            compare(session.field.cursorPosition, cursor, "nothing on the translation")
+            verify(session.open)
+            tapStrip(1080 - row / 2, row / 2)
+            compare(MInputMethodQuick.committedText, "en:Hallo ", "OK ends row 1")
+            verify(session.open)
+            tapStrip(1080 - row / 2, 1.5 * row)
+            verify(!session.open, "X ends row 2")
+        }
+
+        // The handles hang inside row 1; a touch right above the languages
+        // takes the handle, one right below its row the control there.
+        function test_handleAgainstRowTwo() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt")
+            tapSource(1)
+            compare(session.field.cursorPosition, 1)
+            verify(rect("cursorHandle").bottom <= row, "handle ends at " + rect("cursorHandle").bottom)
+            var x = rect("source").left + strip().sourceX(1)
+            verify(x > rect("from").left && x < rect("from").right, "From is under the handle")
+
+            var to = strip().mapFromItem(touchArea, sourcePoint(8).x, 0).x
+            pressAt(strip().mapToItem(touchArea, x, row - 1))
+            moveTo(strip().mapToItem(touchArea, to, row - 1))
+            compare(session.field.cursorPosition, 8, "the handle taken")
+            moveTo(strip().mapToItem(touchArea, x, 1.5 * row))
+            compare(session.field.cursorPosition, 1, "and held over row 2")
+            releaseAt(strip().mapToItem(touchArea, x, 1.5 * row))
+            wait(20)
+            verify(!parrotfish.pickerOpen, "released there: no tap on From")
+
+            pressAt(strip().mapToItem(touchArea, x, row + 1))
+            moveTo(strip().mapToItem(touchArea, to, row + 1))
+            releaseAt(strip().mapToItem(touchArea, to, row + 1))
+            wait(20)
+            compare(session.field.cursorPosition, 1, "row 2 moves no handle")
+            verify(!parrotfish.pickerOpen, "slid off From")
+            tapStrip(x, row + 1)
+            verify(parrotfish.pickerOpen, "From's own tap")
+            compare(session.field.cursorPosition, 1)
+        }
+
+        // The selection's handles too, above Copy and Cut.
+        function test_selectionHandlesAgainstEditControls() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt")
+            tapSource(1)
+            tapSource(1)
+            compare(session.field.selectedText, "Hallo")
+            verify(rect("startHandle").bottom <= row)
+            verify(rect("endHandle").bottom <= row)
+            var x = rect("source").left + strip().sourceX(5)
+            var to = strip().mapFromItem(touchArea, sourcePoint(10).x, 0).x
+            pressAt(strip().mapToItem(touchArea, x, row - 1))
+            moveTo(strip().mapToItem(touchArea, to, row - 1))
+            releaseAt(strip().mapToItem(touchArea, to, row - 1))
+            wait(20)
+            compare(session.field.selectedText, "Hallo Welt")
+            tapStrip(rect("source").left + strip().sourceX(0) + 1, row + 1)
+            compare(Clipboard.text, "Hallo Welt", "Copy, right under the start handle")
+        }
+
+        // Copy, Cut, Paste and Select all share row 2 up to X, with their
+        // full labels, and give it back.
+        function test_editControlsTakeRowTwo() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt ")
+            waitResult("en:Hallo Welt ")
+            Clipboard.text = "x"
+            tapSource(7)
+            tapSource(7)
+            compare(shownParts(), ["copy", "cut", "paste", "selectAll", "close", "source", "ok"])
+            verifyApart()
+            var names = ["copy", "cut", "paste", "selectAll"]
+            compare(names.map(rowOf), [2, 2, 2, 2])
+            compare(rect("copy").left, 0)
+            fuzzyCompare(rect("selectAll").right, rect("close").left, 0.5)
+            for (var i = 0; i < names.length; ++i) {
+                verify(rect(names[i]).right - rect(names[i]).left > 1.5 * row, names[i] + " is wide")
+                var control = find(strip(), names[i])
+                verify(!labelOf(control, control.label).truncated, control.label + " in full")
+            }
+            compare(find(strip(), "selectAll").label, "Select all")
+            tapStrip(1080 - row / 2, row / 2)   // OK stays in row 1
+            verify(session.open)
+        }
+
+        function test_editControlsGiveRowTwoBack_data() {
+            return [{ tag: "tap" }, { tag: "copy" }, { tag: "typed over" }, { tag: "paste controls" }]
+        }
+        function test_editControlsGiveRowTwoBack(data) {
+            openStrip()
+            session.field.sendCommit("Hallo Welt ")
+            waitResult("en:Hallo Welt ")
+            Clipboard.text = "x"
+            if (data.tag === "paste controls") {
+                openPasteControls()
+                compare(shownParts(), ["paste", "selectAll", "close", "source", "ok"])
+                verifyApart()
+                fuzzyCompare(rect("selectAll").right, rect("close").left, 0.5)
+                tapSource(2)
+            } else {
+                tapSource(7)
+                tapSource(7)
+                verify(!shown("translation"), "under the controls")
+                if (data.tag === "tap")
+                    tapSource(2)
+                else if (data.tag === "copy")
+                    tapControl("copy")
+                else
+                    translatingHandler.typeWord("Tag")
+            }
+            compare(shownParts(), ["from", "swap", "to", "close", "source", "ok", "translation"])
+            verifyApart()
+        }
+
+        // The app's field follows while the edit controls cover the
+        // translation, which then shows.
+        function test_liveTranslationDuringSelection() {
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.anchorPosition = 0
+            openStrip()
+            session.field.sendCommit("Hallo !slow ")
+            tapSource(1)
+            tapSource(1)
+            verify(shown("copy"))
+            tryCompare(MInputMethodQuick, "preedit", "en:Hallo !slow ", 3000)
+            verify(shown("copy"), "the selection stays")
+            compare(session.field.selectedText, "Hallo")
+            tapSource(8)
+            verify(shown("translation"))
+            compare(find(strip(), "translation").text, "en:Hallo !slow ")
+        }
+
+        // Fails without a crash of its own: the helper is given up.
+        function failForGood(text) {
+            for (var i = 0; i < 3; ++i) {
+                session.field.sendCommit("!crash ")
+                tryCompare(Translator, "state", "failed", 3000)
+            }
+            session.field.clear()
+            session.field.sendCommit(text)
+            tryCompare(strip(), "message", "Translation stopped. Tap to try again", 3000)
+        }
+
+        // The message to retry is under no edit control: hidden while they
+        // have its row, then back with its tap.
+        function test_retryMessageAndSelection() {
+            openStrip()
+            failForGood("Hallo Welt ")
+            verify(shown("message"))
+            verifyApart()
+            compare(rowOf("message"), 2)
+            verify(rect("message").left >= rect("to").right && rect("message").right <= rect("close").left)
+            var x = (rect("message").left + rect("message").right) / 2
+            tapSource(7)
+            tapSource(7)
+            verify(!shown("message"))
+            verifyApart()
+            var label = labelOf(strip(), strip().message)
+            verify(label && !label.visible, "nor its text under them")
+            verify(x > rect("cut").left && x < rect("selectAll").right)
+            tapStrip(x, 1.5 * row)
+            compare(Translator.state, "failed", "no retry from an edit control")
+            compare(Translator.result, "")
+            tapSource(2)
+            verify(shown("message"), "back")
+            tapStrip(x, 1.5 * row)
+            waitResult("en:Hallo Welt ")
+            compare(strip().message, "")
+            verify(shown("translation"))
+        }
+
+        // In landscape both have their own place.
+        function test_retryMessageAndSelectionLandscape() {
+            landscape()
+            openStrip()
+            failForGood("Hallo Welt ")
+            tapSource(7)
+            tapSource(7)
+            verify(shown("copy"))
+            verify(shown("message"))
+            verifyApart()
+            tapControl("message")
+            waitResult("en:Hallo Welt ")
+            compare(session.field.selectedText, "Welt")
+        }
+
+        // A message of two lines fits between the languages and X.
+        function test_messageFitsRowTwo() {
+            openStrip()
+            Translator.from = "nl"
+            session.field.sendCommit("x ")
+            tryCompare(strip(), "message", "Nederlands needs to be downloaded again", 3000)
+            var label = labelOf(strip(), strip().message)
+            verify(label && label.visible)
+            var p = label.mapToItem(strip(), 0, 0)
+            verify(p.x >= rect("to").right && p.x + label.width <= rect("close").left)
+            compare(p.y, row)
+            verify(label.lineCount <= 2, label.lineCount + " lines")
+            verify(label.contentHeight <= row, "height " + label.contentHeight)
+            verify(!shown("message"), "nothing to retry")
+        }
+
+        // The end of a long translation shows, between the codes and X.
+        function test_longTranslation() {
+            openStrip()
+            var text = Array(9).join("abcdefghij ")
+            session.field.sendCommit(text)
+            waitResult("en:" + text)
+            verifyApart()
+            var translation = find(strip(), "translation")
+            verify(translation.truncated, "shortened")
+            compare(translation.elide, Text.ElideLeft)
+            verify(translation.contentWidth <= translation.width + 1)
+            verify(rect("translation").right - rect("translation").left > 1080 / 3, "room for words")
+        }
+
+        // Codes longer than two letters show in full: the two Chinese
+        // scripts differ only at the end.
+        function test_longCodes() {
+            openStrip()
+            Translator.from = "zh-Hans"
+            Translator.to = "zh-Hant"
+            var names = ["from", "to"]
+            compare(names.map(function(n) { return find(strip(), n).label }), ["ZH-HANS", "ZH-HANT"])
+            for (var i = 0; i < names.length; ++i) {
+                var control = find(strip(), names[i])
+                verify(!labelOf(control, control.label).truncated, control.label + " in full")
+            }
+            verifyApart()
+            verify(rect("translation").right - rect("translation").left > 2 * row, "room for the translation")
+        }
+
+        function test_rotationKeepsTheText() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt ")
+            waitResult("en:Hallo Welt ")
+            landscape()
+            tryCompare(strip(), "height", row)
+            compare(shownParts(), ["from", "swap", "to", "close", "source", "ok", "translation"])
+            verifyApart()
+            tapSource(3)
+            compare(session.field.cursorPosition, 3)
+            portrait()
+            tryCompare(strip(), "height", 2 * row)
+            verifyApart()
+            compare(rowOf("close"), 2)
+            compare(session.field.text, "Hallo Welt ")
+            compare(Translator.result, "en:Hallo Welt ")
+            tapSource(5)
+            compare(session.field.cursorPosition, 5)
+            tapControl("from")
+            verify(parrotfish.pickerOpen)
+        }
+
+        function test_rotationWithSelection() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt ")
+            waitResult("en:Hallo Welt ")
+            tapSource(7)
+            tapSource(7)
+            landscape()
+            tryCompare(strip(), "height", row)
+            compare(session.field.selectedText, "Welt")
+            compare(shownParts(), ["copy", "cut", "selectAll", "close", "source", "ok", "translation"])
+            verifyApart()
+            fuzzyCompare(rect("selectAll").right, 3 * row, 0.5)
+            compare(find(strip(), "selectAll").label, "All")
+            portrait()
+            tryCompare(strip(), "height", 2 * row)
+            compare(session.field.selectedText, "Welt")
+            compare(shownParts(), ["copy", "cut", "selectAll", "close", "source", "ok"])
+            verifyApart()
+            compare(find(strip(), "selectAll").label, "Select all")
+            tapControl("copy")
+            compare(Clipboard.text, "Welt")
+            verify(shown("translation"))
+        }
+
+        // A password field: hidden text, or only the hint for it.
+        function passwordFields() {
+            return [{ tag: "hidden text", hidden: true, hints: 0 }, { tag: "hint", hidden: false, hints: 0x1 }]
+        }
+        function becomePassword(data) {
+            if (data.hints)
+                MInputMethodQuick.extensions = ({ "maliit-inputmethod-hints": data.hints })
+            MInputMethodQuick.hiddenText = data.hidden
+        }
+
+        function test_neverOpensInPassword_data() { return passwordFields() }
+        function test_neverOpensInPassword(data) {
+            keyboard.inputHandler = translatingHandler
+            becomePassword(data)
+            verify(parrotfish.passwordField)
+            verify(!parrotfish.translateAllowed)
+            parrotfish.runTool("translate")
+            verify(!session.open)
+            verify(!strip().visible)
+        }
+
+        // The field becomes one with the strip open: it closes, and neither
+        // what it showed nor a translation on its way is sent.
+        function test_closesWhenPassword_data() { return passwordFields() }
+        function test_closesWhenPassword(data) {
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.anchorPosition = 0
+            openStrip()
+            session.field.sendCommit("Hallo ")
+            waitResult("en:Hallo ")
+            compare(MInputMethodQuick.preedit, "en:Hallo ")
+            session.field.sendCommit("!slow ")
+            tapSource(1)
+            tapSource(1)
+            verify(shown("copy"))
+            var sent = MInputMethodQuick.preedits.length
+            becomePassword(data)
+            verify(!session.open, "closed")
+            verify(!strip().visible)
+            compare(session.field.text, "")
+            wait(700)
+            compare(MInputMethodQuick.committedText, "", "nothing committed")
+            compare(MInputMethodQuick.preedits.length, sent, "nor shown")
         }
 
         function test_otherHandlerNoStrip() {
