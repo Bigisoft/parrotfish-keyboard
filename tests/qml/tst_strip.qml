@@ -232,7 +232,7 @@ Item {
             openStrip()
             session.field.sendCommit("Hallo ")
             waitResult("en:Hallo ")
-            compare(find(strip(), "sourceBefore").text, "Hallo ")
+            compare(find(strip(), "sourceText").text, "Hallo ")
             compare(find(strip(), "translation").text, "en:Hallo ")
         }
 
@@ -405,6 +405,225 @@ Item {
             openStrip()
             session.field.sendCommit(Array(1002).join("x"))
             compare(strip().message, "That is as long as a translation can be")
+        }
+
+        // Editing in the strip (Task 15). Points on the source line: at
+        // character `index` (just right of its left edge), `dy` from the
+        // line's middle, in the touch area.
+        function source() { return find(strip(), "source") }
+        function sourcePoint(index, dy) {
+            var s = source()
+            var x = strip().sourceX(index) + 1
+            verify(x > 0 && x < s.width, "character " + index + " shown: " + x)
+            return s.mapToItem(touchArea, x, s.height / 2 + (dy || 0))
+        }
+        function centre(item) {
+            verify(item && item.visible, (item ? item.objectName : "item") + " is shown")
+            return item.mapToItem(touchArea, item.width / 2, item.height / 2)
+        }
+        function pressAt(p) { touchArea.pressed([{ "pointId": 1, "x": p.x, "y": p.y }]) }
+        function moveTo(p) { touchArea.updated([{ "pointId": 1, "x": p.x, "y": p.y }]) }
+        function releaseAt(p) { touchArea.released([{ "pointId": 1, "x": p.x, "y": p.y }]) }
+        function tapSource(index) {
+            var p = sourcePoint(index)
+            pressAt(p)
+            releaseAt(p)
+            wait(20)
+        }
+        function longPress(p) {
+            pressAt(p)
+            wait(parrotfish.longPressDelay + 200)
+            releaseAt(p)
+            wait(20)
+        }
+        // Drags `item` (a handle) to character `index`, in steps.
+        function dragTo(item, index) {
+            var from = centre(item)
+            var to = sourcePoint(index)
+            to.y = from.y
+            pressAt(from)
+            for (var i = 1; i <= 8; ++i) {
+                moveTo(Qt.point(from.x + (to.x - from.x) * i / 8, from.y))
+                wait(10)
+            }
+            releaseAt(to)
+            wait(20)
+        }
+        function shown(name) {
+            var item = find(strip(), name)
+            return item !== null && item.visible
+        }
+        // A long press on the cursor's handle: Paste and Select all.
+        function openPasteControls() {
+            longPress(centre(find(strip(), "cursorHandle")))
+            verify(shown("paste"), "paste offered")
+        }
+
+        function test_tapPlacesCursor() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt")
+            tapSource(3)
+            compare(session.field.cursorPosition, 3)
+            compare(session.field.text, "Hallo Welt", "nothing typed")
+            compare(MInputMethodQuick.committedText, "")
+            verify(keyboard.interactive, "layout swiping back on")
+            verify(session.open)
+        }
+
+        function test_tapOnScrolledLine() {
+            openStrip()
+            session.field.sendCommit(Array(9).join("abcdefghij "))
+            wait(20)
+            verify(strip().sourceScroll > 0, "scrolled to the cursor")
+            tapSource(80)
+            compare(session.field.cursorPosition, 80)
+        }
+
+        function test_handleMovesCursor() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt")
+            compare(session.field.cursorPosition, 10)
+            dragTo(find(strip(), "cursorHandle"), 2)
+            compare(session.field.cursorPosition, 2)
+            compare(session.field.text, "Hallo Welt")
+            verify(keyboard.interactive)
+        }
+
+        function test_handleScrollsAtEdge() {
+            openStrip()
+            session.field.sendCommit(Array(9).join("abcdefghij "))
+            wait(20)
+            var scrolled = strip().sourceScroll
+            verify(scrolled > 0)
+            var from = centre(find(strip(), "cursorHandle"))
+            var edge = source().mapToItem(touchArea, 2, 0)
+            pressAt(from)
+            moveTo(Qt.point(from.x - 100, from.y))
+            moveTo(Qt.point(edge.x, from.y))
+            wait(1500)
+            releaseAt(Qt.point(edge.x, from.y))
+            verify(strip().sourceScroll < scrolled, "scrolled back: " + strip().sourceScroll)
+            verify(session.field.cursorPosition < 40, "cursor " + session.field.cursorPosition)
+        }
+
+        function test_doubleTapSelectsWord() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt")
+            tapSource(7)
+            tapSource(7)
+            compare(session.field.selectedText, "Welt")
+            verify(shown("startHandle"))
+            verify(shown("endHandle"))
+            verify(!shown("cursorHandle"))
+            verify(keyboard.interactive)
+        }
+
+        function test_longPressSelectsWord() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt")
+            longPress(sourcePoint(1))
+            compare(session.field.selectedText, "Hallo")
+        }
+
+        function test_selectionHandlesExtend() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt heute")
+            tapSource(7)
+            tapSource(7)
+            compare(session.field.selectedText, "Welt")
+            dragTo(find(strip(), "endHandle"), 16)
+            compare(session.field.selectedText, "Welt heute")
+            dragTo(find(strip(), "startHandle"), 0)
+            compare(session.field.selectedText, "Hallo Welt heute")
+        }
+
+        function test_editControlsReplaceLanguages() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt")
+            verify(shown("from"))
+            verify(!shown("copy"))
+            tapSource(7)
+            tapSource(7)
+            verify(shown("copy"))
+            verify(shown("cut"))
+            verify(shown("paste"))
+            verify(shown("selectAll"))
+            verify(!shown("from"))
+            verify(!shown("swap"))
+            verify(!shown("to"))
+            verify(shown("close"))
+            tapSource(2)
+            verify(!session.field.hasSelection)
+            verify(shown("from"), "back when the selection ends")
+            verify(!shown("copy"))
+        }
+
+        function test_copyAndCut() {
+            openStrip()
+            session.field.sendCommit("Hallo Welt")
+            Clipboard.text = ""
+            tapSource(7)
+            tapSource(7)
+            tapControl("copy")
+            compare(Clipboard.text, "Welt")
+            compare(session.field.text, "Hallo Welt")
+            verify(!session.field.hasSelection)
+            tapSource(2)
+            tapSource(2)
+            compare(session.field.selectedText, "Hallo")
+            tapControl("cut")
+            compare(Clipboard.text, "Hallo")
+            compare(session.field.text, " Welt")
+            compare(session.field.cursorPosition, 0)
+            compare(MInputMethodQuick.committedText, "", "nothing reaches the app")
+        }
+
+        function test_pasteAndSelectAll() {
+            openStrip()
+            session.field.sendCommit(" Welt")
+            Clipboard.text = "Hallo"
+            tapSource(0)
+            openPasteControls()
+            verify(shown("selectAll"))
+            verify(!shown("copy"))
+            verify(!shown("cut"))
+            tapControl("paste")
+            compare(session.field.text, "Hallo Welt")
+            compare(session.field.cursorPosition, 5)
+            verify(!shown("paste"), "gone after the paste")
+            openPasteControls()
+            tapControl("selectAll")
+            compare(session.field.selectedText, "Hallo Welt")
+            Clipboard.text = "Tag"
+            tapControl("paste")
+            compare(session.field.text, "Tag", "a paste replaces the selection")
+        }
+
+        function test_pasteRespectsCap() {
+            openStrip()
+            session.field.sendCommit(Array(996).join("x"))
+            Clipboard.text = "Guten Tag"
+            openPasteControls()
+            tapControl("paste")
+            compare(session.field.text.length, 1000)
+            compare(strip().message, "That is as long as a translation can be")
+        }
+
+        function test_editingLandscape() {
+            landscape()
+            openStrip()
+            session.field.sendCommit("Hallo Welt")
+            tapSource(3)
+            compare(session.field.cursorPosition, 3)
+            tapSource(8)
+            tapSource(8)
+            compare(session.field.selectedText, "Welt")
+            verify(shown("copy"))
+            verify(!shown("from"))
+            verify(shown("ok"))
+            tapSource(1)
+            compare(session.field.cursorPosition, 1)
+            verify(shown("from"))
         }
 
         function test_otherHandlerNoStrip() {
