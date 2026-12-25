@@ -144,6 +144,48 @@ Item {
                             + " (state " + Translator.state + " " + Translator.error + ")")
     }
 
+    // The app's field as an Android app's that reports its text: commits
+    // and Backspace keys change it at once.
+    function androidLive() {
+        androidField()
+        MInputMethodQuick.surroundingTextValid = true
+        MInputMethodQuick.insertsCommits = true
+        MInputMethodQuick.backspaceCodePoints = 1
+        MInputMethodQuick.commits = []
+    }
+    // Sailfish Browser on 5.2: it commits the live preedit into its text and
+    // resets the input method; the field then reports it as plain text.
+    function browserReset() {
+        var text = MInputMethodQuick.surroundingText.substring(0, MInputMethodQuick.cursorPosition)
+                + MInputMethodQuick.preedit
+        MInputMethodQuick.surroundingText = text
+        MInputMethodQuick.cursorPosition = text.length
+        MInputMethodQuick.anchorPosition = text.length
+        MInputMethodQuick.preedit = ""
+        MInputMethodQuick.inputMethodReset()
+        MInputMethodQuick.insertsCommits = true
+        MInputMethodQuick.backspaceCodePoints = 1
+    }
+    // Backspace keys sent to the app's field since the strip opened.
+    function backspacesSent() {
+        return MInputMethodQuick.sentKeys.filter(function(k) { return k === Qt.Key_Backspace }).length
+    }
+    // Deleting commits (a terminal's Backspace) sent to the app's field.
+    function deletingCommitsSent() {
+        return MInputMethodQuick.commits.filter(function(c) {
+            return c[0] === -1 && c[1] === 1 && c[2] === undefined }).length
+    }
+    // App Support reports an earlier state of the field late, then the
+    // current one.
+    function reportLate(text) {
+        var now = MInputMethodQuick.surroundingText
+        var cursor = MInputMethodQuick.cursorPosition
+        MInputMethodQuick.surroundingText = text
+        MInputMethodQuick.cursorPosition = text.length
+        MInputMethodQuick.surroundingText = now
+        MInputMethodQuick.cursorPosition = cursor
+    }
+
     // slips.log lines starting with `how` (the debug file is on).
     function slips(how) {
         var x = new XMLHttpRequest()
@@ -2816,8 +2858,8 @@ Item {
             type(" ")
             waitResult("en:Hallo ")
             compare(MInputMethodQuick.preedits.length, preedits, "no preedit")
-            compare(MInputMethodQuick.commits.length, commits, "no commit")
-            compare(MInputMethodQuick.committedText, "")
+            compare(MInputMethodQuick.commits.length, commits + 1, "the new part as plain text")
+            compare(MInputMethodQuick.committedText, " ")
         }
 
         function test_translateOkAfterOwnReset() {
@@ -2915,16 +2957,6 @@ Item {
             compare(session.field.text, "Hallo !crash")
         }
 
-        function test_translatePlainFieldCommitsOnOk() {
-            androidField()
-            openStrip()
-            type("Hallo")
-            waitResult("en:Hallo")
-            session.accept()
-            compare(MInputMethodQuick.committedText, "en:Hallo")
-            compare(MInputMethodQuick.preedits.length, 0, "no preedit in an Android field")
-        }
-
         function test_translatePasteGoesToStrip() {
             Clipboard.text = "Guten Tag"
             openStrip()
@@ -2944,6 +2976,239 @@ Item {
             tapWith(plainHandler, "a")
             compare(MInputMethodQuick.committedText, "")
             compare(session.field.text, "a")
+        }
+
+        // Android fields and terminals (spec 17.1 rule 1): the translation is
+        // plain text in the field, replaced while the user types: only the
+        // part that changed is deleted with Backspace and committed again.
+        function test_livePlainShowsWhileTyping() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo")
+            compare(MInputMethodQuick.preedits.length, 0)
+        }
+
+        function test_livePlainReplacesOnlyItsText() {
+            androidLive()
+            MInputMethodQuick.surroundingText = "Hi "
+            MInputMethodQuick.cursorPosition = 3
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            type("Welt")
+            waitResult("en:Hallo Welt")
+            compare(MInputMethodQuick.surroundingText, "Hi en:Hallo Welt")
+            verify(backspacesSent() === 0, "only appended: no Backspace")
+        }
+
+        function test_livePlainChangedWordUsesBackspace() {
+            androidLive()
+            openStrip()
+            type("ab")
+            waitResult("en:ab")
+            backspace()
+            type("c")
+            waitResult("en:ac")
+            compare(MInputMethodQuick.surroundingText, "en:ac")
+            compare(backspacesSent(), 1)
+        }
+
+        function test_livePlainOkWaits() {
+            androidLive()
+            openStrip()
+            type("!slowa")
+            type("b")
+            verify(session.accept())
+            tryCompare(MInputMethodQuick, "surroundingText", "en:!slowab", 2000)
+            compare(session.field.text, "")
+        }
+
+        function test_livePlainOkStopsTracking() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            session.accept()
+            type("x")
+            waitResult("en:x")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo en:x")
+        }
+
+        // The field changed under the keyboard: an implicit OK; nothing the
+        // user or the app put there is deleted.
+        function test_livePlainStopsWhenMoved() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            MInputMethodQuick.surroundingText = "something else"
+            MInputMethodQuick.cursorPosition = 4
+            compare(session.field.text, "", "implicit OK")
+            type("Welt")
+            waitResult("en:Welt")
+            compare(MInputMethodQuick.surroundingText, "some en:Weltthing else",
+                    "the user's text is never deleted")
+            compare(backspacesSent(), 0)
+        }
+
+        function test_livePlainLateReportKeepsTracking() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            type("Welt")
+            waitResult("en:Hallo Welt")
+            reportLate("en:Hallo ")
+            type("!")
+            waitResult("en:Hallo Welt!")
+            compare(session.field.text, "Hallo Welt!", "still tracking")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+        }
+
+        function test_livePlainEmptyStripDeletes() {
+            androidLive()
+            openStrip()
+            type("ab")
+            waitResult("en:ab")
+            backspace()
+            backspace()
+            tryCompare(MInputMethodQuick, "surroundingText", "", 1000)
+        }
+
+        function test_livePlainCloseKeeps() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            session.end()
+            compare(MInputMethodQuick.surroundingText, "en:Hallo")
+        }
+
+        function test_livePlainFocusLoss() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            var n = MInputMethodQuick.sentKeys.length
+            var commits = MInputMethodQuick.commits.length
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(MInputMethodQuick.sentKeys.length, n)
+            compare(MInputMethodQuick.commits.length, commits)
+            verify(!session.open)
+        }
+
+        function test_livePlainTerminal() {
+            terminal()
+            openStrip()
+            type("ab")
+            waitResult("en:ab")
+            backspace()
+            type("c")
+            waitResult("en:ac")
+            verify(deletingCommitsSent() >= 1, "terminal: deleting commit, not the Backspace key")
+            compare(backspacesSent(), 0)
+            compare(MInputMethodQuick.preedits.length, 0)
+        }
+
+        // App Support may reset the input method: not a change of the
+        // field's text, which its reports tell.
+        function test_livePlainResetKeepsTracking() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            compare(session.field.text, "Hallo")
+            verify(session.live.tracking)
+            type(" Welt")
+            waitResult("en:Hallo Welt")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt")
+        }
+
+        // The plain handler (fields Parrotfish doesn't type into itself)
+        // leaves the app's field to LiveOutput too.
+        function test_livePlainPlainHandler() {
+            androidLive()
+            openStrip(plainHandler)
+            tapWith(plainHandler, "a")
+            tapWith(plainHandler, "b")
+            waitResult("en:ab")
+            var rows = keyboard.layout.children
+            for (var i = 0; i < rows.length; ++i)
+                if (rows[i].key === Qt.Key_Backspace)
+                    plainHandler.pressedKey = rows[i]
+            verify(plainHandler.handleKeyClick())
+            tapWith(plainHandler, "c")
+            waitResult("en:ac")
+            compare(MInputMethodQuick.surroundingText, "en:ac")
+            compare(backspacesSent(), 1)
+            MInputMethodQuick.inputMethodReset()
+            verify(session.live.tracking)
+            compare(session.field.text, "ac")
+        }
+
+        // After the browser's own reset (ruling 18b) the shown text is plain
+        // text in its field: replaced live, and OK leaves exactly the newer
+        // translation (no second copy).
+        function test_livePlainAfterOwnResetReplaces() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            browserReset()
+            verify(session.open)
+            compare(session.live.mode, "plain")
+            var preedits = MInputMethodQuick.preedits.length
+            backspace()
+            waitResult("en:Hall")
+            compare(MInputMethodQuick.surroundingText, "en:Hall")
+            compare(backspacesSent(), 1)
+            compare(MInputMethodQuick.preedits.length, preedits, "no preedit after the reset")
+        }
+
+        function test_livePlainOkAfterOwnResetNewer() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            browserReset()
+            var preedits = MInputMethodQuick.preedits.length
+            type("x")
+            verify(session.accept())
+            tryCompare(MInputMethodQuick, "surroundingText", "en:Hallox", 2000)
+            compare(session.field.text, "")
+            compare(session.live.shown, "")
+            compare(MInputMethodQuick.preedits.length, preedits)
+            wait(400)
+            compare(MInputMethodQuick.surroundingText, "en:Hallox", "no second copy")
+        }
+
+        function test_livePlainOkAfterOwnResetShorter() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            browserReset()
+            backspace()
+            verify(session.accept())
+            tryCompare(MInputMethodQuick, "surroundingText", "en:Hall", 2000)
+            compare(backspacesSent(), 1)
+            wait(400)
+            compare(MInputMethodQuick.surroundingText, "en:Hall", "no second copy")
+        }
+
+        function test_livePlainEmptyAfterOwnReset() {
+            nativeField()
+            openStrip()
+            type("ab")
+            waitResult("en:ab")
+            browserReset()
+            backspace()
+            backspace()
+            tryCompare(MInputMethodQuick, "surroundingText", "", 1000)
+            verify(session.open)
         }
     }
 }
