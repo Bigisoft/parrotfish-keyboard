@@ -334,7 +334,13 @@ KeyboardLayout {
     // Voice input's panel (voice/VoicePanel.qml) instead of the rows.
     property bool voiceView: false
     // Here, not in runTool: the handler sets it, also when voice comes back.
-    onVoiceViewChanged: if (voiceView) _closePanelsFor("voice")
+    // The strip's language picker closes too (the strip stays).
+    onVoiceViewChanged: {
+        if (voiceView) {
+            _closePanelsFor("voice")
+            pickerOpen = false
+        }
+    }
     // The voice package and its model are installed, and voice isn't off.
     // Not on the Chinese layout: the speech model has no Chinese.
     readonly property bool voiceEnabled: Voice.available && voiceConfig.value !== false && voiceConfig.value !== "false"
@@ -439,7 +445,6 @@ KeyboardLayout {
     property bool pickerOpen: false
     property string pickerSide: "from"
     onPickerOpenChanged: if (pickerOpen) emojiView = false
-    onVoiceViewChanged: if (voiceView) pickerOpen = false
     // Read when the panel opens, so that they don't move while it's open.
     property var emojiRecent: []
     onEmojiViewChanged: {
