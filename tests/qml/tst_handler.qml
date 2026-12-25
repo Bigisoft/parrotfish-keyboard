@@ -39,6 +39,7 @@ Item {
         property bool editAllowed: true   // the column's edit button
         property bool clipboardView: false
         property bool clipboardAllowed: true   // and its clipboard button
+        property string script: "Latn"   // of the keys, for the dictionaries
         property bool passwordField: false
         property bool layoutInUse: true
         property bool translateAllowed: true
@@ -2805,7 +2806,7 @@ Item {
                     compare(tools.deleting, false)
                     var hint = childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined })
                     verify(hint !== null, "the column's hint")
-                    Dconf.values = { "/apps/parrotfish-keyboard/languages": "ru" }   // none for these keys
+                    withNumbers.script = "Cyrl"   // no chosen language for such keys
                     tryCompare(tools, "hint", true)
                     verify(hint.visible)
                     compare(hint.opacity, 1)
@@ -2819,6 +2820,7 @@ Item {
                     withNumbers.toolsDismissed = false
                     withNumbers.toolsLatched = false
                     handler.deleteDrag.hinting = false
+                    withNumbers.script = "Latn"
                     MInputMethodQuick.extensions = ({})
                     MInputMethodQuick.surroundingTextValid = false
                     Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
