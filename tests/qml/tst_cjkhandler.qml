@@ -41,6 +41,7 @@ Item {
             readonly property bool toolsBlocked: handler.toolsBlocked
             property bool toolsLatched: false
             property bool toolsDismissed: false
+            property bool splitEmojiKey: true
             property double lastCharacterPress: 0
             property int longPressDelay: 500
             function runTool(tool, held) {
@@ -574,6 +575,40 @@ Item {
                 keyboard.layout.toolsLatched = false
                 MInputMethodQuick.surroundingTextValid = true
                 bar.destroy()
+            }
+        }
+
+        // Split without the emoji key: the column's candidates and Backspace
+        // drag end above the toggle; composing, the grid button has the foot.
+        function test_columnEndsAboveTheToggle() {
+            keyboard.layout.splitEmojiKey = false
+            keyboard.layout.toolsDismissed = true
+            var column = handler.verticalItem.createObject(root, { "width": 120, "height": 360 })
+            try {
+                var end = findNamed(column, "endSlot"), list = findCandidates(column)
+                var deletes = null, grid = null
+                for (var i = 0; i < column.children.length; ++i) {
+                    var child = column.children[i]
+                    if (child.covering !== undefined && child.drag !== undefined)
+                        deletes = child
+                    if (String(child).indexOf("GridButton") === 0)
+                        grid = child
+                }
+                verify(end !== null && list !== null && deletes !== null && grid !== null, "the column's parts")
+                verify(end.visible, "the toggle")
+                compare(end.y + end.height, 360, "at the foot")
+                compare(list.y + list.height, end.y, "the candidates above it")
+                compare(deletes.y + deletes.height, end.y, "a Backspace drag's steps too")
+                typeLetters("nihao")
+                tryVerify(function() { return findEngine().composing && findEngine().candidateCount > 1 }, 3000)
+                verify(!end.visible, "composing: no toggle")
+                verify(grid.visible)
+                compare(grid.y + grid.height, 360, "the grid button at the foot")
+                compare(list.y + list.height, grid.y)
+            } finally {
+                keyboard.layout.splitEmojiKey = true
+                keyboard.layout.toolsDismissed = false
+                column.destroy()
             }
         }
 

@@ -84,6 +84,7 @@ Item {
             property bool toolsDismissed: false
             property bool toolsBlocked: false
             property bool toolsLeft: false
+            property bool splitEmojiKey: true   // split's emoji key is there
             property bool stripOpen: false
             property double lastCharacterPress: 0
             property int longPressDelay: 400
@@ -1149,6 +1150,130 @@ Item {
             compare(bar.layout.ran, [], "no tool ran")
             bar.layout.toolsDismissed = false   // as the layout does when the field changes
             barShows(bar, "tools")
+        }
+
+        // Split without the emoji key (e-mail and address fields): the
+        // toggle at the column's foot, where the close control is while the
+        // line shows. The same place opens and closes.
+        function test_columnToggleWithoutEmojiKey() {
+            var bar = toolColumn({}, {"splitEmojiKey": false, "toolsLine": ["edit", "voice", "translate"]})
+            barShows(bar, "typing")
+            var end = control(bar, "endSlot")
+            verify(end !== null, "the toggle")
+            compare(iconOf(end), "icon-m-menu")
+            compare(end.x, 0)
+            compare(end.width, bar.width)
+            compare(end.height, Theme.itemSizeSmall, "10 mm")
+            compare(end.y + end.height, bar.height, "at the foot")
+            compare(bar.reserved, end.height, "the length it takes")
+            compare(control(bar, "quickSlot"), null, "no quick slot")
+            compare(control(bar, "toolLine"), null, "no line")
+            var y = end.y
+            mouseClick(end)
+            compare(bar.layout.toolsLatched, true)
+            barShows(bar, "tools")
+            end = control(bar, "endSlot")
+            compare(iconOf(end), "icon-m-keyboard", "now it closes")
+            compare(end.y, y, "the same place")
+            compare(end.height, Theme.itemSizeSmall)
+            compare(control(bar, "toolLine").height, end.y, "the line above it")
+            compare(columnSlots(bar).map(function(s) { return s.tool }), ["edit", "voice", "translate"])
+            mouseClick(end)
+            compare(bar.layout.toolsLatched, false)
+            compare(bar.layout.ran, [], "no tool ran")
+            barShows(bar, "typing")
+            compare(iconOf(control(bar, "endSlot")), "icon-m-menu")
+        }
+
+        // The automatic line dismissed, or held back by app suggestions, a
+        // hint or the strip: the toggle still opens it.
+        function test_columnToggleReachesTheTools() {
+            var bar = toolColumn({"predicts": false}, {"splitEmojiKey": false})
+            barShows(bar, "tools")
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.toolsDismissed, true)
+            barShows(bar, "typing")
+            verify(control(bar, "endSlot") !== null, "dismissed: the toggle")
+            mouseClick(control(bar, "endSlot"))
+            barShows(bar, "tools")
+            mouseClick(control(bar, "endSlot"))
+            barShows(bar, "typing")
+            bar.layout.toolsDismissed = false
+            barShows(bar, "tools")
+            var holds = [[bar, "appSuggestions"], [bar, "hint"], [bar.layout, "stripOpen"]]
+            for (var i = 0; i < holds.length; ++i) {
+                holds[i][0][holds[i][1]] = true
+                barShows(bar, "typing")
+                verify(control(bar, "endSlot") !== null, holds[i][1] + ": the toggle")
+                mouseClick(control(bar, "endSlot"))
+                barShows(bar, "tools")
+                bar.layout.toolsLatched = false
+                holds[i][0][holds[i][1]] = false
+            }
+        }
+
+        // No toggle: the emoji key is there, one tool or none, voice or
+        // composing, a layout that doesn't say.
+        function test_columnToggleOnlyWhereNeeded() {
+            var bar = toolColumn({}, {"splitEmojiKey": false})
+            compare(bar.reserved, Theme.itemSizeSmall)
+            bar.layout.splitEmojiKey = true
+            compare(control(bar, "endSlot"), null, "the emoji key opens the line")
+            compare(bar.reserved, 0)
+            bar.layout.splitEmojiKey = false
+            verify(control(bar, "endSlot") !== null)
+            bar.layout.toolsLine = ["edit"]
+            compare(control(bar, "endSlot"), null, "a single tool")
+            compare(bar.reserved, 0)
+            bar.layout.toolsLine = []
+            compare(control(bar, "endSlot"), null, "no tool")
+            compare(bar.reserved, 0)
+            bar.layout.toolsLine = ["edit", "voice"]
+            bar.layout.toolsBlocked = true
+            compare(control(bar, "endSlot"), null, "blocked")
+            compare(bar.reserved, 0)
+            bar.layout.toolsBlocked = false
+            compare(bar.reserved, Theme.itemSizeSmall)
+            bar.layout = createTemporaryQmlObject('import QtQuick 2.15; Item {'
+                + ' property var toolsLine: ["edit", "voice"]; property string openTool: "" }', root)
+            compare(control(bar, "endSlot"), null, "a layout that doesn't say")
+            compare(bar.reserved, 0)
+        }
+
+        // The toggle refuses a stray tap while typing, as the bar's.
+        function test_columnToggleAfterCharacterRefused() {
+            var bar = toolColumn({}, {"splitEmojiKey": false, "lastCharacterPress": Clock.now()})
+            verify(control(bar, "endSlot") !== null, "the toggle")
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.toolsLatched, false)
+            Clock.advance(Tools.tapQuietMs)
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.toolsLatched, true)
+        }
+
+        // MiddleColumn tells the handler's column how much the toggle takes,
+        // and hides it with itself under a panel.
+        function test_middleColumnToggle() {
+            var layout = createTemporaryQmlObject('import QtQuick 2.15; Item { property bool emojiView: false;'
+                + ' property bool clipboardView: false; property bool editView: false;'
+                + ' property var toolsLine: ["clipboard", "edit"]; property bool splitEmojiKey: false;'
+                + ' property bool toolsLatched: false;'
+                + ' property string openTool: clipboardView ? "clipboard" : editView ? "edit" : "" }', root)
+            var column = createTemporaryQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
+                + ' MiddleColumn { width: 150; height: 1000; predicts: true }', root)
+            column.layout = layout
+            verify(control(column, "endSlot") !== null, "the toggle")
+            compare(column.reserved, Theme.itemSizeSmall)
+            var panels = ["clipboardView", "editView"]
+            for (var i = 0; i < panels.length; ++i) {
+                layout[panels[i]] = true
+                compare(control(column, "endSlot"), null, panels[i] + ": hidden")
+                layout[panels[i]] = false
+                verify(control(column, "endSlot") !== null, panels[i] + ": back")
+            }
+            layout.splitEmojiKey = true
+            compare(control(column, "endSlot"), null)
+            compare(column.reserved, 0)
         }
 
         // MiddleColumn holds the column's ToolsBar and tells the handler's
