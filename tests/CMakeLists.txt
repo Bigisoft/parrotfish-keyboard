@@ -238,9 +238,14 @@ if(PARROTFISH_PLUGIN AND QMLTESTRUNNER)
     set_tests_properties(qml PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
 endif()
 
-# The layout's pure parts (arrangements, handler choice): no plugin needed.
+# The layout: its pure parts (arrangements, handler choice) need no plugin;
+# with it, also the translation strip in the real layout.
 if(QMLTESTRUNNER)
-    add_test(NAME qml-layout COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-layout.sh)
+    set(layout_build)
+    if(PARROTFISH_PLUGIN AND TARGET parrotfish-translate-standin)
+        set(layout_build ${PROJECT_BINARY_DIR})
+    endif()
+    add_test(NAME qml-layout COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-layout.sh ${layout_build})
     set_tests_properties(qml-layout PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
     # The translation strip's text model: no plugin needed either.
     add_test(NAME qml-stripfield COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-stripfield.sh)

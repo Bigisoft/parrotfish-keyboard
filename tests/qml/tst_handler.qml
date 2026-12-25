@@ -36,6 +36,7 @@ Item {
         property bool automaticCapitals: true
         property bool emojiView: false
         property bool layoutInUse: true
+        property bool translateAllowed: true
         // The translation strip (plugin/qml/TranslateSession.qml), as the layout's.
         property QtObject translateSession: TranslateSession { inUse: letters.layoutInUse }
         width: 1080; height: 800
@@ -2980,6 +2981,55 @@ Item {
             tapWith(plainHandler, "a")
             compare(MInputMethodQuick.committedText, "")
             compare(session.field.text, "a")
+        }
+
+        // The bar's translate button (plugin/qml/TranslateBarButton.qml), in
+        // the handler's top item.
+        function barButton(h) {
+            var bar = (h || handler).topItem.createObject(root, { "width": 1080, "height": 140 })
+            var children = bar.children
+            for (var i = 0; i < children.length; ++i)
+                if (children[i].objectName === "translateBarButton")
+                    return children[i]
+            throw new Error("no translate button in the bar")
+        }
+
+        function test_translateButtonOpensAndCloses() {
+            var b = barButton()
+            verify(b.visible)
+            b.clicked(null)
+            verify(session.open)
+            b.clicked(null)
+            verify(!session.open)
+            b.parent.destroy()
+        }
+
+        function test_translateButtonPasswordHidden() {
+            var b = barButton()
+            MInputMethodQuick.hiddenText = true
+            verify(!b.visible)
+            b.parent.destroy()
+        }
+
+        function test_translateButtonLayoutRefuses() {
+            var b = barButton()
+            withNumbers.translateAllowed = false
+            try {
+                verify(!b.visible)
+            } finally {
+                withNumbers.translateAllowed = true
+            }
+            b.parent.destroy()
+        }
+
+        // Fields without prediction (terminals, e-mail) have the plain
+        // handler's bar.
+        function test_translateButtonPlainHandler() {
+            var b = barButton(plainHandler)
+            b.clicked(null)
+            verify(session.open)
+            compare(plainHandler.field, session.field)
+            b.parent.destroy()
         }
 
         // Android fields and terminals (spec 17.1 rule 1): the translation is
