@@ -4,8 +4,9 @@
 // Translator with the translation helper's stand-in ("B:TEXT" direct,
 // "B:en:TEXT" through English): direct and pivot routes, only the newest
 // text after the one on its way, dropped text, a helper that dies, hangs or
-// can't run, damaged and missing packs, a rescan, the idle exit.
-//   translator-test STANDIN
+// can't run, damaged and missing packs, a rescan, the idle exit, the languages'
+// names from the catalog.
+//   translator-test STANDIN DATA_DIR
 
 #include "helperprocess.h"
 #include "translator.h"
@@ -131,6 +132,7 @@ int main(int argc, char **argv)
     qputenv("XDG_CACHE_HOME", home.path().toUtf8());
     qputenv("PARROTFISH_TRANSLATE_HELPER", argv[1]);
     qputenv("PARROTFISH_TRANSLATE_IDLE", "2");
+    qputenv("PARROTFISH_DATA_DIR", argv[2]);
     packs = home.path() + QStringLiteral("/parrotfish-keyboard/translate");
 
     {
@@ -141,6 +143,18 @@ int main(int argc, char **argv)
         t.refresh();
         check(t.available() && t.languages() == QStringList({QStringLiteral("de"), QStringLiteral("en")}),
               "a pack", t.languages().join(QLatin1Char(',')));
+    }
+    {
+        // A language's own name, from the catalog; else its code.
+        Translator t;
+        check(t.nativeName(QStringLiteral("de")) == QStringLiteral("Deutsch"), "name of de",
+              t.nativeName(QStringLiteral("de")));
+        check(t.nativeName(QStringLiteral("nl")) == QStringLiteral("Nederlands"), "name of nl",
+              t.nativeName(QStringLiteral("nl")));
+        check(t.nativeName(QStringLiteral("en")) == QStringLiteral("English"), "name of en",
+              t.nativeName(QStringLiteral("en")));
+        check(t.nativeName(QStringLiteral("xx")) == QStringLiteral("xx"), "no name: the code",
+              t.nativeName(QStringLiteral("xx")));
     }
     {
         // Direct, and through English; loading seen; swap.

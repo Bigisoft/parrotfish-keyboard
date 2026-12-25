@@ -160,7 +160,8 @@ if(TARGET parrotfish-translate-standin)
         target_compile_definitions(translator-test PRIVATE QT_NO_CAST_FROM_ASCII
                                    PARROTFISH_TRANSLATE_LIBEXEC_DIR="/nonexistent" PARROTFISH_DATA_DIR="/nonexistent")
         target_link_libraries(translator-test PRIVATE parrotfish-helper-common Qt5::Core)
-        add_test(NAME translator COMMAND translator-test $<TARGET_FILE:parrotfish-translate-standin>)
+        add_test(NAME translator COMMAND translator-test $<TARGET_FILE:parrotfish-translate-standin>
+                                         ${PROJECT_SOURCE_DIR}/data)
     endif()
 endif()
 # The Chinese helper with the real pinyin data, when a PC build has both
