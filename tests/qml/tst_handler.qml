@@ -54,6 +54,7 @@ Item {
         readonly property string openTool: emojiView ? "emoji" : editView ? "edit" : stripOpen ? "translate" : ""
         readonly property bool toolsBlocked: !!toolsHandler && toolsHandler.toolsBlocked === true
         property bool toolsLeft: false
+        property bool splitEmojiKey: true   // split's emoji key is there
         property bool toolsLatched: false
         property bool toolsDismissed: false
         property double lastCharacterPress: 0
@@ -3119,6 +3120,93 @@ Item {
                 verify(!named(bar, "pasteSlot").visible, i + ": not twice")
                 top.destroy()
             }
+        }
+
+        // Split without the emoji key: the toggle at the column's foot, and
+        // the handler's own things end above it. With the key they go down
+        // to the foot, as ever.
+        function test_columnEndsAboveTheToggle() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                withNumbers.toolsHandler = hs[i]
+                withNumbers.toolsLine = ["clipboard", "edit", "translate"]
+                withNumbers.toolsLatched = false
+                withNumbers.toolsDismissed = true   // no automatic line
+                withNumbers.emojiView = false
+                withNumbers.editView = false
+                withNumbers.splitEmojiKey = false
+                Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                 "/apps/parrotfish-keyboard/autocorrect": "normal",
+                                 "/apps/parrotfish-keyboard/clipboard-history": true }
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                try {
+                    var tools = named(column, "toolsColumn"), end = named(column, "endSlot")
+                    var edit = findIn(column, function(c) { return c.iconSource !== undefined && c.available !== undefined })
+                    var clip = findIn(column, function(c) { return String(c).indexOf("ClipboardBarButton") === 0 })
+                    var list = findIn(column, function(c) { return c.canRemove !== undefined && c.orientation !== undefined })
+                    verify(tools && end && edit && clip && list, i + ": the column's parts")
+                    verify(end.visible, i + ": the toggle")
+                    compare(end.height, Theme.itemSizeSmall)
+                    compare(end.y + end.height, column.height, i + ": at the foot")
+                    verify(clip.visible && edit.visible, i + ": the column's buttons")
+                    compare(clip.y + clip.height, end.y, i + ": the clipboard button above it")
+                    compare(edit.y + edit.height, clip.y, i + ": then the edit button")
+                    compare(list.y + list.height, edit.y, i + ": then the suggestions")
+                    verify(list.height > 0, i + ": with room left")
+                    if (hs[i] === handler) {
+                        var hint = childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined })
+                        compare(hint.y + hint.height, end.y, "the hint above it")
+                        var deletes = childOf(column, function(c) { return c.covering !== undefined && c.drag !== undefined })
+                        verify(deletes.y + deletes.height <= end.y, "a Backspace drag's steps too")
+                    }
+
+                    // The app's suggestions don't take the tools away.
+                    MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+                    withNumbers.toolsDismissed = false
+                    compare(tools.appSuggestions, true)
+                    compare(tools.mode, "typing", i + ": the app's suggestions")
+                    verify(end.visible)
+                    mouseClick(end)
+                    compare(tools.mode, "tools", i + ": the toggle opens the line")
+                    verify(!clip.visible && !edit.visible, i + ": not twice")
+                    compare(list.y + list.height, end.y, i + ": still above it")
+                    mouseClick(end)
+                    compare(withNumbers.toolsLatched, false)
+                    compare(tools.mode, "typing", i + ": the same place closes it")
+
+                    // With the emoji key: no toggle, all as before.
+                    withNumbers.splitEmojiKey = true
+                    verify(!end.visible, i + ": the emoji key does it")
+                    compare(clip.y + clip.height, column.height, i + ": at the foot again")
+                    compare(edit.y + edit.height, clip.y)
+                    compare(list.y + list.height, edit.y)
+                    if (hs[i] === handler)
+                        compare(hint.height, column.height)
+                } finally {
+                    column.destroy()
+                    withNumbers.splitEmojiKey = true
+                    withNumbers.toolsDismissed = false
+                    withNumbers.toolsLatched = false
+                    MInputMethodQuick.extensions = ({})
+                    Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                     "/apps/parrotfish-keyboard/autocorrect": "normal" }
+                }
+            }
+        }
+
+        // The Pinyin column too, by its text: tst_cjkhandler needs the
+        // pinyin data, which Checks doesn't have.
+        function test_pinyinColumnEndsAboveTheToggle() {
+            var text = handlerSource("handlers/ParrotfishCjkHandler.qml")
+            var column = text.slice(text.indexOf("verticalItem: Component"))
+            verify(column.length > 0 && column.length < text.length, "the column")
+            var parts = ["DeleteColumn", "GridButton"]   // the hint and the candidates end at the grid button
+            for (var i = 0; i < parts.length; ++i) {
+                var part = column.slice(column.indexOf(parts[i] + " {"))
+                part = part.slice(0, part.indexOf("}\n\n"))
+                verify(part.indexOf("bottomMargin: verticalContainer.reserved") > 0, parts[i])
+            }
+            compare(column.split("bottom: verticalGridButton.top").length, 3, "the hint and the candidates")
         }
 
         // Split's column: its Paste button is the header of its suggestions.

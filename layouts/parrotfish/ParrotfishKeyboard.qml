@@ -213,6 +213,9 @@ KeyboardLayout {
     // again: Jolla reads a key's `active` only then).
     readonly property bool emojiAllowed: !_fieldKind.password
                                          && MInputMethodQuick.contentType === Maliit.FreeTextContentType
+    // Split landscape's emoji key (EmojiButtonKey) is there: a hold on it
+    // opens the tool line. Without it the middle column has a toggle.
+    readonly property bool splitEmojiKey: splitActive && emojiAllowed
     onEmojiAllowedChanged: {
         if (!emojiAllowed)
             emojiView = false

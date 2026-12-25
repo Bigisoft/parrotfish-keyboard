@@ -540,7 +540,7 @@ InputHandler {
 
             DeleteColumn {
                 id: deleteColumn
-                anchors.fill: parent
+                anchors { fill: parent; bottomMargin: verticalContainer.reserved }
                 z: 3
                 drag: inputHandler.deleteDrag
             }
@@ -559,7 +559,8 @@ InputHandler {
 
             GridButton {
                 id: verticalGridButton
-                anchors.bottom: parent.bottom
+                // Composing, there is no toggle (reserved 0).
+                anchors { bottom: parent.bottom; bottomMargin: verticalContainer.reserved }
                 width: parent.width
                 height: visible ? geometry.keyHeightLandscape : 0
                 visible: !deleteColumn.covering && engine.composing && engine.candidateCount > 1

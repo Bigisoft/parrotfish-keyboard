@@ -230,11 +230,13 @@ InputHandler {
             predicts: false
             appSuggestions: suggestionModel.count > 0
 
-            // At the foot of the column: split landscape has no bar. Not
-            // while the tool line shows (it has the tool).
+            // At the foot of the column (above the toggle, if it is there):
+            // split landscape has no bar. Not while the tool line shows (it
+            // has the tool).
             ClipboardBarButton {
                 id: clipboardColumnButton
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+                          bottomMargin: verticalContainer.reserved }
                 height: available ? geometry.keyHeightLandscape : 0
                 layout: keyboard.layout
                 allowed: !verticalContainer.toolsShown

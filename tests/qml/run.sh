@@ -23,6 +23,7 @@ cp -r "$HERE/stubs/." "$TMP/imports/"
 cp "$SRC/plugin/qmldir" "$BUILD/plugin/libparrotfishkeyboard.so" "$TMP/imports/Parrotfish/Keyboard/"
 ln -s "$SRC/handler/ParrotfishHandler.qml" "$TMP/handlers/ParrotfishHandler.qml"
 ln -s "$SRC/handler/ParrotfishPlainHandler.qml" "$TMP/handlers/ParrotfishPlainHandler.qml"
+ln -s "$SRC/handler/ParrotfishCjkHandler.qml" "$TMP/handlers/ParrotfishCjkHandler.qml"   # read as text only
 cp "$SRC/plugin/emoji/emojiutil.js" "$SRC/plugin/emoji/emoticons.js" "$TMP/imports/Parrotfish/Keyboard/"
 cp "$SRC"/plugin/qml/*.qml "$SRC"/plugin/qml/*.js "$TMP/imports/Parrotfish/Keyboard/"
 cp "$HERE/clock.js" "$TMP/imports/Parrotfish/Keyboard/"   # a clock the tests move on
