@@ -108,6 +108,7 @@ Item {
         property string language: "PARROTFISH"
         property bool portraitMode: true
         property bool expandedPaste: false
+        property bool pasteEnabled: false
         property bool autocaps: false
         readonly property bool isShifted: shiftState === ShiftState.LatchedShift || shiftState === ShiftState.LockedShift
 
@@ -319,6 +320,8 @@ Item {
             MInputMethodQuick.surroundingTextValid = false
             MInputMethodQuick.autoCapitalizationEnabled = true
             keyboard.layout = withNumbers
+            keyboard.pasteEnabled = false
+            MInputMethodQuick.focusTargetChanged(true)   // another field: nothing sent to it yet
             handler.active = false
             handler.active = true
             handler.reset()
@@ -2906,6 +2909,240 @@ Item {
             session.end()
             compare(bar.emptyField, false, "the app's again")
             top.destroy()
+        }
+
+        // Counts how often the empty-field fact of `bar` turns true (the
+        // layout clears a dismissal then).
+        function countEmptied(bar) {
+            var counted = { "times": 0 }
+            bar.emptyFieldChanged.connect(function() { if (bar.emptyField) counted.times++ })
+            return counted
+        }
+
+        // Ruling S7: a word sent and not reported yet is in the field: the
+        // bar doesn't flash to the tools after the first word. Once the app
+        // reports, its text counts, also "" after a sent message.
+        function test_barWaitsForTheReport() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            MInputMethodQuick.surroundingTextValid = true
+            compare(bar.mode, "tools", "an empty field")
+            var emptied = countEmptied(bar)
+            compare(type("hello "), "hello ")
+            compare(MInputMethodQuick.surroundingText, "", "not reported yet")
+            compare(bar.emptyField, false, "the word was sent")
+            compare(bar.mode, "typing")
+            type("you ")
+            compare(bar.mode, "typing", "nor after the second")
+            compare(emptied.times, 0, "not even for a moment")
+            field("hello you ")
+            compare(bar.mode, "typing")
+            tapReturn()
+            field("")
+            compare(bar.emptyField, true, "sent: the app reports an empty field")
+            compare(bar.mode, "tools")
+            compare(emptied.times, 1)
+            top.destroy()
+        }
+
+        // A paste, a dictation's text and an app suggestion too.
+        function test_barPasteWaitsForTheReport() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            MInputMethodQuick.surroundingTextValid = true
+            var emptied = countEmptied(bar)
+            handler.pasteText("pasted")
+            compare(bar.emptyField, false, "pasted, not reported")
+            handler.pasteText("again")
+            compare(bar.emptyField, false)
+            compare(emptied.times, 0, "not even for a moment")
+            field("pastedagain")
+            field("")
+            compare(bar.emptyField, true)
+            handler._voiceDone("dictated")
+            compare(bar.emptyField, false, "dictated, not reported")
+            field("dictated")
+            field("")
+            MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+            try {
+                handler.select("me@example.org", 0)
+                compare(bar.emptyField, false, "picked, not reported")
+            } finally {
+                MInputMethodQuick.extensions = ({})
+                top.destroy()
+            }
+        }
+
+        // A terminal never reports text: once something was typed the line
+        // doesn't come back after each word, and a dismissal holds (the
+        // layout clears it when the fact turns true) until another field.
+        function test_barTerminalStaysInTyping() {
+            terminal()
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            compare(bar.mode, "tools", "nothing typed yet")
+            var emptied = countEmptied(bar)
+            type("ls ")
+            compare(bar.mode, "typing", "after a word")
+            MInputMethodQuick.report()
+            compare(bar.mode, "typing", "an empty report tells nothing there")
+            type("foo ")
+            compare(bar.mode, "typing")
+            backspace()
+            compare(bar.mode, "typing", "after a Backspace")
+            tapReturn()
+            compare(bar.mode, "typing", "after Enter")
+            type("cd ")
+            compare(bar.mode, "typing")
+            compare(emptied.times, 0, "the dismissal holds")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(bar.mode, "tools", "another field")
+            top.destroy()
+        }
+
+        // The plain handler, whose letters Jolla's keyboard sends.
+        function test_barPlainWaitsForTheReport() {
+            var top = smartBar(plainHandler)
+            var bar = toolsBarIn(top)
+            MInputMethodQuick.surroundingTextValid = true
+            compare(bar.emptyField, true)
+            var emptied = countEmptied(bar)
+            compare(tapWith(plainHandler, "a"), false, "Jolla's to send")
+            compare(bar.emptyField, false, "sent, not reported")
+            tapWith(plainHandler, "b")
+            compare(emptied.times, 0)
+            field("ab")
+            compare(bar.emptyField, false)
+            field("")
+            compare(bar.emptyField, true, "reported empty")
+            plainHandler.pasteText("pasted")
+            compare(bar.emptyField, false, "a paste")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(bar.emptyField, true, "another field")
+            plainHandler.select("ecosia.org", 0)
+            compare(bar.emptyField, false, "a pick")
+            top.destroy()
+        }
+
+        // The handlers tell the layout and their bars the same fact.
+        function test_oneEmptyFieldFact() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                compare(hs[i].fieldEmpty, false, i + ": no text reported")
+                MInputMethodQuick.surroundingTextValid = true
+                compare(hs[i].fieldEmpty, true, i + ": reported empty")
+                compare(toolsBarIn(top).emptyField, true)
+                hs[i].pasteText("x")
+                compare(hs[i].fieldEmpty, false, i + ": sent")
+                compare(toolsBarIn(top).emptyField, false)
+                MInputMethodQuick.focusTargetChanged(true)
+                MInputMethodQuick.surroundingTextValid = false
+                top.destroy()
+            }
+        }
+
+        // Ruling S6: Jolla's paste button is the suggestions' header, gone
+        // with them; the tool line starts with Paste.
+        function test_barPasteReachable() {
+            var hs = [handler, plainHandler]   // an empty field, one that never predicts
+            Clipboard.text = "from the clipboard"
+            for (var i = 0; i < hs.length; ++i) {
+                keyboard.pasteEnabled = false
+                MInputMethodQuick.focusTargetChanged(true)
+                MInputMethodQuick.surroundingTextValid = i === 0
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                compare(bar.mode, "tools", i + ": the automatic line")
+                tryCompare(named(bar, "toolLine"), "opacity", 1)
+                var slot = named(bar, "pasteSlot")
+                verify(slot !== null, i + ": a Paste slot")
+                verify(!slot.visible, i + ": nothing to paste")
+                keyboard.pasteEnabled = true
+                verify(slot.visible, i + ": the clipboard has text")
+                var list = suggestionsIn(top)
+                verify(named(list, "pasteHeader") !== null, i + ": Jolla's button")
+                tryCompare(list, "opacity", 0)
+                verify(!list.enabled, i + ": which can't be tapped now")
+                keyboard.expandedPaste = true
+                MInputMethodQuick.committedText = ""
+                mouseClick(slot)
+                compare(MInputMethodQuick.committedText, "from the clipboard", i + ": pasted")
+                compare(keyboard.expandedPaste, false, i + ": as after Jolla's button")
+                if (i === 0) {
+                    compare(bar.mode, "typing", "text in the field: the suggestions again")
+                    tryCompare(list, "opacity", 1)
+                    verify(list.enabled, "with Jolla's button")
+                }
+                top.destroy()
+            }
+        }
+
+        // With the strip open (the toggle) Paste goes into the strip.
+        function test_barPasteIntoStrip() {
+            var hs = [handler, plainHandler]
+            Clipboard.text = "Guten Tag"
+            keyboard.pasteEnabled = true
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                openStrip(hs[i])
+                withNumbers.toolsLatched = true
+                compare(bar.mode, "tools", i + ": the toggle")
+                tryCompare(named(bar, "toolLine"), "opacity", 1)
+                mouseClick(named(bar, "pasteSlot"))
+                compare(session.field.text, "Guten Tag", i + ": in the strip")
+                compare(MInputMethodQuick.committedText, "", i + ": not in the app")
+                verify(session.open, i + ": still open")
+                session.drop()
+                top.destroy()
+            }
+        }
+
+        // A password field has one tool and no line: Jolla's paste button
+        // stays, Paste makes no second tool.
+        function test_barPastePasswordField() {
+            var hs = [handler, plainHandler]
+            Clipboard.text = "secret"
+            keyboard.pasteEnabled = true
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.hiddenText = true
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                withNumbers.toolsLine = ["edit"]
+                compare(bar.mode, "typing", i + ": no line")
+                var list = suggestionsIn(top)
+                tryCompare(list, "opacity", 1)
+                verify(list.enabled && named(list, "pasteHeader").visible, i + ": Jolla's button")
+                compare(named(bar, "endSlot").tool, "edit")
+                verify(!named(bar, "pasteSlot").visible, i + ": not twice")
+                top.destroy()
+            }
+        }
+
+        // Split's column: its Paste button is the header of its suggestions.
+        function test_columnPasteReachable() {
+            var hs = [handler, plainHandler]
+            Clipboard.text = "from the clipboard"
+            for (var i = 0; i < hs.length; ++i) {
+                smartBar(hs[i]).destroy()   // the layout's state
+                keyboard.pasteEnabled = true
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                var tools = named(column, "toolsColumn")
+                withNumbers.toolsLatched = true
+                compare(tools.mode, "tools")
+                tryCompare(named(tools, "toolLine"), "opacity", 1)
+                var slot = named(tools, "pasteSlot")
+                verify(slot !== null && slot.visible, i + ": a Paste slot")
+                MInputMethodQuick.committedText = ""
+                mouseClick(slot)
+                compare(MInputMethodQuick.committedText, "from the clipboard", i + ": pasted")
+                compare(withNumbers.toolsLatched, false, i + ": as a tool, it ends the latch")
+                keyboard.pasteEnabled = false
+                verify(!slot.visible, i + ": nothing to paste")
+                column.destroy()
+            }
         }
 
         // Android app suggestions and autofill always win over the automatic

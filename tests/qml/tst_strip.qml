@@ -40,6 +40,11 @@ Item {
         // The word being typed, shown in the strip as ParrotfishHandler
         // shows it; a cursor slide puts it in as typed (its hooks counted).
         property string preedit: ""
+        // The handler's empty-field fact, false while something was sent
+        // and not reported (`unreported`).
+        property bool unreported: false
+        readonly property bool fieldEmpty: field.surroundingTextValid && field.surroundingText === ""
+                                           && preedit === "" && !unreported
         property int slideBegins: 0
         property int slideEnds: 0
         function translateBegin() {}
@@ -165,6 +170,7 @@ Item {
             MInputMethodQuick.insertsCommits = false
             canvas.layoutModel = { "inputHandlers": { "PARROTFISH": translatingHandler } }
             translatingHandler.preedit = ""
+            translatingHandler.unreported = false
             translatingHandler.slideBegins = 0
             translatingHandler.slideEnds = 0
             keyboard.interactive = true
@@ -372,6 +378,7 @@ Item {
         }
 
         function test_dismissedClearedByEmptyingTheField() {
+            keyboard.inputHandler = translatingHandler
             MInputMethodQuick.surroundingTextValid = true
             var bar = smartBar({"emptyField": true})
             mouseClick(find(bar, "endSlot"))
@@ -392,6 +399,39 @@ Item {
             compare(parrotfish.toolsDismissed, true, "no text reported")
             MInputMethodQuick.surroundingTextValid = true
             compare(parrotfish.toolsDismissed, false, "reported empty")
+        }
+
+        // Ruling S7: the layout has no empty-field check of its own: a word
+        // sent and not reported yet keeps the dismissal.
+        function test_dismissedKeptUntilTheReport() {
+            keyboard.inputHandler = translatingHandler
+            MInputMethodQuick.surroundingTextValid = true
+            parrotfish.toolsDismissed = true
+            translatingHandler.preedit = "a"
+            translatingHandler.unreported = true
+            translatingHandler.preedit = ""
+            compare(MInputMethodQuick.surroundingText, "")
+            compare(parrotfish.toolsDismissed, true, "a word sent: not empty")
+            translatingHandler.unreported = false
+            compare(parrotfish.toolsDismissed, false, "reported empty")
+            // A handler that tells nothing (another layout's).
+            parrotfish.toolsDismissed = true
+            keyboard.inputHandler = otherHandler
+            compare(parrotfish.toolsDismissed, true)
+        }
+
+        // Ruling S8: the clipboard and editing panels close the strip and
+        // drop its text: neither is in the line while it is open.
+        function test_stripLeavesOutClipboardAndEdit() {
+            Dconf.values = { "/apps/parrotfish-keyboard/clipboard-history": true,
+                             "/apps/parrotfish-keyboard/translate-from": "de",
+                             "/apps/parrotfish-keyboard/translate-to": "en" }
+            keyboard.inputHandler = translatingHandler
+            compare(parrotfish.toolsLine, ["emoji", "clipboard", "edit", "translate"], "before")
+            openStrip()
+            compare(parrotfish.toolsLine, ["emoji", "translate"], "while the strip is open")
+            session.end()
+            compare(parrotfish.toolsLine, ["emoji", "clipboard", "edit", "translate"], "after")
         }
 
         // The empty-field check follows the handler's field (the seam): the

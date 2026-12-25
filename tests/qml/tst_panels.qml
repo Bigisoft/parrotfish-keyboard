@@ -99,6 +99,8 @@ Item {
         QtObject {
             property int taken: 0
             function replaceEmoticon() { taken++ }
+            property var pasted: []
+            function paste(text) { pasted = pasted.concat([text]) }
         }
     }
 
@@ -881,6 +883,103 @@ Item {
             compare(control(bar, "endSlot").height, 140)
         }
 
+        // Ruling S6: the line starts with Paste while there is something to
+        // paste: the clipboard's text beside the icon, as Jolla's button,
+        // which tells it from the clipboard history (the same icon alone).
+        function test_barPasteSlot() {
+            Clipboard.text = "two\nlines"
+            var bar = smartBar({"emptyField": true, "pasteEnabled": true})
+            barShows(bar, "tools")
+            var slot = control(bar, "pasteSlot"), list = control(bar, "toolLine")
+            verify(slot !== null, "a Paste slot")
+            compare(slot.x, 0, "first")
+            verify(slot.width >= bar.height, "10 mm at least")
+            compare(slot.height, bar.height)
+            compare(list.x, slot.width, "then the tools")
+            compare(list.x + list.width, control(bar, "endSlot").x)
+            compare(iconOf(slot), "icon-m-clipboard")
+            compare(iconOf(lineSlot(bar, "clipboard")), "icon-m-clipboard")
+            compare(control(slot, "slotLabel").text, "two lines")
+            compare(control(lineSlot(bar, "clipboard"), "slotLabel"), null, "the history: no text")
+            compare(lineTools(bar), ["emoji", "clipboard", "edit", "voice", "translate"], "not a tool")
+            compare(list.interactive, false, "the tools still fit")
+            mouseClick(slot)
+            compare(bar.handler.pasted, ["two\nlines"], "the text as it is")
+            compare(bar.layout.ran, [], "no tool ran")
+            bar.pasteEnabled = false
+            compare(control(bar, "pasteSlot"), null, "nothing to paste")
+            compare(list.x, 0)
+        }
+
+        // As the tools: refused right after a character key, a hold pastes
+        // nothing, a tap ends the latch.
+        function test_barPasteTap() {
+            Clipboard.text = "text"
+            var bar = smartBar({"pasteEnabled": true}, {"toolsLatched": true, "lastCharacterPress": Clock.now()})
+            barShows(bar, "tools")
+            mouseClick(control(bar, "pasteSlot"))
+            compare(bar.handler.pasted, [], "a stray tap")
+            Clock.advance(Tools.tapQuietMs)
+            mousePress(control(bar, "pasteSlot"))
+            wait(bar.layout.longPressDelay + 100)
+            mouseRelease(control(bar, "pasteSlot"))
+            compare(bar.handler.pasted, [], "held")
+            compare(bar.layout.toolsLatched, true)
+            mouseClick(control(bar, "pasteSlot"))
+            compare(bar.handler.pasted, ["text"])
+            compare(bar.layout.toolsLatched, false)
+            barShows(bar, "typing")
+            compare(control(bar, "pasteSlot"), null, "Typing: Jolla's button, in the suggestions")
+        }
+
+        // Paste doesn't count as a tool: with one tool there is no line, and
+        // Jolla's button stays reachable.
+        function test_barPasteIsNoTool() {
+            var bar = smartBar({"emptyField": true, "predicts": false, "pasteEnabled": true}, {"toolsLine": ["edit"]})
+            barShows(bar, "typing")
+            compare(control(bar, "endSlot").tool, "edit")
+            compare(bar.reserved, bar.height)
+            compare(control(bar, "pasteSlot"), null)
+            bar.layout.toolsLine = []
+            barShows(bar, "typing")
+            compare(control(bar, "endSlot"), null)
+        }
+
+        function test_barPasteLeft() {
+            Clipboard.text = "text"
+            var bar = smartBar({"emptyField": true, "pasteEnabled": true}, {"toolsLeft": true})
+            var slot = control(bar, "pasteSlot"), list = control(bar, "toolLine")
+            compare(slot.x, control(bar, "endSlot").width)
+            compare(list.x, slot.x + slot.width)
+            compare(list.x + list.width, bar.width)
+        }
+
+        // The column: Paste on top, the tools under it.
+        function test_columnPasteSlot() {
+            Clipboard.text = "text"
+            var bar = toolColumn({"pasteEnabled": true}, {"toolsLatched": true}, 1200)
+            bar.handler = createTemporaryObject(barHandler, root)
+            barShows(bar, "tools")
+            var slot = control(bar, "pasteSlot"), list = control(bar, "toolLine")
+            verify(slot !== null, "a Paste slot")
+            compare(slot.x, 0)
+            compare(slot.y, 0)
+            compare(slot.width, bar.width)
+            compare(slot.height, Theme.itemSizeSmall)
+            compare(list.y, slot.height)
+            compare(list.y + list.height, control(bar, "endSlot").y)
+            compare(control(slot, "slotLabel").text, "text")
+            mouseClick(slot)
+            compare(bar.handler.pasted, ["text"])
+            barShows(bar, "typing")
+            compare(control(bar, "pasteSlot"), null)
+            bar.layout.toolsLatched = true
+            bar.pasteEnabled = false
+            barShows(bar, "tools")
+            compare(control(bar, "pasteSlot"), null)
+            compare(list.y, 0)
+        }
+
         // Added keys on the left: the quick slot and the end control too.
         function test_barLeft() {
             var bar = smartBar({}, {"toolsLeft": true})
@@ -1088,6 +1187,9 @@ Item {
             var handler = createTemporaryObject(barHandler, root)
             column.handler = handler
             compare(tools.handler, handler)
+            compare(tools.pasteEnabled, false)
+            column.pasteEnabled = true
+            compare(tools.pasteEnabled, true)
         }
 
         // EmojiButtonKey, split landscape's emoji key, on a layout with the

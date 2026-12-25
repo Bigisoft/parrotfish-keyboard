@@ -51,6 +51,8 @@ Item {
             }
         }
         property bool chineseOverrideForEnter: false
+        property bool pasteEnabled: false
+        property bool expandedPaste: false
         readonly property real currentLayoutHeight: 360
         property bool portraitMode: true
         ParrotfishCjkHandler { id: handler; active: true }
@@ -559,12 +561,60 @@ Item {
                 tap(space)
                 tryVerify(function() { return !findEngine().composing }, 3000)
                 compare(tools.reserved, 120, "committed: the tools again")
+                compare(tools.emptyField, false, "sent, not reported")
+                compare(tools.mode, "typing", "the next words")
+                MInputMethodQuick.surroundingText = "\u4F60\u597D"
+                MInputMethodQuick.surroundingText = ""
+                compare(tools.emptyField, true, "reported empty (a message sent)")
+                compare(handler.fieldEmpty, true, "the layout's fact")
                 MInputMethodQuick.surroundingTextValid = false
                 MInputMethodQuick.surroundingText = ""
                 compare(tools.emptyField, false, "a field that reports no text")
             } finally {
                 keyboard.layout.toolsLatched = false
                 MInputMethodQuick.surroundingTextValid = true
+                bar.destroy()
+            }
+        }
+
+        // Every way text is sent counts until the app reports or the field
+        // changes: Enter with the letters, a paste, a key left to Jolla.
+        function test_fieldEmptyWaitsForTheReport() {
+            MInputMethodQuick.surroundingTextValid = true
+            compare(handler.fieldEmpty, true)
+            var emptied = 0
+            var count = function() { if (handler.fieldEmpty) ++emptied }
+            handler.fieldEmptyChanged.connect(count)
+            typeLetters("ni")
+            tap(enter)
+            tryVerify(function() { return !findEngine().composing }, 3000)
+            waitIdle()
+            compare(handler.fieldEmpty, false, "the letters")
+            compare(emptied, 0, "not even for a moment")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(handler.fieldEmpty, true, "another field")
+            handler.paste("text")
+            compare(handler.fieldEmpty, false, "a paste")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(tap("5"), false, "Jolla's to send")
+            compare(handler.fieldEmpty, false, "a digit")
+            handler.fieldEmptyChanged.disconnect(count)
+        }
+
+        // The tool line starts with Paste, as in the other handlers.
+        function test_barPasteReachable() {
+            MInputMethodQuick.surroundingTextValid = true
+            Clipboard.text = "text"
+            keyboard.pasteEnabled = true
+            var bar = handler.topItem.createObject(root, { "width": 480, "height": 60 })
+            try {
+                var tools = findNamed(bar, "toolsBar")
+                compare(tools.mode, "tools")
+                tryCompare(findNamed(tools, "toolLine"), "opacity", 1)
+                mouseClick(findNamed(tools, "pasteSlot"))
+                compare(MInputMethodQuick.committedText, "text")
+            } finally {
+                keyboard.pasteEnabled = false
                 bar.destroy()
             }
         }
