@@ -155,6 +155,12 @@ int main(int argc, char **argv)
               t.nativeName(QStringLiteral("en")));
         check(t.nativeName(QStringLiteral("xx")) == QStringLiteral("xx"), "no name: the code",
               t.nativeName(QStringLiteral("xx")));
+        check(t.englishName(QStringLiteral("de")) == QStringLiteral("German"), "English name of de",
+              t.englishName(QStringLiteral("de")));
+        check(t.englishName(QStringLiteral("en")) == QStringLiteral("English"), "English name of en",
+              t.englishName(QStringLiteral("en")));
+        check(t.englishName(QStringLiteral("xx")) == QStringLiteral("xx"), "no English name: the code",
+              t.englishName(QStringLiteral("xx")));
     }
     {
         // Direct, and through English; loading seen; swap.
