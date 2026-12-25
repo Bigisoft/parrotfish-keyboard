@@ -101,7 +101,7 @@ QtObject {
             field.sendCommit(text, -old.length, old.length + (spaceAfter ? 1 : 0))
             return
         }
-        var codePoints = old.replace(/[\uDC00-\uDFFF]/g, "").length   // one Backspace each
+        var codePoints = FieldText.codePoints(old)
         for (var n = 0; n < codePoints; ++n)
             backspace()
         _commit(text, spaceAfter)
@@ -207,14 +207,9 @@ QtObject {
             if (FieldText.sameEnd(before, FieldText.tail(context + _earlier[i])))
                 return false
         }
-        var expected = FieldText.tail(context + _longest)
-        var tail = before.slice(-20)
         // + 2: a late report may also miss the space or sign before the word.
-        for (var lag = 0; lag <= _longest.length + 2 && lag <= expected.length; ++lag) {
-            var state = expected.substring(0, expected.length - lag)
-            if (tail.length > 0 ? state.slice(-tail.length) === tail : state === "")
-                return false
-        }
+        if (FieldText.laggingEnd(before, FieldText.tail(context + _longest), _longest.length + 2))
+            return false
         reset()
         return true
     }

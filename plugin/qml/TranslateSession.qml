@@ -33,7 +33,9 @@ QtObject {
     property QtObject _strip: StripField {
         onCapped: session.notice = "cap"
     }
-    property QtObject _live: LiveOutput {}
+    property QtObject _live: LiveOutput {
+        onLost: session._implicitOk()
+    }
 
     // A word ends: translated at once; else after a pause in typing.
     property Timer _pause: Timer {
@@ -207,11 +209,22 @@ QtObject {
     // The app reset the input method under a live preedit: as an OK on
     // what the field holds now (nothing more is sent, the strip empties).
     // A reset right after the live preedit was sent is the app's answer to
-    // it (ruling 18b): the session goes on, LiveOutput in plain mode.
+    // it (ruling 18b): the session goes on, LiveOutput in plain mode. In a
+    // plain field (Android, terminal) a reset changes nothing: the field's
+    // reports tell whether its text changed.
     function _appReset() {
         if (!_open || _live.shown === "" || _live.ownReset())
             return
         _live.abandon()
+        _implicitOk()
+    }
+
+    // An OK on what the field holds now (ruling 18): after an app's reset,
+    // or when the plain text tracked was changed under the keyboard
+    // (LiveOutput.lost()). Nothing more is sent; the strip empties.
+    function _implicitOk() {
+        if (!_open)
+            return
         _pause.stop()
         accepting = false
         if (_handler && typeof _handler.translateFlush === "function")
