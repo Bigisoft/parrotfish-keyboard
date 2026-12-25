@@ -607,6 +607,25 @@ Item {
             p.destroy()
         }
 
+        // The field to try the keyboard in: a tap places the cursor, a long
+        // press selects the word, as in Silica's fields. No input method here:
+        // that it gets the word being typed first shows only on a device.
+        function test_previewField() {
+            var page = load("ParrotfishGestures.qml")
+            var field = find(page, function(i) { return i.selectWord !== undefined })
+            field.text = "one three"
+            var three = field.positionToRectangle(6)
+            mouseClick(field, three.x, three.y + three.height / 2)
+            compare(field.cursorPosition, 6)
+            verify(field.activeFocus)
+            compare(field.selectedText, "")
+            mousePress(field, three.x, three.y + three.height / 2)
+            tryCompare(field, "selectedText", "three", 2000)
+            mouseRelease(field, three.x, three.y + three.height / 2)
+            compare(field.selectedText, "three", "stays")
+            page.destroy()
+        }
+
         // Reset asks first (remorse), then unsets every key, hidden and
         // old ones too (run.sh seeds sticky-key and key-tuning, and checks
         // that nothing is left afterwards).

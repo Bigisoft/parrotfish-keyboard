@@ -6,6 +6,7 @@ QtObject {
     property int contentType: 0
     property bool hiddenText: false
     property bool predictionEnabled: true
+    property bool autoCapitalizationEnabled: true
     property var actionKeyOverride: ({ "icon": "", "label": "Enter", "enabled": true, "highlighted": false })
     // The editor's text: tests set these; sendKey() records the keys in sentKeys.
     property string surroundingText: ""
