@@ -1390,7 +1390,8 @@ Item {
             verify(/"translate": [^\n]*Translator\.available/.test(text), "the key only with a pack")
             verify(/tool === "translate"/.test(text), "runTool knows it")
             verify(/row\.exempt: /.test(text), "the translate key taps while the strip blocks the row")
-            verify(/if \(closed\.indexOf\("translate"\) >= 0\)/.test(text), "closed by the panels")
+            verify(/if \(closed\.indexOf\("translate"\) >= 0[^)]*\)\s*translateSession\.end\(\)/.test(text),
+                   "closed by the panels")
             verify(text.indexOf("KeySettings.stripCap") < 0, "the strip counted by KeySettings.keyHeight")
             verify(/toolRowHeight \+ strip\)/.test(text), "with the tool row")
         }

@@ -13,6 +13,10 @@ Column {
         property bool isShifted: false
     }
     property real keyHeight: 0
+    // Jolla's bar loader (off while the tool row hosts the bar), the
+    // layout's place in the canvas (none here).
+    property bool useTopItem: true
+    property int layoutIndex: -1
     property bool portraitMode: true
     property bool splitSupported: false
     property bool splitActive: false

@@ -58,6 +58,8 @@ Item {
         property bool interactive: true
         property bool moving: false
         property bool hasHorizontalPadding: false
+        property bool dragging: false
+        property string deadKeyAccent: ""
         property Item lastInitialKey
         property Item lastPressedKey
         property bool layoutChangeAllowed: true
@@ -66,6 +68,7 @@ Item {
         property color popperBackgroundColor: "black"
         function cancelTouchPoint(id) {}
         function keyAt(x, y) { return null }
+        function triggerKey(key) {}
         function applyAutocaps() {}
         function updateInputHandler() {}
 
