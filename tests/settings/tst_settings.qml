@@ -705,18 +705,46 @@ Item {
             p.destroy()
         }
 
-        function test_toolRowSwitch() {
+        // The tool row is gone, and its switch: the old key is neither read
+        // nor written.
+        function test_noToolRowSwitch() {
+            Dconf.values = { "/apps/parrotfish-keyboard/tool-row": true }
             var p = load("ParrotfishLayout.qml")
-            var row = byLabel(p, "Tool row")
-            verify(row !== null, "the switch")
-            verify(!row.checked, "off by default")
-            verify(row.description.indexOf("above the suggestions") >= 0, row.description)
-            verify(row.description.indexOf("Translation") >= 0, "the translate tool: " + row.description)
-            row.clicked(null)
-            compare(Dconf.values["/apps/parrotfish-keyboard/tool-row"], true)
-            verify(row.checked)
-            verify(byLabel(p, "Clipboard history").description.indexOf("or in the tool row") >= 0,
-                   "the clipboard's text knows the row")
+            compare(byLabel(p, "Tool row"), null)
+            compare(find(p, function(i) { return i.key === "tool-row" }), null, "nothing on the old key")
+            var clipboard = byLabel(p, "Clipboard history")
+            verify(clipboard.description.indexOf("A tool in the bar shows") === 0, clipboard.description)
+            compare(clipboard.description.indexOf("tool row"), -1)
+            compare(byLabel(p, "Quick tool").currentIndex, 0, "a stale tool-row changes nothing")
+            compare(Dconf.values["/apps/parrotfish-keyboard/tool-row"], true, "left as it was")
+            p.destroy()
+        }
+
+        // The quick slot's tool: the first of `tools`, shown and chosen.
+        function test_quickToolChoice() {
+            var names = ["Emoji", "Clipboard history", "Text editing keys", "Voice typing", "Translation"]
+            var ids = Tools.defaultOrder.split(" ")
+            var p = load("ParrotfishLayout.qml")
+            var quick = byLabel(p, "Quick tool")
+            verify(quick !== null, "the choice")
+            compare(quick.currentIndex, 0, "unset: emoji")
+            for (var i = 0; i < ids.length; ++i)
+                verify(menuItem(quick, names[i]) !== null, names[i])
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], undefined, "showing writes nothing")
+
+            menuItem(quick, "Clipboard history").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "clipboard emoji edit voice translate",
+                    "unset: every tool, the chosen one first")
+            compare(quick.currentIndex, 1)
+
+            // A set value keeps its order; a tool left out of it joins.
+            Dconf.values = { "/apps/parrotfish-keyboard/tools": "voice emoji" }
+            compare(quick.currentIndex, ids.indexOf("voice"), "the first of the set value")
+            menuItem(quick, "Emoji").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "emoji voice")
+            menuItem(quick, "Translation").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "translate emoji voice")
+            compare(quick.currentIndex, ids.indexOf("translate"))
             p.destroy()
         }
 
@@ -1120,7 +1148,8 @@ Item {
             verify(p.text.indexOf("\nnumber-row false\n") >= 0, p.text)
             verify(p.text.indexOf("\nenabled_layouts ") >= 0, p.text)
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
-            verify(p.text.indexOf("\ntool-row -\n") >= 0, p.text)
+            compare(p.text.indexOf("tool-row"), -1, "the retired setting is not listed")
+            verify(p.text.indexOf("\ntools -\n") >= 0, p.text)
             verify(p.text.indexOf("\nedit-panel -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
             verify(labelOf(p, p.text) !== null, "the text's label")
