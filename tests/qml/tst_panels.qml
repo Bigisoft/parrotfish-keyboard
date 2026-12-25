@@ -1255,7 +1255,7 @@ Item {
         // and hides it with itself under a panel.
         function test_middleColumnToggle() {
             var layout = createTemporaryQmlObject('import QtQuick 2.15; Item { property bool emojiView: false;'
-                + ' property bool clipboardView: false; property bool editView: false;'
+                + ' property bool clipboardView: false; property bool editView: false; property bool pickerOpen: false;'
                 + ' property var toolsLine: ["clipboard", "edit"]; property bool splitEmojiKey: false;'
                 + ' property bool toolsLatched: false;'
                 + ' property string openTool: clipboardView ? "clipboard" : editView ? "edit" : "" }', root)
@@ -1264,7 +1264,7 @@ Item {
             column.layout = layout
             verify(control(column, "endSlot") !== null, "the toggle")
             compare(column.reserved, Theme.itemSizeSmall)
-            var panels = ["clipboardView", "editView"]
+            var panels = ["clipboardView", "editView", "pickerOpen"]   // the last: the strip's languages
             for (var i = 0; i < panels.length; ++i) {
                 layout[panels[i]] = true
                 compare(control(column, "endSlot"), null, panels[i] + ": hidden")
