@@ -863,8 +863,35 @@ git commit -m "build(test): merge offline translation into the test build" -m "M
 
 ---
 
+### Task 15: Editing in the strip (device feedback on 1.6.2.2) [GHA] [DEVICE]
+
+Device feedback from the owner: translation works, but in the strip "you cannot move the cursor (no drag handle / tap-to-position), and you cannot select text or edit in the middle; you can only type at the end and Backspace". Wanted: normal text editing in the strip, like a Silica text field.
+
+**Requirements**
+1. Tap to place the cursor: a tap on the source line places the cursor at the nearest character boundary (never inside a surrogate pair or a combining sequence where the repo already has helpers for that), including on the scrolled part of the line.
+2. Silica-style cursor drag handle: a handle under the cursor mark (Theme colours, Silica TextField look) that can be dragged to move the cursor; the line auto-scrolls when the handle is dragged to an edge.
+3. Selection: double tap or long press selects the word under the finger; two selection handles drag the ends; the selection is drawn highlighted (Theme.highlightBackgroundColor style). Typing replaces the selection, Backspace deletes it, the space-bar cursor drag (SpaceCursor) and arrow keys, if any, work with the strip as with an app field.
+4. Edit in the middle: typing, Backspace, word prediction/autocorrect, emoji and paste act at the cursor, not only at the end. The handler's current preedit word must be finished (committed into the strip, as an app field's reset does) before the cursor moves by tap, handle, selection or SpaceCursor, exactly like the handler does when an app moves the cursor. Find how the handler hears a cursor move or reset in app fields (MInputMethodQuick reset/cursorPositionChanged connections, through the `field` seam or not) and give StripField the same behaviour so the handler code needs no strip-specific branch where possible.
+5. Copy, Cut, Paste, Select all: while a selection exists (or after a long press on the cursor handle with no selection: Paste and Select all), show these as text controls in place of the language row in portrait (row 1) and in place of the language codes in landscape; they go back when the selection ends. Copy/Cut use the system clipboard as the rest of the keyboard does (find the existing Clipboard usage; the fork's clipboard panel stays blocked while the strip is open). Paste goes through the existing strip paste path (respects the 1000 character cap and the cap notice). Nothing typed is stored anywhere else.
+6. Live translation follows the edited source: every edit changes the strip text and goes through TranslateSession and the existing LiveOutput paths unchanged. Do NOT change LiveOutput's sending rules (rulings 16-23, 25-31): editing the source must only change what is sent through the existing replace path. The source's cursor position is the strip's own; it never moves the app field's cursor.
+7. Touches: the strip hears touches from Jolla's touch area as now (VoicePanel pattern, `_controlAt`, press and release on the same control, `keyboard.interactive = false` while pressed, restored on release and cancel). Long press and double tap timing from Theme or the repo's existing constants. Touches on the source line must not type keys, swipe layouts or close the keyboard.
+8. Landscape one-row form gets tap-to-place, the handle and selection too (the source part of the row).
+9. Out of scope: the tool row (an advisor is reviewing it separately: do not change tools.js, ToolRow, tool row layout); multi-line source display; undo.
+
+**Files (expected, adjust to the code):** `plugin/qml/StripField.qml` (selection: anchorPosition independent of cursorPosition, hasSelection, selectedText, commit and Backspace replacing the selection, a reset-like signal on cursor moves), `layouts/parrotfish/translate/TranslateStrip.qml` (source line: hit testing, handles, selection drawing, edit controls), maybe a new `layouts/parrotfish/translate/StripSource.qml` and `StripHandle.qml`, `plugin/qml/TranslateSession.qml` only if needed, handler files only if the seam needs it, `tests/qml/tst_stripfield.qml`, `tests/qml/tst_strip.qml`, `tests/qml/tst_handler.qml`, `CHANGELOG.md`.
+
+**Tests (adapt to real helpers; each must fail before the change):**
+- StripField: anchor/cursor selection; commit replaces the selection; Backspace deletes the selection; insert and delete in the middle; cursor never splits a surrogate pair; cap applies to a paste over a selection.
+- Strip (real layout): tap at a point on the source places the cursor at the right index (also after scrolling); dragging the handle moves the cursor; double tap selects a word; dragging a selection handle extends it; Copy puts the selected text on the clipboard stand-in, Cut removes it, Paste inserts at the cursor, Select all; edit controls replace the language row and go back; a touch on the source types nothing and leaves `keyboard.interactive` true afterwards.
+- Handler: typing a word, then tapping earlier in the source commits the preedit word into the strip first and the next letters go in at the new cursor; Backspace in the middle deletes the character before the cursor; prediction acts on the word at the cursor.
+- Live output: native field: edit in the middle of the source -> the preedit shows the new translation; Android field: edit in the middle -> replacement through the existing path with only the changed tail deleted (assert backspacesSent()), never more than LiveOutput inserted.
+
+**Commits:** first a `docs(translate): plan editing in the strip` commit adding this Task 15 section to docs/superpowers/plans/2026-12-24-offline-translation.md (after Task 14), then `test(...)` commits (push, RED), then `feat(layout): ...` (push, GREEN). Angular, body mandatory except docs.
+
+---
+
 ## Execution notes
 
-- Order is strict for Phase A (Task 1 before 2 before 3); Task 4 can start after Task 1; Tasks 5 to 7 after Task 4; Task 8 after Task 6; Tasks 9 and 8 are independent; Task 10 needs 8 and 9; 11 needs 10; 12 needs 11; 13 (device round) needs 12; 14 last.
+- Order is strict for Phase A (Task 1 before 2 before 3); Task 4 can start after Task 1; Tasks 5 to 7 after Task 4; Task 8 after Task 6; Tasks 9 and 8 are independent; Task 10 needs 8 and 9; 11 needs 10; 12 needs 11; 13 (device round) needs 12; 14 last; 15 (device feedback on 1.6.2.2) after 14, on translate, re-merged into the test build.
 - Nothing in this plan touches the phone from an agent session; every [DEVICE] step is for the user.
 - No release is published and no PR is opened by this plan; Task 3 adds a dry-run path to the release workflow for verification.
