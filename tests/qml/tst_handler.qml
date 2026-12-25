@@ -36,6 +36,7 @@ Item {
         property bool automaticCapitals: true
         property bool emojiView: false
         property bool editView: false
+        property bool editAllowed: true   // the column's edit button
         property bool passwordField: false
         property bool layoutInUse: true
         property bool translateAllowed: true
@@ -85,6 +86,9 @@ Item {
         Key { key: Qt.Key_Backspace; caption: ""; keyType: KeyType.FunctionKey; x: 918; y: 412; width: 162 }
         Key { key: Qt.Key_Shift; caption: ""; keyType: KeyType.ShiftKey; x: 0; y: 412; width: 162 }
     }
+
+    // Of jolla-keyboard.qml: the middle column's rows (verticalItem).
+    QtObject { id: geometry; property real keyHeightLandscape: 100 }
 
     Letters { id: withNumbers; numberRow: true }
     Letters { id: withoutNumbers; numberRow: false }
@@ -2713,6 +2717,69 @@ Item {
                 + ' property bool toolRowOn: true } }', root)
             compare(e.available, true, "a stale toolRowOn")
             e.destroy()
+        }
+
+        // The column's clipboard and edit buttons follow the tools setting
+        // as the bar's line does (ruling S1): a tool left out of it shows
+        // in neither. A layout without the smart bar keeps them.
+        function test_columnButtonsFollowTheLine() {
+            var c = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; ClipboardBarButton {'
+                + ' height: 100; layout: QtObject { property bool clipboardView: false;'
+                + ' property bool clipboardAllowed: true; property var toolsLine: ["emoji", "edit"] } }', root)
+            compare(c.available, false, "not in the line")
+            c.layout.toolsLine = ["emoji", "clipboard"]
+            compare(c.available, true, "in the line")
+            c.destroy()
+            var e = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true;'
+                + ' property var toolsLine: ["emoji", "clipboard"] } }', root)
+            compare(e.available, false, "not in the line")
+            e.layout.toolsLine = ["edit"]
+            compare(e.available, true, "in the line")
+            e.destroy()
+        }
+
+        // Split landscape's middle column (verticalItem): its ToolsBar
+        // (vertical) with the handler's facts. While the tool line shows
+        // (the split emoji key held, or as in the bar), the column's
+        // suggestions fade and its edit button goes: the line has the tool,
+        // twice would be one too many.
+        function test_columnToolLine() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                withNumbers.toolsHandler = hs[i]
+                withNumbers.toolsLine = ["emoji", "edit", "translate"]
+                withNumbers.toolsLatched = false
+                withNumbers.toolsDismissed = true   // no automatic line to start with
+                withNumbers.emojiView = false
+                withNumbers.editView = false
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                try {
+                    var tools = named(column, "toolsColumn")
+                    verify(tools !== null, i + ": a ToolsBar in the column")
+                    compare(tools.vertical, true)
+                    compare(tools.layout, withNumbers)
+                    compare(tools.predicts, i === 0, i + ": the plain handler never predicts")
+                    var edit = findIn(column, function(c) { return c.iconSource !== undefined && c.available !== undefined })
+                    var list = findIn(column, function(c) { return c.canRemove !== undefined && c.orientation !== undefined })
+                    verify(edit !== null && list !== null, i + ": the column's parts")
+                    compare(tools.mode, "typing")
+                    verify(edit.visible, i + ": the edit button while typing")
+                    compare(list.opacity, 1)
+                    withNumbers.toolsLatched = true
+                    compare(tools.mode, "tools", i + ": latched")
+                    verify(!edit.visible, i + ": not twice")
+                    tryCompare(list, "opacity", 0)
+                    compare(list.enabled, false)
+                    withNumbers.toolsLatched = false
+                    compare(tools.mode, "typing")
+                    verify(edit.visible, i + ": back")
+                    tryCompare(list, "opacity", 1)
+                } finally {
+                    column.destroy()
+                    withNumbers.toolsDismissed = false
+                }
+            }
         }
 
         // The smart bar over each bar: it fills it above the suggestions,

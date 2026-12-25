@@ -892,6 +892,246 @@ Item {
             compare(control(bar, "toolLine").x, control(bar, "endSlot").width)
         }
 
+        // Split landscape's middle column (decision D1): the smart bar top
+        // to bottom, 150 wide, on the fake layout. Made from text, as
+        // smartBar().
+        function toolColumn(props, layoutProps, height) {
+            var layout = createTemporaryObject(barLayout, root, layoutProps || {})
+            var bar = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
+                + ' ToolsBar { vertical: true; width: 150; predicts: true }', root, "column")
+            bar.height = height || 1000
+            bar.layout = layout
+            for (var key in props || {})
+                bar[key] = props[key]
+            madeBars.push(bar)
+            tryCompare(bar, "typingOpacity", bar.mode === "typing" ? 1 : 0)
+            return bar
+        }
+        // The column's shown slots, top to bottom.
+        function columnSlots(bar) {
+            return lineSlots(bar).sort(function(a, b) { return a.y - b.y })
+        }
+
+        // Typing: nothing of the column's own; the split's emoji key is the
+        // quick slot and its hold the toggle.
+        function test_columnTypingShowsNothing() {
+            var bar = toolColumn()
+            barShows(bar, "typing")
+            compare(control(bar, "quickSlot"), null, "no quick slot")
+            compare(control(bar, "endSlot"), null, "no toggle")
+            compare(control(bar, "toolLine"), null, "no line")
+            compare(bar.reserved, 0)
+        }
+
+        // Latched: the line top to bottom, each slot the column's width and
+        // at least the bar's height (10 mm, Theme), the keyboard control at
+        // its foot; a plain tap picks a tool.
+        function test_columnLine() {
+            var bar = toolColumn({}, {"toolsLatched": true})
+            barShows(bar, "tools")
+            var list = control(bar, "toolLine")
+            compare(list.orientation, ListView.Vertical)
+            var slots = columnSlots(bar)
+            compare(slots.map(function(s) { return s.tool }), ["emoji", "clipboard", "edit", "voice", "translate"])
+            for (var i = 0; i < slots.length; ++i) {
+                compare(slots[i].width, bar.width, slots[i].tool + ": the column's width")
+                verify(slots[i].height >= Theme.itemSizeSmall, slots[i].tool + ": 10 mm at least")
+                verify(slots[i].height <= 1.15 * Theme.itemSizeSmall, slots[i].tool + ": at most 1.15")
+            }
+            var end = control(bar, "endSlot")
+            compare(iconOf(end), "icon-m-keyboard")
+            compare(end.x, 0)
+            compare(end.width, bar.width)
+            compare(end.height, Theme.itemSizeSmall)
+            compare(end.y + end.height, bar.height, "at its foot")
+            compare(list.y, 0)
+            compare(list.height, end.y)
+            compare(list.width, bar.width)
+            compare(list.interactive, false, "five fit")
+            mouseClick(lineSlot(bar, "clipboard"))
+            compare(bar.layout.ran, [["clipboard", false]])
+            compare(bar.layout.toolsLatched, false, "a tap on a tool ends the latch")
+        }
+
+        // The keyboard control at the foot: back to Typing, no tool run.
+        function test_columnClose() {
+            var bar = toolColumn({}, {"toolsLatched": true})
+            barShows(bar, "tools")
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.toolsLatched, false)
+            compare(bar.layout.ran, [])
+            barShows(bar, "typing")
+            compare(control(bar, "endSlot"), null)
+        }
+
+        // A short column: the line scrolls, the slots stay 10 mm.
+        function test_columnLineScrolls() {
+            var bar = toolColumn({}, {"toolsLatched": true}, 600)
+            barShows(bar, "tools")
+            var list = control(bar, "toolLine")
+            compare(columnSlots(bar)[0].height, Theme.itemSizeSmall, "10 mm at least")
+            tryVerify(function() { return list.contentHeight > list.height })
+            compare(list.interactive, true)
+        }
+
+        // The bar's rules: the automatic line, app suggestions and the hint
+        // win, Backspace drags and voice block it.
+        function test_columnRules() {
+            var bar = toolColumn({"emptyField": true})
+            barShows(bar, "tools")
+            bar.appSuggestions = true
+            barShows(bar, "typing")
+            bar.appSuggestions = false
+            bar.hint = true
+            barShows(bar, "typing")
+            bar.hint = false
+            bar.deleting = true
+            barShows(bar, "typing")
+            bar.deleting = false
+            bar.layout.toolsBlocked = true
+            barShows(bar, "typing")
+            compare(control(bar, "endSlot"), null)
+            bar.layout.toolsBlocked = false
+            bar.emptyField = false
+            bar.predicts = false
+            barShows(bar, "tools")
+        }
+
+        // One tool (a password field: edit): no line, no control; the
+        // column's own edit button is that tool.
+        function test_columnPasswordSingleTool() {
+            var bar = toolColumn({"emptyField": true}, {"toolsLine": ["edit"], "toolsLatched": true})
+            barShows(bar, "typing")
+            compare(control(bar, "endSlot"), null)
+            compare(control(bar, "toolLine"), null)
+            compare(bar.reserved, 0)
+        }
+
+        // The stray-tap guard and the long press delay hold in the column.
+        function test_columnTapAfterCharacterRefused() {
+            var bar = toolColumn({}, {"toolsLatched": true, "lastCharacterPress": Clock.now()})
+            barShows(bar, "tools")
+            mouseClick(lineSlot(bar, "edit"))
+            mouseClick(control(bar, "endSlot"))
+            compare(bar.layout.ran, [])
+            compare(bar.layout.toolsLatched, true)
+            Clock.advance(Tools.tapQuietMs)
+            var slot = lineSlot(bar, "edit")
+            mousePress(slot)
+            wait(bar.layout.longPressDelay - 150)
+            compare(bar.layout.ran, [], "not before the long press delay")
+            mouseRelease(slot)
+            compare(bar.layout.ran, [["edit", false]], "a plain tap")
+        }
+
+        // MiddleColumn holds the column's ToolsBar and tells the handler's
+        // column content when to step aside.
+        function test_middleColumnHostsToolLine() {
+            var layout = createTemporaryObject(barLayout, root)
+            var column = createTemporaryQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0;'
+                + ' MiddleColumn { width: 150; height: 1000; predicts: true }', root)
+            column.layout = layout
+            var tools = control(column, "toolsColumn")
+            verify(tools !== null, "a ToolsBar in the column")
+            compare(tools.vertical, true)
+            compare(tools.layout, layout)
+            compare(tools.width, column.width)
+            compare(tools.height, column.height)
+            compare(column.toolsShown, false)
+            compare(column.typingOpacity, 1)
+            layout.toolsLatched = true
+            compare(column.toolsShown, true)
+            tryCompare(column, "typingOpacity", 0)
+            layout.toolsLatched = false
+            column.emptyField = true
+            compare(column.toolsShown, true, "the automatic line")
+            column.hint = true
+            compare(column.toolsShown, false, "the hint wins")
+            column.hint = false
+            column.appSuggestions = true
+            compare(column.toolsShown, false, "app suggestions win")
+            column.appSuggestions = false
+            column.deleting = true
+            compare(column.toolsShown, false, "a Backspace drag")
+            column.deleting = false
+            column.predicts = false
+            column.emptyField = false
+            compare(column.toolsShown, true, "a field that never predicts")
+            var handler = createTemporaryObject(barHandler, root)
+            column.handler = handler
+            compare(tools.handler, handler)
+        }
+
+        // EmojiButtonKey, split landscape's emoji key, on a layout with the
+        // smart bar's state.
+        function splitKey(layoutProps) {
+            var layout = createTemporaryQmlObject('import QtQuick 2.15; Item { property bool splitActive: true;'
+                + ' property bool emojiAllowed: true; property bool emojiView: false;'
+                + ' property bool toolsLatched: false; property int longPressDelay: 400;'
+                + ' property var toolsLine: ["emoji", "clipboard", "edit"] }', root)
+            for (var k in layoutProps || {})
+                layout[k] = layoutProps[k]
+            var c = Qt.createComponent("com/jolla/layouts/parrotfish/emoji/EmojiButtonKey.qml")
+            verify(c.status === Component.Ready, c.errorString())
+            var key = createTemporaryObject(c, root, {"layout": layout, "width": 100, "height": 100})
+            verify(key !== null, "the split emoji key")
+            return key
+        }
+
+        // Decision D1: a tap opens emoji, a hold (the layout's long press
+        // delay) latches the tool line, which the middle column shows.
+        function test_splitKeyHoldLatches() {
+            var key = splitKey()
+            var layout = key.layout
+            verify(key.active)
+            tap(key)
+            compare(layout.emojiView, true, "a tap: emoji")
+            compare(layout.toolsLatched, false)
+            layout.emojiView = false
+            press(key)
+            wait(layout.longPressDelay - 200)
+            compare(layout.toolsLatched, false, "not before the long press delay")
+            wait(300)
+            compare(layout.toolsLatched, true, "a hold: the tool line")
+            release(key)
+            compare(layout.emojiView, false, "no emoji after the hold")
+            compare(layout.toolsLatched, true, "still latched after the release")
+
+            // Fewer than two tools: no line to show, the hold opens emoji.
+            layout.toolsLatched = false
+            layout.toolsLine = ["emoji"]
+            hold(key, layout.longPressDelay + 100)
+            compare(layout.toolsLatched, false)
+            compare(layout.emojiView, true, "one tool: emoji")
+
+            // No tool row to make way for any more.
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/emoji/EmojiButtonKey.qml"), false)
+            x.send()
+            verify(x.responseText.length > 0, "the key's text")
+            compare(x.responseText.indexOf("toolRowOn"), -1, "no tool row")
+        }
+
+        // The offered emoji: a tap takes it, a hold still latches the line.
+        function test_splitKeyOffer() {
+            var offering = createTemporaryQmlObject('import QtQuick 2.15; QtObject {'
+                + ' property var emoticonBefore: ({ "emoji": "\uD83D\uDE09" }); property int taken: 0;'
+                + ' function replaceEmoticon() { taken++ } }', root)
+            keyboard.inputHandler = offering
+            try {
+                var key = splitKey()
+                compare(key.offer, "\uD83D\uDE09")
+                tap(key)
+                compare(offering.taken, 1, "a tap takes the offer")
+                compare(key.layout.emojiView, false)
+                hold(key, key.layout.longPressDelay + 100)
+                compare(offering.taken, 1, "the hold takes nothing")
+                compare(key.layout.toolsLatched, true)
+            } finally {
+                keyboard.inputHandler = null
+            }
+        }
+
         // ParrotfishKeyboard.qml is never made here: its smart bar glue,
         // checked by its text (tst_strip makes it).
         function test_layoutHasNoToolRow() {
