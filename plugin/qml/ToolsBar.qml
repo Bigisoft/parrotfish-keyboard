@@ -17,8 +17,8 @@ Item {
     id: bar
 
     // Of the layout: toolsLine, openTool, toolsLatched and toolsDismissed
-    // (written here), toolsBlocked, toolsLeft, lastCharacterPress,
-    // longPressDelay, runTool().
+    // (written here), toolsBlocked, toolsLeft, stripOpen,
+    // lastCharacterPress, longPressDelay, runTool().
     property var layout: null
     property var handler: null   // replaceEmoticon()
     property bool emptyField
@@ -35,6 +35,7 @@ Item {
         "appSuggestions": appSuggestions,
         "hint": hint,
         "dismissed": !!layout && layout.toolsDismissed === true,
+        "stripOpen": !!layout && layout.stripOpen === true,
         "emptyField": emptyField,
         "predicts": predicts,
         "deleting": deleting,

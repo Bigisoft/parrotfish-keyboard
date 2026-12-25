@@ -293,13 +293,18 @@ KeyboardLayout {
     property bool toolsLatched: false
     // The automatic tool line (an empty field, a field that never predicts)
     // closed with its end control (the bar sets it): until another field,
-    // the keyboard hides or the field is emptied, not on every key.
+    // the keyboard hides, the field is emptied, the translation strip opens
+    // or closes or another layout is shown; not on every key.
     property bool toolsDismissed: false
     // When a character key was last pressed (Clock, ms): a tool tap this
     // soon is a stray hit (Tools.tapCounts).
     property double lastCharacterPress: 0
-    // The field holds nothing, the word being typed included.
-    readonly property bool _fieldEmpty: MInputMethodQuick.surroundingText === ""
+    // The field the handler types into (its `field`: the strip's while it is
+    // open); Maliit's for a handler without one (pinyin).
+    readonly property QtObject _toolsField: _handlerInUse && _handlerInUse.field ? _handlerInUse.field
+                                                                                 : MInputMethodQuick
+    // The field reported that it holds nothing, the word being typed included.
+    readonly property bool _fieldEmpty: _toolsField.surroundingTextValid && _toolsField.surroundingText === ""
                                         && !(_handlerInUse && _handlerInUse.preedit)
     on_FieldEmptyChanged: if (_fieldEmpty) toolsDismissed = false
     function runTool(tool, held) {
@@ -365,6 +370,7 @@ KeyboardLayout {
             clipboardView = false
             editView = false
             toolsLatched = false
+            toolsDismissed = false
         }
         _updateAutocaps()
     }
@@ -606,9 +612,10 @@ KeyboardLayout {
     readonly property real stripHeight: (portraitMode ? 3 : 1) * Theme.itemSizeExtraSmall
     readonly property bool stripOpen: !!translateSession && translateSession.open
     // Opening it closes the panels (Tools.panelsClosedBy); in landscape the
-    // rows get lower. While it is open the bar's edit and clipboard buttons
+    // rows get lower. While it is open split's edit and clipboard buttons
     // hide.
     function _stripToggled() {
+        toolsDismissed = false   // another field
         if (translateSession.open)
             _closePanelsFor("translate")
         else

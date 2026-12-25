@@ -145,9 +145,12 @@ InputHandler {
     property string _voiceBefore: ""
     property string _voicePrefix: ""
     readonly property bool voiceActive: Voice.state !== "off"
-    // The layout's tool row is off meanwhile.
+    // The smart bar's tools are off meanwhile (the layout's toolsBlocked).
     readonly property bool toolsBlocked: voiceActive
     readonly property bool _emptyField: preedit === "" && field.surroundingText === ""
+    // The field reported that it is empty: the smart bar's automatic tool
+    // line (a field that reports nothing is not known to be empty).
+    readonly property bool _knownEmptyField: field.surroundingTextValid && _emptyField
 
     // The layout's arrangement (qwerty, azerty, jcuken...): the language it
     // was last used for is remembered per layout.
@@ -454,6 +457,11 @@ InputHandler {
     // The emoticon right before the cursor ({ text, emoji }), or null; the
     // word being typed counts (:P). Some apps report that word in their text.
     readonly property var emoticonBefore: Emoticons.atEnd(_textBeforeWord() + preedit)
+    // Its emoji, offered in the smart bar; none in a password field (also
+    // a shown one), where the only tool must stay itself.
+    readonly property string _barOffer: emoticonBefore && !field.hiddenText
+                                        && !(keyboard.layout && keyboard.layout.passwordField === true)
+                                        ? emoticonBefore.emoji : ""
 
     function _textBeforeWord() {
         return preedit !== "" ? _wordContext : _currentTextBefore()
@@ -660,8 +668,8 @@ InputHandler {
 
     function _keyClick() {
         var key = pressedKey
-        // A tool row key (ToolKey): not typing; true, so that Jolla's
-        // InputHandler does nothing more either.
+        // A panel's key (toolKey: EditKey, the edit panel's): not typing;
+        // true, so that Jolla's InputHandler does nothing more either.
         if (key.toolKey === true)
             return true
         var fieldReported = _reported
@@ -1679,49 +1687,22 @@ InputHandler {
 
     topItem: Component {
         TopItem {
-            // The emoji button, above the suggestions (z), which are clipped at its edge.
-            EmojiBarButton {
-                id: emojiButton
-
+            // The smart bar (ToolsBar): the tools at the end, above the
+            // suggestions (z), which end at them (reserved) and fade out
+            // under the tool line (typingOpacity).
+            ToolsBar {
+                id: toolsBar
+                objectName: "toolsBar"
+                anchors.fill: parent
                 z: 1
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-                layout: keyboard.layout
-                allowed: !inputHandler.voiceActive
-                // The emoji for the emoticon before the cursor, or "".
-                offer: !open && inputHandler.emoticonBefore ? inputHandler.emoticonBefore.emoji : ""
-                onOfferTaken: inputHandler.replaceEmoticon()
-                onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
-            }
-
-            ClipboardBarButton {
-                id: clipboardButton
-                z: 1
-                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
-                width: available ? height : 0
-                layout: keyboard.layout
-                allowed: inputHandler.clipboardHistoryOn && !inputHandler.voiceActive
-                onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
-            }
-
-            // The text editing panel's, next to the clipboard button.
-            EditBarButton {
-                id: editButton
-                z: 1
-                anchors { right: clipboardButton.left; top: parent.top; bottom: parent.bottom }
-                width: available ? height : 0
-                layout: keyboard.layout
-                allowed: !inputHandler.voiceActive
-                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
-            }
-
-            TranslateBarButton {
-                id: translateButton
-
-                z: 1
-                anchors { right: editButton.left; top: parent.top; bottom: parent.bottom }
                 layout: keyboard.layout
                 handler: inputHandler
-                allowed: !inputHandler.voiceActive
+                emptyField: inputHandler._knownEmptyField
+                predicts: true
+                appSuggestions: inputHandler.showApplicationSuggestions
+                hint: hintArea.visible
+                deleting: deleteBar.covering
+                offer: inputHandler._barOffer
             }
 
             Item {
@@ -1752,7 +1733,9 @@ InputHandler {
             // A drag from Backspace, or the hint, over the suggestions.
             DeleteBar {
                 id: deleteBar
-                anchors { left: parent.left; right: translateButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1762,10 +1745,14 @@ InputHandler {
             // empty bar. Centred with an icon, unlike a suggestion.
             BarHint {
                 id: hintArea
-                anchors { left: parent.left; right: translateButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || predictionList.count === 0)
                          && !deleteBar.covering
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 warning: predictionEngine.dictionaryProblem === "unusable"
                 text: inputHandler._dictionaryHint
             }
@@ -1776,7 +1763,11 @@ InputHandler {
                 visible: !inputHandler.voiceActive && !deleteBar.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: translateButton.left }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 clip: true
                 handler: inputHandler
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine

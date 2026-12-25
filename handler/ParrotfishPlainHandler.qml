@@ -4,7 +4,7 @@
 //
 // The Parrotfish layouts' plain handler (handlerchoice.js picks it): Jolla's
 // PasteInputHandler.qml (jolla-keyboard 0.10.4, Jolla Ltd., BSD-3-Clause),
-// which 5.2 doesn't export, plus the emoji, clipboard and edit buttons. No
+// which 5.2 doesn't export, plus the smart bar's tools. No
 // recent emoji: most of these fields ask not to be stored (shown
 // passwords, autocomplete off).
 // Swipe typing where the field allows it (search fields, address bars):
@@ -84,7 +84,7 @@ InputHandler {
     }
 
     function handleKeyClick() {
-        if (pressedKey && pressedKey.toolKey === true)   // a tool row key: not typing
+        if (pressedKey && pressedKey.toolKey === true)   // a panel's key (EditKey): not typing
             return true
         _clearSwipe()
         keyboard.expandedPaste = false
@@ -149,47 +149,31 @@ InputHandler {
 
     topItem: Component {
         TopItem {
-            EmojiBarButton {
-                id: emojiButton
+            // The smart bar (ToolsBar): these fields never predict, so the
+            // tool line shows unless the app's suggestions or the swiped
+            // word's others are there. The history is kept by the Latin
+            // handler: here, it is only shown (never in password fields:
+            // the layout's clipboardAllowed).
+            ToolsBar {
+                id: toolsBar
+                objectName: "toolsBar"
+                anchors.fill: parent
                 z: 1
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-                layout: keyboard.layout
-                onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
-            }
-
-            // The history is kept by the Latin handler: here, it is only shown
-            // (never in password fields: the layout's clipboardAllowed).
-            ClipboardBarButton {
-                id: clipboardButton
-                z: 1
-                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
-                width: available ? height : 0
-                layout: keyboard.layout
-                onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
-            }
-
-            // The text editing panel's, next to the clipboard button.
-            EditBarButton {
-                id: editButton
-                z: 1
-                anchors { right: clipboardButton.left; top: parent.top; bottom: parent.bottom }
-                width: available ? height : 0
-                layout: keyboard.layout
-                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
-            }
-
-            TranslateBarButton {
-                id: translateButton
-                z: 1
-                anchors { right: editButton.left; top: parent.top; bottom: parent.bottom }
                 layout: keyboard.layout
                 handler: plain
+                emptyField: plain.field.surroundingTextValid && plain.field.surroundingText === ""
+                predicts: false
+                appSuggestions: suggestionModel.count > 0
             }
 
             HorizontalPredictionListView {
                 id: horizontalList
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: translateButton.left }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 clip: true
                 handler: plain
                 model: suggestionModel

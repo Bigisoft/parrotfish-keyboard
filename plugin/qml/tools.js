@@ -100,10 +100,12 @@ function controls(toolLine) {
 
 // What the smart bar shows: "typing", "tools" (the tool line) or "panel"
 // (the tool line under an open panel). `s`: { panelOpen, blocked, latched,
-// appSuggestions, hint, dismissed, emptyField, predicts, deleting, toggle }.
-// The first rule that matches wins. `dismissed`: the automatic line (an
-// empty field, a field that never predicts) closed by its end control,
-// until the layout clears it. Without the toggle (one tool or none, see
+// appSuggestions, hint, dismissed, stripOpen, emptyField, predicts,
+// deleting, toggle }. The first rule that matches wins. `dismissed`: the
+// automatic line (an empty field, a field that never predicts) closed by
+// its end control, until the layout clears it. `stripOpen`: the
+// translation strip is open, the bar stays for suggestions (no automatic
+// line; the toggle still opens it). Without the toggle (one tool or none, see
 // controls()) there is no tool line: never "tools". A prediction list empty
 // for a moment changes nothing, so the bar doesn't flicker while typing.
 function mode(s) {
@@ -115,7 +117,7 @@ function mode(s) {
         return "tools"
     if (s.appSuggestions || s.hint)
         return "typing"
-    if (s.dismissed)
+    if (s.dismissed || s.stripOpen)
         return "typing"
     return s.toggle && (s.emptyField || s.predicts === false) ? "tools" : "typing"
 }

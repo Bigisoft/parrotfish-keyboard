@@ -50,7 +50,7 @@ target_compile_definitions(parrotfishkeyboard PRIVATE
 target_compile_options(parrotfishkeyboard PRIVATE -Wall -Wextra)
 
 install(TARGETS parrotfishkeyboard DESTINATION ${PARROTFISH_QML_DIR}/Parrotfish/Keyboard)
-install(FILES qmldir emoji/emojiutil.js emoji/emoticons.js qml/clock.js qml/fieldtext.js qml/keysettings.js qml/clipboardhistory.js qml/tools.js qml/EmojiBarButton.qml qml/ClipboardBarButton.qml qml/EditBarButton.qml qml/BarHint.qml qml/CandidateGrid.qml qml/GridButton.qml qml/FieldWriter.qml
+install(FILES qmldir emoji/emojiutil.js emoji/emoticons.js qml/clock.js qml/fieldtext.js qml/keysettings.js qml/clipboardhistory.js qml/tools.js qml/ClipboardBarButton.qml qml/EditBarButton.qml qml/BarHint.qml qml/CandidateGrid.qml qml/GridButton.qml qml/FieldWriter.qml
         qml/DeleteDrag.qml qml/DeleteBar.qml qml/DeleteColumn.qml qml/PredictionItem.qml qml/PredictionDelegate.qml qml/PredictionColumnDelegate.qml qml/MiddleColumn.qml qml/StripField.qml
-        qml/LiveOutput.qml qml/TranslateSession.qml qml/TranslateBarButton.qml qml/ToolSlot.qml qml/ToolsBar.qml
+        qml/LiveOutput.qml qml/TranslateSession.qml qml/ToolSlot.qml qml/ToolsBar.qml
         DESTINATION ${PARROTFISH_QML_DIR}/Parrotfish/Keyboard)

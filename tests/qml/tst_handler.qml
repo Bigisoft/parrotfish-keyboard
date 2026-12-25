@@ -2979,7 +2979,7 @@ Item {
             enter.destroy()
         }
 
-        // A tool row key (toolKey) as Jolla's touch area clicks it.
+        // A panel's key (toolKey: EditKey) as Jolla's touch area clicks it.
         function toolKeyStub() {
             return Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
                 + ' property int keyType: KeyType.FunctionKey; property string caption: "";'
@@ -3027,7 +3027,7 @@ Item {
             tool.destroy()
         }
 
-        // The tool row's keys are off while voice input runs.
+        // The smart bar's tools are off while voice input runs.
         function test_toolsBlockedWithVoice() {
             compare(handler.toolsBlocked, false, "at rest")
             compare(handler.toolsBlocked, handler.voiceActive)

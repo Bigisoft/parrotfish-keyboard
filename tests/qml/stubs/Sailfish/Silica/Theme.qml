@@ -31,4 +31,6 @@ QtObject {
     readonly property real iconSizeLarge: 96 * pixelRatio
     function dp(v) { return v * pixelRatio }
     function rgba(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+    // The match in `text` marked up on the phone; the text as it is here.
+    function highlightText(text, pattern, color) { return text }
 }

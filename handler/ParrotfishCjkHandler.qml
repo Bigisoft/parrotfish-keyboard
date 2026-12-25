@@ -28,7 +28,7 @@ InputHandler {
     property bool _resetting: false
     // The candidate grid is open (only while letters are pending).
     property bool gridOpen: false
-    // The layout's tool row is off meanwhile.
+    // The smart bar's tools are off meanwhile (the layout's toolsBlocked).
     readonly property bool toolsBlocked: engine.composing
     property double _ownChangeTime: 0
 
@@ -55,8 +55,8 @@ InputHandler {
             CandidateGrid {
                 // keyboard, not parent: parent is gone first when the grid closes.
                 parent: keyboard
-                // Under the bar (currentLayoutHeight includes it; with the tool
-                // row, barBottom), down to the bottom.
+                // Under the bar (currentLayoutHeight includes it; the layout's
+                // barBottom says where the bar ends), down to the bottom.
                 y: keyboard.height - keyboard.currentLayoutHeight
                    + (!keyboard.layout ? 0
                       : keyboard.layout.barBottom !== undefined ? keyboard.layout.barBottom
@@ -366,7 +366,7 @@ InputHandler {
     // A script error here would leave Jolla's keyboard with a stuck touch
     // point: the key goes through instead.
     function handleKeyClick() {
-        if (pressedKey && pressedKey.toolKey === true)   // a tool row key: not typing
+        if (pressedKey && pressedKey.toolKey === true)   // a panel's key (EditKey): not typing
             return true
         try {
             deleteDrag.stop()
@@ -410,31 +410,32 @@ InputHandler {
 
     topItem: Component {
         TopItem {
-            // Above the candidates (z), which are clipped at its edge.
-            EmojiBarButton {
-                id: emojiButton
+            // The smart bar (ToolsBar): the tools at the end, above the
+            // candidates (z), which end at them (reserved) and fade out under
+            // the tool line. While pinyin is pending the bar is the
+            // candidates' (toolsBlocked: no tools, reserved 0).
+            ToolsBar {
+                id: toolsBar
+                objectName: "toolsBar"
+                anchors.fill: parent
                 z: 1
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
                 layout: keyboard.layout
-                allowed: !engine.composing
-                onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
+                handler: inputHandler
+                // Maliit's field: this handler never types into the strip.
+                emptyField: MInputMethodQuick.surroundingTextValid && MInputMethodQuick.surroundingText === ""
+                            && !engine.composing
+                predicts: true
+                hint: hintArea.visible
+                deleting: deleteBar.covering
             }
 
-            // The text editing panel's: not while composing (canSlideCursor).
-            EditBarButton {
-                id: editButton
-                z: 1
-                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
-                width: available ? height : 0
-                layout: keyboard.layout
-                allowed: !engine.composing
-                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
-            }
-
+            // Left of the tools.
             GridButton {
                 id: gridButton
+                objectName: "gridButton"
                 z: 1
-                anchors { right: editButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { right: parent.right; top: parent.top; bottom: parent.bottom
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
                 visible: engine.composing && engine.candidateCount > 1
                 width: visible ? height : 0
                 open: inputHandler.gridOpen
@@ -444,16 +445,21 @@ InputHandler {
             // A drag from Backspace, or the hint, over the candidates.
             DeleteBar {
                 id: deleteBar
-                anchors { left: parent.left; right: gridButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: gridButton.left; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0 }
                 z: 3
                 drag: inputHandler.deleteDrag
             }
 
             // Letters are typed as they are.
             BarHint {
-                anchors { left: parent.left; right: gridButton.left; top: parent.top; bottom: parent.bottom }
+                id: hintArea
+                anchors { left: parent.left; right: gridButton.left; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0 }
                 visible: inputHandler._problemHint !== "" && candidateList.count === 0
                          && !deleteBar.covering
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 warning: engine.problem !== "nodata"
                 text: inputHandler._problemHint
             }
@@ -462,8 +468,11 @@ InputHandler {
                 id: candidateList
 
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: gridButton.left }
+                anchors { left: parent.left; right: gridButton.left; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0 }
                 visible: !deleteBar.covering
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 clip: true
                 handler: inputHandler
                 model: engine

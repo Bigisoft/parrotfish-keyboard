@@ -7,7 +7,6 @@ FieldText 1.0 fieldtext.js
 KeySettings 1.0 keysettings.js
 ClipboardHistory 1.0 clipboardhistory.js
 Tools 1.0 tools.js
-EmojiBarButton 1.0 EmojiBarButton.qml
 ClipboardBarButton 1.0 ClipboardBarButton.qml
 EditBarButton 1.0 EditBarButton.qml
 BarHint 1.0 BarHint.qml
@@ -24,6 +23,5 @@ MiddleColumn 1.0 MiddleColumn.qml
 StripField 1.0 StripField.qml
 LiveOutput 1.0 LiveOutput.qml
 TranslateSession 1.0 TranslateSession.qml
-TranslateBarButton 1.0 TranslateBarButton.qml
 ToolSlot 1.0 ToolSlot.qml
 ToolsBar 1.0 ToolsBar.qml
