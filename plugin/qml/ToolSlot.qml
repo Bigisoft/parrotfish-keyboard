@@ -65,7 +65,7 @@ BackgroundItem {
     Rectangle {
         objectName: slot._offered ? "offerHighlight" : "litHighlight"
         anchors.centerIn: parent
-        width: Math.round(parent.height * 0.8)
+        width: Math.round(Math.min(parent.width, parent.height) * 0.8)
         height: width
         radius: width / 4
         color: Theme.highlightBackgroundColor
@@ -94,7 +94,7 @@ BackgroundItem {
     Image {
         anchors.centerIn: parent
         visible: slot._emoji
-        readonly property int side: Math.round(slot.height * 0.55)
+        readonly property int side: Math.round(Math.min(slot.width, slot.height) * 0.55)
         width: side
         height: side
         sourceSize.width: side

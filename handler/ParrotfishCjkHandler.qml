@@ -490,7 +490,15 @@ InputHandler {
 
     verticalItem: Component {
         MiddleColumn {
+            id: verticalContainer
             layout: keyboard.layout
+            // The tool line's facts, as the bar's ToolsBar.
+            handler: inputHandler
+            emptyField: MInputMethodQuick.surroundingTextValid && MInputMethodQuick.surroundingText === ""
+                        && !engine.composing
+            predicts: true
+            hint: columnHint.visible
+            deleting: deleteColumn.covering
 
             DeleteColumn {
                 id: deleteColumn
@@ -500,7 +508,10 @@ InputHandler {
             }
 
             BarHint {
+                id: columnHint
                 anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top }
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 visible: inputHandler._problemHint !== "" && verticalList.count === 0
                          && !deleteColumn.covering
                 stacked: true
@@ -522,6 +533,8 @@ InputHandler {
 
                 anchors.fill: undefined
                 anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top }
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 visible: !deleteColumn.covering
                 handler: inputHandler
                 model: engine

@@ -5,7 +5,8 @@
 // column (the bar has the clipboard tool, ToolsBar), for the layout's panel
 // (layout.clipboardView, which the handler changes on toggleRequested).
 // The user of it sets its size: none while it isn't available, as while
-// the translation strip is open (one panel at a time).
+// the translation strip is open (one panel at a time), or while the tools
+// setting leaves the clipboard out of the layout's toolsLine (as the bar).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -19,6 +20,7 @@ BackgroundItem {
     readonly property bool available: allowed && layout !== null && layout !== undefined
                                       && layout.clipboardView !== undefined && layout.clipboardAllowed === true
                                       && layout.stripOpen !== true
+                                      && (layout.toolsLine === undefined || layout.toolsLine.indexOf("clipboard") >= 0)
     readonly property bool open: available && layout.clipboardView === true
 
     visible: available

@@ -9,6 +9,11 @@
 // The handler keeps its suggestions beside `reserved` (on the left when
 // `mirrored`) and gives them `typingOpacity`. A layout without the smart
 // bar (no toolsLine) gets the suggestions only.
+//
+// `vertical`: split landscape's middle column (MiddleColumn), which has no
+// bar. Nothing in Typing: the split's emoji key is the quick slot and its
+// hold the toggle. In Tools the line runs top to bottom with the close
+// control at its foot, each slot as long as the bar is tall (10 mm).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
@@ -27,6 +32,7 @@ Item {
     property bool hint
     property bool deleting   // a drag from Backspace over the bar
     property string offer: ""   // the emoji for an emoticon before the cursor
+    property bool vertical: false
 
     readonly property string mode: !_smart ? "typing" : Tools.mode({
         "panelOpen": openTool !== "" && openTool !== "translate",
@@ -42,7 +48,8 @@ Item {
         "toggle": _controls.end === "toggle"
     })
     // The width the quick slot and the end control take in Typing.
-    readonly property real reserved: (_quick !== "" ? height : 0) + (!_blocked && _controls.end !== "" ? height : 0)
+    readonly property real reserved: vertical ? 0
+                                     : (_quick !== "" ? height : 0) + (!_blocked && _controls.end !== "" ? height : 0)
     readonly property bool mirrored: !!layout && layout.toolsLeft === true   // the added keys' side
     property real typingOpacity: mode === "typing" ? 1 : 0
     Behavior on typingOpacity { NumberAnimation { duration: 120 } }
@@ -54,10 +61,15 @@ Item {
     // Voice input or composing: the bar is the handler's alone.
     readonly property bool _blocked: !!layout && layout.toolsBlocked === true
     readonly property var _controls: Tools.controls(toolLine)
-    readonly property string _quick: _blocked ? "" : _controls.quick
-    // A panel shows its close control, whatever the line holds.
-    readonly property string _end: _blocked ? "" : _controls.end !== "" ? _controls.end
-                                                 : mode === "panel" ? "toggle" : ""
+    readonly property string _quick: _blocked || vertical ? "" : _controls.quick
+    // A panel shows its close control, whatever the line holds. The column
+    // shows only the close control, under its line.
+    readonly property string _end: _blocked || vertical && mode === "typing" ? ""
+                                   : _controls.end !== "" ? _controls.end
+                                   : mode === "panel" ? "toggle" : ""
+    // A slot's short side: the bar's height, in the column the bar's
+    // height on the phone (Theme), so a target is never under 10 mm.
+    readonly property real _side: vertical ? Theme.itemSizeSmall : height
 
     function _run(tool, held) {
         layout.toolsLatched = false
@@ -73,12 +85,12 @@ Item {
         id: lineView
         objectName: "toolLine"
 
-        x: bar.mirrored ? endSlot.width : 0
-        width: bar.width - endSlot.width
-        height: bar.height
-        orientation: ListView.Horizontal
+        x: bar.mirrored && !bar.vertical ? endSlot.width : 0
+        width: bar.vertical ? bar.width : bar.width - endSlot.width
+        height: bar.vertical ? bar.height - endSlot.height : bar.height
+        orientation: bar.vertical ? ListView.Vertical : ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
-        interactive: contentWidth > width
+        interactive: bar.vertical ? contentHeight > height : contentWidth > width
         clip: true
         opacity: 1 - bar.typingOpacity
         visible: opacity > 0
@@ -90,8 +102,8 @@ Item {
             layout: bar.layout
             tool: modelData
             lit: tool === bar.openTool
-            width: Tools.slotWidth(lineView.count, lineView.width, bar.height)
-            height: bar.height
+            width: bar.vertical ? lineView.width : Tools.slotWidth(lineView.count, lineView.width, bar.height)
+            height: bar.vertical ? Tools.slotWidth(lineView.count, lineView.height, bar._side) : bar.height
             onActivated: bar._run(tool, held)
         }
     }
@@ -121,9 +133,10 @@ Item {
 
         readonly property bool _single: bar._end !== "" && bar._end !== "toggle"
 
-        x: bar.mirrored ? 0 : bar.width - width
-        width: bar._end !== "" ? bar.height : 0
-        height: bar.height
+        x: bar.mirrored || bar.vertical ? 0 : bar.width - width
+        y: bar.vertical ? bar.height - height : 0
+        width: bar.vertical ? bar.width : bar._end !== "" ? bar.height : 0
+        height: !bar.vertical ? bar.height : bar._end !== "" ? bar._side : 0
         visible: bar._end !== ""
         layout: bar.layout
         tool: bar._end === "toggle" ? "more" : bar._end

@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // The handler's emoji button as a key, for split landscape (no suggestion
-// bar). symView makes Jolla's KeyboardRow size it as a letter. None while
-// the tool row is on (it has the emoji key).
+// bar). symView makes Jolla's KeyboardRow size it as a letter. A tap opens
+// the emoji panel (or takes the offered emoji); a hold for the layout's
+// long press delay is the smart bar's toggle: it latches the tool line,
+// which the middle column (MiddleColumn) shows top to bottom. With fewer
+// than two tools there is no line (Tools.controls): the hold opens emoji.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import com.jolla.keyboard 1.0
@@ -20,7 +23,7 @@ CharacterKey {
     readonly property string offer: handler && handler.emoticonBefore ? handler.emoticonBefore.emoji : ""
     property bool _held: false
 
-    active: layout !== null && layout.splitActive && layout.emojiAllowed && layout.toolRowOn !== true
+    active: layout !== null && layout.splitActive && layout.emojiAllowed
     keyType: KeyType.FunctionKey
     caption: ""
     captionShifted: ""
@@ -53,7 +56,12 @@ CharacterKey {
         interval: emojiKey.layout ? emojiKey.layout.longPressDelay : 500
         onTriggered: {
             emojiKey._held = true
-            if (emojiKey.active)
+            if (!emojiKey.active)
+                return
+            var line = emojiKey.layout.toolsLine
+            if (line && Tools.controls(line).end === "toggle")
+                emojiKey.layout.toolsLatched = true
+            else
                 emojiKey.layout.emojiView = true
         }
     }

@@ -1800,6 +1800,13 @@ InputHandler {
         MiddleColumn {
             id: verticalContainer
             layout: keyboard.layout
+            // The tool line's facts, as the bar's ToolsBar.
+            handler: inputHandler
+            emptyField: inputHandler._knownEmptyField
+            predicts: true
+            appSuggestions: inputHandler.showApplicationSuggestions
+            hint: columnHint.visible
+            deleting: deleteColumn.covering
 
             property int inactivePadding: Theme.paddingMedium
 
@@ -1812,7 +1819,10 @@ InputHandler {
             }
 
             BarHint {
+                id: columnHint
                 anchors.fill: parent
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || verticalList.count === 0)
                          && !deleteColumn.covering
@@ -1821,13 +1831,15 @@ InputHandler {
                 text: inputHandler._dictionaryHint
             }
 
-            // At the foot of the column: split landscape has no bar.
+            // At the foot of the column: split landscape has no bar. Not
+            // while the tool line shows (it has the tool).
             ClipboardBarButton {
                 id: clipboardColumnButton
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                 height: available ? geometry.keyHeightLandscape : 0
                 layout: keyboard.layout
                 allowed: inputHandler.clipboardHistoryOn && !inputHandler.voiceActive
+                         && !verticalContainer.toolsShown
                 onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
             }
 
@@ -1837,7 +1849,7 @@ InputHandler {
                 anchors { left: parent.left; right: parent.right; bottom: clipboardColumnButton.top }
                 height: available ? geometry.keyHeightLandscape : 0
                 layout: keyboard.layout
-                allowed: !inputHandler.voiceActive
+                allowed: !inputHandler.voiceActive && !verticalContainer.toolsShown
                 onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
             }
 
@@ -1846,6 +1858,8 @@ InputHandler {
 
                 anchors.fill: undefined
                 anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 visible: !deleteColumn.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 handler: inputHandler

@@ -193,14 +193,22 @@ InputHandler {
     // The landscape split's middle bar: its emoji key is in the third row.
     verticalItem: Component {
         MiddleColumn {
+            id: verticalContainer
             layout: keyboard.layout
+            // The tool line's facts, as the bar's ToolsBar.
+            handler: plain
+            emptyField: plain.field.surroundingTextValid && plain.field.surroundingText === ""
+            predicts: false
+            appSuggestions: suggestionModel.count > 0
 
-            // At the foot of the column: split landscape has no bar.
+            // At the foot of the column: split landscape has no bar. Not
+            // while the tool line shows (it has the tool).
             ClipboardBarButton {
                 id: clipboardColumnButton
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                 height: available ? geometry.keyHeightLandscape : 0
                 layout: keyboard.layout
+                allowed: !verticalContainer.toolsShown
                 onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
             }
 
@@ -210,6 +218,7 @@ InputHandler {
                 anchors { left: parent.left; right: parent.right; bottom: clipboardColumnButton.top }
                 height: available ? geometry.keyHeightLandscape : 0
                 layout: keyboard.layout
+                allowed: !verticalContainer.toolsShown
                 onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
             }
 
@@ -217,6 +226,8 @@ InputHandler {
                 id: verticalList
                 anchors.fill: undefined
                 anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 handler: plain
                 model: suggestionModel
                 canRemove: plain._others.length === 0 && !!MInputMethodQuick.extensions.autoFillCanRemove
