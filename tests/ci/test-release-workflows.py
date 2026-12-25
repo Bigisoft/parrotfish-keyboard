@@ -6,8 +6,10 @@
 # artifacts are named apart, and language-packages.yml skips dry runs and
 # verifies the provenance of what it attaches. A release builds the
 # translation engine afresh (the cache only for dry runs), and the RPM build
-# takes a prebuilt helper only from the zig route. Read as text (no YAML
-# library in the checks' image): test-release-workflows.py SOURCE_DIR
+# takes a prebuilt helper only from the zig route. The translation
+# workflows read the repository only and take no input into a shell script
+# unquoted. Read as text (no YAML library in the checks' image):
+# test-release-workflows.py SOURCE_DIR
 import pathlib
 import re
 import sys
@@ -18,6 +20,8 @@ RELEASE = (SOURCE / ".github/workflows/release.yml").read_text(encoding="utf-8")
 PACKAGES = (SOURCE / ".github/workflows/language-packages.yml").read_text(encoding="utf-8")
 ENGINE = (SOURCE / ".github/workflows/translate-engine.yml").read_text(encoding="utf-8")
 BUILD_RPM = (SOURCE / "ci/build-rpm.sh").read_text(encoding="utf-8")
+TRANSLATE = {name: (SOURCE / ".github/workflows" / name).read_text(encoding="utf-8")
+             for name in ("translate-scheduled.yml", "translate-catalog.yml", "translate-engine.yml")}
 DRY = "${{ inputs.dry_run && 'dry-run-' || '' }}"
 
 
@@ -73,6 +77,41 @@ class Engine(unittest.TestCase):
     def test_prebuilt_helper_needs_zig(self):
         self.assertIn('[ -e translate/prebuilt/bin/parrotfish-translate ] && [ "${TRANSLATE_METHOD:-sdk}" != zig ]', BUILD_RPM)
         self.assertRegex(RELEASE, r"(?m)^\s+TRANSLATE_METHOD: \$\{\{ inputs\.engine_method \|\| 'sdk' \}\}$")
+
+
+def run_scripts(workflow):
+    """The text of every run: step, one line or a block."""
+    scripts = []
+    lines = workflow.split("\n")
+    i = 0
+    while i < len(lines):
+        m = re.match(r"^(\s*)(?:- )?run: ?(.*)$", lines[i])
+        i += 1
+        if not m:
+            continue
+        indent = len(m.group(1))
+        if m.group(2) not in ("|", ">", "|-", ">-"):
+            scripts.append(m.group(2))
+            continue
+        block = []
+        while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
+            block.append(lines[i])
+            i += 1
+        scripts.append("\n".join(block))
+    return scripts
+
+
+class TranslateWorkflows(unittest.TestCase):
+    def test_read_only_token(self):
+        for name in ("translate-scheduled.yml", "translate-catalog.yml", "translate-engine.yml"):
+            self.assertRegex(TRANSLATE[name], r"(?m)^permissions:\n  contents: read\n", name)
+
+    def test_no_expression_in_scripts(self):
+        for name, workflow in TRANSLATE.items():
+            scripts = run_scripts(workflow)
+            self.assertTrue(scripts, name)
+            for script in scripts:
+                self.assertNotIn("${{", script, name)
 
 
 if __name__ == "__main__":
