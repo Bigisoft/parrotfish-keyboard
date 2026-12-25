@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // The translation strip between Jolla's bar and the keys, the layout's first
-// row while its session (TranslateSession) is open. Portrait: the languages,
-// the text being typed with OK, the translation. Landscape: the same in one
-// row. Touches are read from Jolla's touch area as in ../voice/VoicePanel.qml.
+// row while its session (TranslateSession) is open. Portrait: the text being
+// typed with OK; under it the languages, the translation and X. Landscape:
+// the same in one row. Touches are read from Jolla's touch area as in
+// ../voice/VoicePanel.qml.
 // The text is edited as in a text field: a tap places the cursor, its handle
 // drags it, a double tap or a long press selects a word, the selection's
 // handles drag its ends; Copy, Cut, Paste and Select all then show in place
-// of the languages.
+// of the languages, in portrait of the translation too.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
@@ -46,10 +47,6 @@ Item {
         if (Translator.errorLanguage !== "")
             return Translator.errorLanguage
         return Translator.from !== "en" ? Translator.from : Translator.to
-    }
-
-    function _name(code) {
-        return landscapeForm ? code.toUpperCase() : Translator.nativeName(code)
     }
 
     // Tried again: a helper given up after crashes starts only after
@@ -94,8 +91,9 @@ Item {
     // where there is no word.
     property bool _pasteControls: false
 
-    // Copy, Cut, Paste and Select all, in place of the languages: Copy and
-    // Cut with a selection, Paste with something on the clipboard (as
+    // Copy, Cut, Paste and Select all, in place of the languages (portrait:
+    // of all of row 2 but X, for targets wide enough): Copy and Cut with a
+    // selection, Paste with something on the clipboard (as
     // Silica's fields), Select all with text.
     readonly property var _editNames: {
         if (field === null || (!field.hasSelection && !_pasteControls))
@@ -411,19 +409,29 @@ Item {
         }
     }
 
-    // Portrait: from, swap, to, close; the source and OK; the translation.
+    // Portrait: the source and OK; from, swap, to, the translation, close.
     // Landscape: from, swap, to, the source, the translation, OK, close.
-    readonly property real _languageWidth: landscapeForm ? _row : (width - 2 * _row) / 2
     readonly property real _textWidth: landscapeForm ? Math.max(0, width - 5 * _row) / 2 : 0
+    // Where the row of the languages, the edit controls, the translation
+    // and close starts.
+    readonly property real _secondRow: landscapeForm ? 0 : _row
+
+    // In portrait a code longer than two letters shows in full (ZH-HANS and
+    // ZH-HANT differ only at the end).
+    function _codeWidth(label) {
+        var font = metrics.font   // again once the font is known
+        return landscapeForm ? _row : Math.max(_row, Math.ceil(metrics.advanceWidth(label)) + 3 * Theme.paddingSmall)
+    }
 
     StripControl {
         id: fromControl
         visible: !strip.editControls
         objectName: "from"
-        width: strip._languageWidth
+        y: strip._secondRow
+        width: strip._codeWidth(label)
         height: strip._row
         down: strip._pressed === objectName
-        label: strip._name(Translator.from)
+        label: Translator.from.toUpperCase()
     }
 
     StripControl {
@@ -431,6 +439,7 @@ Item {
         visible: !strip.editControls
         objectName: "swap"
         x: fromControl.width
+        y: strip._secondRow
         width: strip._row
         height: strip._row
         down: strip._pressed === objectName
@@ -442,20 +451,22 @@ Item {
         visible: !strip.editControls
         objectName: "to"
         x: swapControl.x + swapControl.width
-        width: strip._languageWidth
+        y: strip._secondRow
+        width: strip._codeWidth(label)
         height: strip._row
         down: strip._pressed === objectName
-        label: strip._name(Translator.to)
+        label: Translator.to.toUpperCase()
     }
 
     // Copy, Cut, Paste and Select all (while there is a selection; after a
     // long press on the cursor's handle Paste and Select all), in place of
-    // the languages.
+    // the languages (and the translation: outputArea).
     StripControl {
         id: copyControl
         objectName: "copy"
         visible: strip.editControls && strip._editNames.indexOf(objectName) >= 0
         x: Math.max(0, strip._editNames.indexOf(objectName)) * strip._editWidth
+        y: strip._secondRow
         width: strip._editWidth
         height: strip._row
         down: strip._pressed === objectName
@@ -468,6 +479,7 @@ Item {
         objectName: "cut"
         visible: strip.editControls && strip._editNames.indexOf(objectName) >= 0
         x: Math.max(0, strip._editNames.indexOf(objectName)) * strip._editWidth
+        y: strip._secondRow
         width: strip._editWidth
         height: strip._row
         down: strip._pressed === objectName
@@ -480,6 +492,7 @@ Item {
         objectName: "paste"
         visible: strip.editControls && strip._editNames.indexOf(objectName) >= 0
         x: Math.max(0, strip._editNames.indexOf(objectName)) * strip._editWidth
+        y: strip._secondRow
         width: strip._editWidth
         height: strip._row
         down: strip._pressed === objectName
@@ -492,6 +505,7 @@ Item {
         objectName: "selectAll"
         visible: strip.editControls && strip._editNames.indexOf(objectName) >= 0
         x: Math.max(0, strip._editNames.indexOf(objectName)) * strip._editWidth
+        y: strip._secondRow
         width: strip._editWidth
         height: strip._row
         down: strip._pressed === objectName
@@ -503,6 +517,7 @@ Item {
         id: closeControl
         objectName: "close"
         x: strip.width - width
+        y: strip._secondRow
         width: strip._row
         height: strip._row
         down: strip._pressed === objectName
@@ -515,7 +530,6 @@ Item {
         id: sourceArea
         objectName: "source"
         x: strip.landscapeForm ? toControl.x + toControl.width + Theme.paddingSmall : Theme.horizontalPageMargin
-        y: strip.landscapeForm ? 0 : strip._row
         width: strip.landscapeForm ? Math.max(0, strip._textWidth - 2 * Theme.paddingSmall)
                                    : Math.max(0, okControl.x - x - Theme.paddingSmall)
         height: strip._row
@@ -525,6 +539,9 @@ Item {
         // The cursor, in the text shown: after the word being typed.
         readonly property int cursor: strip.field ? strip.field.cursorPosition + strip.field.preedit.length : 0
         readonly property bool selecting: strip.field !== null && strip.field.hasSelection
+        // The handles hang from the text's foot, inside this row also with
+        // a large font.
+        readonly property real handleY: Math.min(cursorMark.y + cursorMark.height, height - cursorHandle.height)
 
         FontMetrics {
             id: metrics
@@ -574,21 +591,21 @@ Item {
                 objectName: "cursorHandle"
                 visible: strip.field !== null && strip.field.text !== "" && !sourceArea.selecting
                 position: cursorMark.x + cursorMark.width / 2
-                y: cursorMark.y + cursorMark.height
+                y: sourceArea.handleY
                 down: strip._grab === "cursor" && strip._moved
             }
             StripHandle {
                 objectName: "startHandle"
                 visible: sourceArea.selecting
                 position: strip._advance(strip.field ? strip.field.selectionStart : 0)
-                y: cursorMark.y + cursorMark.height
+                y: sourceArea.handleY
                 down: strip._grab === "start"
             }
             StripHandle {
                 objectName: "endHandle"
                 visible: sourceArea.selecting
                 position: strip._advance(strip.field ? strip.field.selectionEnd : 0)
-                y: cursorMark.y + cursorMark.height
+                y: sourceArea.handleY
                 down: strip._grab === "end"
             }
         }
@@ -598,7 +615,6 @@ Item {
         id: okControl
         objectName: "ok"
         x: strip.landscapeForm ? closeControl.x - width : strip.width - width
-        y: strip.landscapeForm ? 0 : strip._row
         width: strip._row * (strip.landscapeForm ? 1 : 1.5)
         height: strip._row
         down: strip._pressed === objectName
@@ -606,14 +622,14 @@ Item {
     }
 
     // The translation, a busy indicator while the model loads, or what went
-    // wrong.
+    // wrong. In portrait the edit controls take its place: a message to
+    // retry is never under them.
     Item {
         id: outputArea
-        x: strip.landscapeForm ? toControl.x + toControl.width + strip._textWidth + Theme.paddingSmall
-                               : Theme.horizontalPageMargin
-        y: strip.landscapeForm ? 0 : 2 * strip._row
-        width: strip.landscapeForm ? Math.max(0, okControl.x - x - Theme.paddingSmall)
-                                   : Math.max(0, strip.width - 2 * x)
+        visible: strip.landscapeForm || !strip.editControls
+        x: toControl.x + toControl.width + strip._textWidth + Theme.paddingSmall
+        y: strip._secondRow
+        width: Math.max(0, (strip.landscapeForm ? okControl.x : closeControl.x) - x - Theme.paddingSmall)
         height: strip._row
 
         readonly property bool _loading: strip.message === "" && Translator.state === "loading"

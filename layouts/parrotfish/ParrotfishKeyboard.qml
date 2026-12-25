@@ -330,6 +330,9 @@ KeyboardLayout {
     }
     // For the handler's clipboard history: a password field, also once shown.
     readonly property bool passwordField: _fieldKind.password
+    // The strip's field became one, by its hints alone too (the session
+    // hears only of hidden text): closed, nothing more is sent.
+    onPasswordFieldChanged: if (passwordField && translateSession) translateSession.drop()
     ConfigurationValue {
         id: clipboardHistoryConfig
         key: "/apps/parrotfish-keyboard/clipboard-history"   // false (the default), true
@@ -607,8 +610,8 @@ KeyboardLayout {
         inUse: parrotfishLayout.layoutInUse
         onOpenChanged: parrotfishLayout._stripToggled()
     }
-    // The strip's height: three rows in portrait, one in landscape.
-    readonly property real stripHeight: (portraitMode ? 3 : 1) * Theme.itemSizeExtraSmall
+    // The strip's height: two rows in portrait, one in landscape.
+    readonly property real stripHeight: (portraitMode ? 2 : 1) * Theme.itemSizeExtraSmall
     readonly property bool stripOpen: !!translateSession && translateSession.open
     // Opening it closes the panels (Tools.panelsClosedBy); in landscape the
     // rows get lower. While it is open split's edit and clipboard buttons
