@@ -35,6 +35,7 @@ QtObject {
     }
     property QtObject _live: LiveOutput {
         onLost: session._implicitOk()
+        onCaughtUp: session._caughtUp()
     }
 
     // A word ends: translated at once; else after a pause in typing.
@@ -165,10 +166,27 @@ QtObject {
     }
 
     function _finalise() {
-        accepting = false
         _pause.stop()
         _live.show(Translator.result)
-        _live.finalise()
+        if (!_live.finalise()) {
+            accepting = true   // the field lags: LiveOutput finishes it (or loses it)
+            return
+        }
+        _finished()
+    }
+
+    // The field caught up with an OK that waited: finalised if the strip
+    // still holds the text translated (else its newer translation does it).
+    function _caughtUp() {
+        if (_open && accepting && _current())
+            _finalise()
+    }
+
+    // The translation is in the field for good: the strip is for the next sentence.
+    function _finished() {
+        if (!_open)
+            return
+        accepting = false
         _strip.clear()
         Translator.clear()
     }

@@ -29,6 +29,9 @@ QtObject {
     // elsewhere, the app rewrote it). Nothing more is sent for this
     // sentence; the field keeps what it holds.
     signal lost()
+    // Plain text: the update an OK waited for (finalise() returned false)
+    // is in the field now; finalise() again goes on.
+    signal caughtUp()
 
     property string _shown: ""
     // The translation last shown (plain mode: remembered, not sent).
@@ -42,18 +45,39 @@ QtObject {
     // Plain text shown before, which a late report may still show (until
     // an up-to-date one).
     property var _earlier: []
-    // When the last preedit was sent (Clock ms).
+    // When LiveOutput last sent something to the field (Clock ms).
     property double _sentTime: 0
+    // The field's last report may be late (an Android field): nothing is
+    // sent until one matches (ruling 23); _wanted is the text to show then.
+    property bool _lagging: false
+    property bool _pending: false
+    property string _wanted: ""
+    // finalise() waits for _wanted to be applied.
+    property bool _finalising: false
     // The mode start() chose: each strip sentence starts in it.
     property string _startMode: "plain"
 
     // Backspace in the app's field (a deleting commit in a terminal).
     property QtObject _writer: FieldWriter {}
 
+    // A report's text and cursor come as two signals: checked once both are in.
     property Connections _field: Connections {
         target: MInputMethodQuick
-        onSurroundingTextChanged: live._check()
-        onCursorPositionChanged: live._check()
+        onSurroundingTextChanged: live._report.restart()
+        onCursorPositionChanged: live._report.restart()
+    }
+    property Timer _report: Timer {
+        interval: 0
+        onTriggered: live._check()
+    }
+    // No matching report within a second of the last send: lost.
+    property Timer _deadline: Timer {
+        onTriggered: {
+            if (live._lagging) {
+                live._forget()
+                live.lost()
+            }
+        }
     }
 
     // A session opens: the mode for the app's field as it is now.
@@ -72,8 +96,10 @@ QtObject {
                 _forget()
                 return
             }
+            _finalising = false
             _replaceInserted("")   // plain text in the field: deleted while tracked
-            _restart()
+            if (_shown === "")
+                _restart()
             return
         }
         if (!_prefixDecided) {
@@ -84,12 +110,12 @@ QtObject {
             _context = before
         }
         _result = result
-        if (_shown === _prefix + result)
-            return
         if (mode === "plain") {
-            _replaceInserted(_prefix + result)
+            _replaceInserted(_prefix + result)   // also replaces an update still waiting
             return
         }
+        if (_shown === _prefix + result)
+            return
         _sendPreedit(_prefix + result)
         _shown = _prefix + result
     }
@@ -104,23 +130,38 @@ QtObject {
     // 5.2): not the user's doing. Nothing is sent; the shown text counts as
     // plain text in the field, tracked, and the rest of this sentence is
     // plain mode (a replacing preedit would lose letters there).
-    // Also true in a plain field (Android, terminal): a reset is no change
-    // of its text, which its reports tell (_check()).
+    // Also true in a plain field whose reports tell whether its text
+    // changed (_check()), or a terminal: a reset is no change of its text.
+    // A field that reports no text: false (the reset may be the only sign).
     function ownReset() {
         if (_startMode === "plain")
-            return true
+            return (MInputMethodQuick.surroundingTextValid && FieldText.android(MInputMethodQuick))
+                    || _writer.maybeTerminal()
         if (mode !== "preedit" || _shown === "" || Clock.now() - _sentTime >= 300)
             return false
         mode = "plain"
         return true
     }
 
-    // The inserted plain text (_shown) becomes `text` in the field: what
-    // they have in common stays, one Backspace a code point of the rest of
-    // the old, then the rest of the new is committed (ruling 20). _shown is
-    // the new text before anything is sent: the field's reports in between
-    // show states on the way to it, or of the old text (_earlier).
+    // The inserted plain text (_shown) is to become `text` in the field:
+    // at once, or once a report matches if the last one lags or isn't
+    // checked yet (ruling 23).
     function _replaceInserted(text) {
+        if (_lagging || _report.running) {
+            if (_pending || text !== _shown) {
+                _pending = true
+                _wanted = text
+            }
+            return
+        }
+        _apply(text)
+    }
+
+    // What they have in common stays, one Backspace a code point of the
+    // rest of the old, then the rest of the new is committed (ruling 20).
+    // _shown is the new text before anything is sent: the field's reports
+    // in between show states on the way to it, or of the old text.
+    function _apply(text) {
         var old = _shown
         if (old === text)
             return
@@ -132,6 +173,7 @@ QtObject {
         if (same < old.length)
             _earlier = _earlier.concat([old]).slice(-10)
         _shown = text
+        _sentTime = Clock.now()
         var removed = FieldText.codePoints(old.substring(same))
         for (var n = 0; n < removed; ++n) {
             _writer.backspace()
@@ -140,43 +182,84 @@ QtObject {
         }
         if (text.length > same)
             MInputMethodQuick.sendCommit(text.substring(same))
+        if (text === "")
+            _restart()   // nothing shown: the next text decides its prefix again
+    }
+
+    // The update that waited, now the field's report matches.
+    function _applyPending() {
+        if (!_pending)
+            return
+        _pending = false
+        var text = _wanted
+        _apply(text)
+        if (_shown !== text || !_finalising)
+            return   // lost, or no OK waiting
+        _finalising = false
+        caughtUp()
     }
 
     // A field report while plain text is tracked: it must end with the
-    // context and the text shown, or a state on the way to it a late App
-    // Support report may show (as FieldWriter.dropIfMoved). A terminal
-    // reports nothing to compare.
+    // context and the text shown. In an Android field it may also be late
+    // (a state on the way to it, as FieldWriter.dropIfMoved allows): then
+    // nothing is sent until a report matches, for at most a second after
+    // the last send (ruling 23). Anything else: lost. A terminal, or a field
+    // that reports no text, has nothing to compare.
     function _check() {
-        if (mode !== "plain" || _shown === "" || !MInputMethodQuick.surroundingTextValid
-                || _writer.maybeTerminal())
-            return
-        var before = FieldText.before(MInputMethodQuick)
-        if (FieldText.sameEnd(before, FieldText.tail(_context + _shown))) {
-            _earlier = []   // up to date: no late report follows
-            return
-        }
-        var states = _earlier.concat([_shown])
-        for (var i = 0; i < states.length; ++i) {
-            // + 2: a late report may also miss the space or sign before it.
-            if (FieldText.laggingEnd(before, FieldText.tail(_context + states[i]), states[i].length + 2))
+        if (mode === "plain" && _shown !== "" && MInputMethodQuick.surroundingTextValid
+                && !_writer.maybeTerminal()) {
+            var before = FieldText.before(MInputMethodQuick)
+            if (!FieldText.sameEnd(before, FieldText.tail(_context + _shown))) {
+                if (!FieldText.android(MInputMethodQuick) || !_late(before)) {
+                    _forget()
+                    lost()
+                    return
+                }
+                if (!_lagging) {
+                    _lagging = true
+                    _deadline.interval = Math.max(1, _sentTime + 1000 - Clock.now())
+                    _deadline.restart()
+                }
                 return
+            }
+            _earlier = []   // up to date: no late report follows
         }
-        _forget()
-        lost()
+        _lagging = false
+        _deadline.stop()
+        _applyPending()
     }
 
-    // OK: the translation goes into the field for good.
+    // `before` may be a late report of the text shown or of one shown before.
+    function _late(before) {
+        var states = _earlier.concat([_shown])
+        for (var i = 0; i < states.length; ++i) {
+            if (FieldText.laggingEnd(before, FieldText.tail(_context + states[i]), states[i].length))
+                return true
+        }
+        return false
+    }
+
+    // OK: the translation goes into the field for good. False: plain text
+    // waits for the field's report (caughtUp() or lost() follows).
     function finalise() {
         if (mode === "preedit") {
             if (_shown !== "")
                 MInputMethodQuick.sendCommit(_shown)   // in the preedit's place
         } else if (_shown !== "") {
-            if (_result !== "" && _prefix + _result !== _shown)
+            if (_result !== "")
                 _replaceInserted(_prefix + _result)
+            // lost() may have fired in there: the session then ended the
+            // sentence and _forget() ran; forgetting again below is harmless.
+            if (_pending) {
+                _finalising = true
+                return false
+            }
         } else if (_result !== "") {
             MInputMethodQuick.sendCommit(_prefix + _result)
+            _sentTime = Clock.now()
         }
         _forget()
+        return true
     }
 
     // X: what the field shows stays (a preedit is committed).
@@ -197,6 +280,11 @@ QtObject {
     function _forget() {
         _shown = ""
         _restart()
+        _lagging = false
+        _pending = false
+        _wanted = ""
+        _finalising = false
+        _deadline.stop()
         mode = _startMode
     }
 
