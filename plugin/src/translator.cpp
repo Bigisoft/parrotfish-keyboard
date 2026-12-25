@@ -19,10 +19,26 @@ int idleSeconds()
     return test > 0 ? test : 60;
 }
 
+// How long a translate or prepare request may take: a cold model load and
+// the whole translation of up to 1000 characters, twice through English.
+// The tests make it short (a hang).
+int replyTimeoutMs()
+{
+    const int test = qEnvironmentVariableIntValue("PARROTFISH_TRANSLATE_TIMEOUT");
+    return test > 0 ? test : 15000;
+}
+
 // "it" of "it-en" or "en-it"; a code may hold a '-' itself (zh-Hant).
 QString otherThanEnglish(const QString &pair)
 {
     return pair.startsWith(QStringLiteral("en-")) ? pair.mid(3) : pair.left(pair.size() - 3);
+}
+
+// Errors that come from the packs on disk: a rescan may have fixed them.
+bool packError(const QString &error)
+{
+    return error == QStringLiteral("unsupported") || error == QStringLiteral("missing")
+           || error == QStringLiteral("damaged");
 }
 
 // The helper's reasons the keyboard has a text for; any other stops it.
@@ -42,6 +58,7 @@ Translator::Translator(QObject *parent)
                                  QStringLiteral("translate.log"), this))
 {
     m_helper->setRestartAfterCrash(false);   // the models are large: loaded again when needed
+    m_helper->setReplyTimeout(replyTimeoutMs());
     connect(m_helper, &HelperProcess::started, this, [this] {
         if (!m_wanted.isEmpty())
             sendWanted();   // it loads the models too
@@ -125,8 +142,8 @@ void Translator::refresh()
     m_helper->retry();   // what it couldn't run with may be there now
     if (!m_wanted.isEmpty())
         sendWanted();
-    else if (m_state != QStringLiteral("failed"))
-        setStatus(QString());
+    else if (m_state != QStringLiteral("failed") || packError(m_error))
+        setStatus(QString());   // a pack update may have fixed it; "stopped" stays until a retry
 
     if (changed)
         emit availableChanged();
