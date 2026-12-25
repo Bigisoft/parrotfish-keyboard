@@ -76,6 +76,12 @@ Page {
         defaultValue: "right"
     }
 
+    ConfigurationValue {
+        id: toolsConfig
+        key: "/apps/parrotfish-keyboard/tools"   // tool ids, space separated ("": Tools.defaultOrder)
+        defaultValue: ""
+    }
+
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
@@ -255,7 +261,7 @@ Page {
             SettingSwitch {
                 key: "clipboard-history"
                 text: qsTr("Clipboard history")
-                description: qsTr("A button in the bar, or in the tool row, shows the last 10 texts copied on the phone, passwords copied in other apps too, for an hour, only in memory. Not while a password field is open. Long-press a text to tick the ones to delete")
+                description: qsTr("A tool in the bar shows the last 10 texts copied on the phone, passwords copied in other apps too, for an hour, only in memory. Not while a password field is open. Long-press a text to tick the ones to delete")
             }
 
             SettingSwitch {
@@ -265,10 +271,41 @@ Page {
                 description: qsTr("Arrow keys, select, copy, cut and paste on a panel. In Android apps only Backspace, Delete, Paste, Enter and space work: they take no cursor keys")
             }
 
-            SettingSwitch {
-                key: "tool-row"
-                text: qsTr("Tool row")
-                description: qsTr("Emoji, clipboard history and voice typing on a row of their own above the suggestions, which then use the whole bar. In landscape the keys get a little lower to make room. Translation keeps its button in the bar")
+            // The first entry of tools: the bar's quick slot (tools.js).
+            ComboBox {
+                id: quickTool
+
+                readonly property var ids: Tools.defaultOrder.split(" ")
+                readonly property string quick: {
+                    var all = {}
+                    for (var i = 0; i < ids.length; ++i)
+                        all[ids[i]] = true
+                    return Tools.quick(Tools.line(toolsConfig.value, all))
+                }
+                function toolName(id) {
+                    switch (id) {
+                    case "emoji": return qsTr("Emoji")
+                    case "clipboard": return qsTr("Clipboard history")
+                    case "edit": return qsTr("Text editing keys")
+                    case "voice": return qsTr("Voice typing")
+                    case "translate": return qsTr("Translation")
+                    }
+                    return id
+                }
+
+                width: parent.width
+                label: qsTr("Quick tool")
+                description: qsTr("The tool with its own button in the bar, next to the one for all the tools. Where it can't be used, the next tool takes its place")
+                currentIndex: ids.indexOf(quick)
+                menu: ContextMenu {
+                    Repeater {
+                        model: Tools.defaultOrder.split(" ")
+                        MenuItem {
+                            text: quickTool.toolName(modelData)
+                            onClicked: toolsConfig.value = Tools.withQuick(toolsConfig.value, modelData)
+                        }
+                    }
+                }
             }
         }
 

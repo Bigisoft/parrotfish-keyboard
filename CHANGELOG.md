@@ -5,6 +5,21 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.2.4 (2026-12-25)
+
+A test build of a fork, not a Parrotfish release: 1.6.2.3 with the tools
+in the suggestion bar.
+
+- **Smart bar:** the suggestion bar ends with your quick tool and a ⋯
+  button. ⋯ shows all the tools in place of the suggestions, and the next
+  letter brings the words back. The tools also show by themselves in an
+  empty field and in fields without suggestions, until you close them with
+  the keyboard button. The bar keeps its height and the keys don't move.
+- The tool row is gone, with its setting. Choose the tool that is always
+  in the bar with *Quick tool* (*Layout*).
+- Split landscape: a tap on the emoji key opens the emoji as before; hold
+  it for the tools in the middle column.
+
 ## 1.6.2.3 (2026-12-25)
 
 A test build of a fork, not a Parrotfish release: 1.6.2.2 with editing

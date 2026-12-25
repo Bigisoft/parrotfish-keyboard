@@ -28,12 +28,14 @@ What it adds to Jolla's keyboard:
 - **Swipe typing** (off by default): swipe over the letters of a word, and
   pick another word from the bar if needed; circle a key for a double
   letter.
-- **Emoji.** A button at the end of the suggestion bar opens an emoji
-  panel, with your recent emoji first, skin tones and gender forms on long
-  press, in colour. Type an emoticon such as `:-)` and the button offers
-  its emoji. With the *Tool row* on, emoji, clipboard history and voice
-  typing sit on a row of keys above the suggestions instead.
-- **Text editing keys.** A button in the bar opens a panel with arrow
+- **Smart bar.** The suggestion bar ends with your quick tool and a ⋯
+  button, which shows all the tools (emoji, clipboard history, text
+  editing keys, voice typing, translation) in place of the suggestions. In
+  landscape with split keys, hold the emoji key for them.
+- **Emoji.** A tool in the bar opens an emoji panel, with your recent
+  emoji first, skin tones and gender forms on long press, in colour. Type
+  an emoticon such as `:-)` and the quick tool's button offers its emoji.
+- **Text editing keys.** A tool in the bar opens a panel with arrow
   keys, line and text start and end, select, select all, copy, cut, paste
   and delete. Android apps take no cursor keys: there only Backspace,
   Delete, Paste, Enter and space work.
