@@ -75,8 +75,10 @@ QtObject {
     // The finger has lifted, the field not yet shown the end.
     property bool _finishing: false
 
+    // Maliit's focus changes, not the field's: the translation strip
+    // never tells one.
     property Connections _focus: Connections {
-        target: drag.fieldObject
+        target: MInputMethodQuick
         onFocusTargetChanged: drag.stop()
     }
 

@@ -7,6 +7,8 @@
 # `field` property (Maliit's field, or the translation strip's while it is
 # open). Fails on a direct MInputMethodQuick reference to those members or
 # MInputMethodQuick handed to fieldtext.js, as an upstream merge may bring back.
+# A Connections on MInputMethodQuick for focusTargetChanged is allowed (and
+# not matched here): the strip never tells a focus change, Maliit does.
 # usage: tests/qml/seam-scan.sh SOURCE_DIR
 SRC=${1:?usage: seam-scan.sh SOURCE_DIR}
 cd "$SRC" || exit 2
