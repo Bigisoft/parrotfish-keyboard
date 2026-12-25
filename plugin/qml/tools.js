@@ -156,19 +156,20 @@ function controls(toolLine) {
 
 // What the smart bar shows: "typing", "tools" (the tool line) or "panel"
 // (the tool line under an open panel). `s`: { panelOpen, blocked, latched,
-// appSuggestions, hint, emptyField, predicts, deleting }. The first rule
-// that matches wins. A prediction list empty for a moment changes nothing,
-// so the bar doesn't flicker while typing.
+// appSuggestions, hint, emptyField, predicts, deleting, toggle }. The first
+// rule that matches wins. Without the toggle (one tool or none, see
+// controls()) there is no tool line: never "tools". A prediction list empty
+// for a moment changes nothing, so the bar doesn't flicker while typing.
 function mode(s) {
     if (s.blocked || s.deleting)
         return "typing"
     if (s.panelOpen)
         return "panel"
-    if (s.latched)
+    if (s.latched && s.toggle)
         return "tools"
     if (s.appSuggestions || s.hint)
         return "typing"
-    return s.emptyField || s.predicts === false ? "tools" : "typing"
+    return s.toggle && (s.emptyField || s.predicts === false) ? "tools" : "typing"
 }
 
 // The tool line stays latched until the next character key.
