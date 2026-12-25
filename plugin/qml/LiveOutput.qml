@@ -53,6 +53,8 @@ QtObject {
     // The field's last report may be late (an Android field): nothing is
     // sent until one matches (ruling 23); _wanted is the text to show then.
     property bool _lagging: false
+    // Held by an app's reset, no report since (ruling 30).
+    property bool _resetHeld: false
     property bool _pending: false
     property string _wanted: ""
     // finalise() waits for _wanted to be applied.
@@ -74,13 +76,29 @@ QtObject {
         onTriggered: live._check()
     }
     // No matching report within a second of the last send (or of an app's
-    // reset): lost.
+    // reset): lost. After a reset with no report since, the field's state
+    // is read again: Maliit tells only changes, so a reset that moved
+    // nothing brings no report (ruling 30).
     property Timer _deadline: Timer {
         onTriggered: {
-            if (live._lagging) {
-                live._forget()
-                live.lost()
+            if (!live._lagging)
+                return
+            if (live._resetHeld && live._report.running) {
+                interval = 1   // a report is about to be checked: it decides
+                start()
+                return
             }
+            if (live._resetHeld) {
+                live._resetHeld = false
+                if (live._exact()) {
+                    live._earlier = []
+                    live._lagging = false
+                    live._applyPending()
+                    return
+                }
+            }
+            live._forget()
+            live.lost()
         }
     }
 
@@ -147,6 +165,7 @@ QtObject {
             if (!MInputMethodQuick.surroundingTextValid || !FieldText.android(MInputMethodQuick))
                 return false
             _lagging = true
+            _resetHeld = true
             _deadline.interval = 1000
             _deadline.restart()
             return true
@@ -245,6 +264,7 @@ QtObject {
     // the last send (ruling 23). Anything else: lost. A terminal, or a field
     // that reports no text, has nothing to compare.
     function _check() {
+        _resetHeld = false   // a report came
         if (mode === "plain" && _shown !== "" && MInputMethodQuick.surroundingTextValid
                 && !_writer.maybeTerminal()) {
             var before = FieldText.before(MInputMethodQuick)
@@ -266,6 +286,12 @@ QtObject {
         _lagging = false
         _deadline.stop()
         _applyPending()
+    }
+
+    // The field's state as last told ends with the context and the text shown.
+    function _exact() {
+        return MInputMethodQuick.surroundingTextValid
+                && FieldText.sameEnd(FieldText.before(MInputMethodQuick), FieldText.tail(_context + _shown))
     }
 
     // `before` may be a late report of the text shown or of one shown before.
@@ -320,6 +346,7 @@ QtObject {
         _shown = ""
         _restart()
         _lagging = false
+        _resetHeld = false
         _pending = false
         _wanted = ""
         _finalising = false
