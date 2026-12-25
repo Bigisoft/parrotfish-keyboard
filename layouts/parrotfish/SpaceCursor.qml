@@ -80,8 +80,10 @@ Item {
         onReleased: spaceCursor._released(points, canceled)
     }
 
+    // Maliit's focus changes, not the field's: the translation strip
+    // never tells one.
     Connections {
-        target: spaceCursor._pointId !== -1 ? spaceCursor._field : null
+        target: spaceCursor._pointId !== -1 ? MInputMethodQuick : null
         onFocusTargetChanged: spaceCursor._stop()
     }
 

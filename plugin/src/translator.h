@@ -13,7 +13,8 @@ class HelperProcess;
 // HelperProcess): QML singleton Translator. At most one translation is on
 // its way; of the texts given meanwhile only the newest is sent after it.
 // The helper quits by itself when idle; after a crash it starts again with
-// the next request. Nothing typed is ever logged.
+// the next request. A request may take 15 s (a cold model and a long text)
+// before the helper counts as hung. Nothing typed is ever logged.
 class Translator : public QObject
 {
     Q_OBJECT
@@ -50,6 +51,7 @@ public:
     QString result() const { return m_result; }
 
     // Looks for packs again, and stops the helper: it may hold a deleted file.
+    // An error of the packs (missing, damaged, unsupported) is dropped.
     Q_INVOKABLE void refresh();
     // Loads the pair's models ahead of typing.
     Q_INVOKABLE void prepare();

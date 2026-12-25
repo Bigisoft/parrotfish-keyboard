@@ -31,6 +31,9 @@ public:
 
     // For the tests: how long a reply may take, the waits between restarts.
     void setTimings(int replyTimeoutMs, const QList<int> &restartDelaysMs);
+    // How long a request may go without its reply before the helper counts
+    // as hung (default 2 s): for helpers whose requests take longer.
+    void setReplyTimeout(int replyTimeoutMs) { m_replyTimeout = replyTimeoutMs; }
     // Off: after a crash the next request starts it (a helper that is
     // costly to keep running); crashes still count towards giving up.
     void setRestartAfterCrash(bool restart) { m_restartAfterCrash = restart; }

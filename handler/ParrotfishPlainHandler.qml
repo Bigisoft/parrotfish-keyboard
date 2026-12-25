@@ -67,8 +67,10 @@ InputHandler {
             _others = []
     }
 
+    // Maliit's focus changes, not the field's: the translation strip
+    // never tells one.
     Connections {
-        target: plain.field
+        target: MInputMethodQuick
         onFocusTargetChanged: plain._clearSwipe()
     }
 

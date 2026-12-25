@@ -392,6 +392,11 @@ InputHandler {
         onHiddenTextChanged: inputHandler._logField("hidden text")
         onContentTypeChanged: inputHandler._logField("content type")
         onPredictionEnabledChanged: inputHandler._logField("prediction enabled")
+    }
+    // Maliit's focus changes, not the field's: the translation strip never
+    // tells one.
+    Connections {
+        target: MInputMethodQuick
         onFocusTargetChanged: {
             inputHandler._leaveField()
             inputHandler._awaitingReport = false   // else a terminal's text would stay the context

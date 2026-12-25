@@ -32,7 +32,11 @@ QtObject {
     property Connections _field: Connections {
         target: writer.field
         onSurroundingTextChanged: if (field.surroundingText !== "") writer._textSeen = true
-        // Maliit tells it before the new field's text.
+    }
+    // Maliit tells it before the new field's text. Maliit's, not the
+    // field's: the translation strip never tells one.
+    property Connections _focus: Connections {
+        target: MInputMethodQuick
         onFocusTargetChanged: writer._textSeen = false
     }
 

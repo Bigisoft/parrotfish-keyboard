@@ -22,6 +22,10 @@ on:
       - "data/translate.json"
       - "tools/translate-catalog.py"
 
+# It reads the repository and uses the cache and artifacts only.
+permissions:
+  contents: read
+
 jobs:
   engine-smoke:
     runs-on: ubuntu-24.04

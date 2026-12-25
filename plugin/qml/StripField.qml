@@ -23,7 +23,8 @@ QtObject {
     property bool predictionEnabled: true
     property bool autoCapitalizationEnabled: true
     property int contentType: Maliit.FreeTextContentType
-    // Never emitted: the strip keeps its focus while it is open.
+    // Never emitted: the strip keeps its focus while it is open (focus
+    // changes are heard from MInputMethodQuick).
     signal focusTargetChanged(bool activeEditor)
 
     // The word being typed, shown at the cursor.

@@ -59,7 +59,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends cmake ninja-build xz-utils file > /dev/null
       - name: Build the engine
         if: steps.engine.outputs.cache-hit != 'true'
-        run: ci/build-translate-engine.sh "${{ inputs.method }}" "$SFOS_RELEASE"
+        # The input through the environment, never into the script itself.
+        env:
+          METHOD: ${{ inputs.method }}
+        run: ci/build-translate-engine.sh "$METHOD" "$SFOS_RELEASE"
       # Saved now, so that a failure further on doesn't build it again.
       - name: Save the built engine
         if: inputs.use_cache && steps.engine.outputs.cache-hit != 'true'

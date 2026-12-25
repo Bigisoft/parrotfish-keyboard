@@ -174,7 +174,7 @@ Protocol (the existing one: one tab-separated, escaped line per message; request
 
 FROM and TO are pack language codes. The helper decides the route: direct model if `FROM-TO` exists, otherwise `FROM-en` then `en-TO` through the engine's own pivot call (measured above). If either leg is missing: `error unsupported`.
 
-The plugin's 2 s reply timeout suits this: the slowest measured request was 0.37 s. For safety the strip caps the source text (for example 1000 characters, the same cap the keyboard uses for field context) and the helper translates only on request, never in the background.
+The plugin's default 2 s reply timeout does not suit this: a request covers a cold model load plus the whole translation of up to 1000 characters (twice through English), so the translator gives its requests 15 s (ruling 25; the slowest measured short request was 0.37 s). For safety the strip caps the source text (for example 1000 characters, the same cap the keyboard uses for field context) and the helper translates only on request, never in the background.
 
 ### 9.3 Plugin side
 
@@ -328,7 +328,7 @@ One pair at a time: changing From or To asks for the new pair and the helper dro
 | Helper missing (armv7hl, Chum build) | Translate button and settings row are not shown at all. |
 | Sandbox cannot be set up | Helper exits with "cannot run"; strip shows "Translation cannot start on this device"; logged. |
 | Helper crashes or is killed for memory | Keyboard unaffected; strip shows "Translation stopped. Tap to try again"; what was typed in the strip is kept in the keyboard. |
-| Helper slow (over 2 s) | `HelperProcess` kills it; same message. |
+| Helper slow (over 15 s, ruling 25) | `HelperProcess` kills it; same message. |
 | Very long text | Strip stops accepting at the cap and says so. |
 | Android app field | Step 1 behaviour only: one commit on OK. If the app drops it (rare), the strip keeps the text so the user can press OK again or copy it. |
 | Terminal field | Same; the committed text is sent as plain text. |

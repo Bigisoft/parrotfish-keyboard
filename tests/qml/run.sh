@@ -40,7 +40,7 @@ mkdir -p "$TMP/home/.local/share/parrotfish-keyboard/voice/parakeet-tdt-0.6b-ult
 echo test > "$TMP/home/.local/share/parrotfish-keyboard/voice/parakeet-tdt-0.6b-ultra-int8/revision"
 sed -e "s|HOMEPATH|$TMP/home|" "$HERE/tst_handler.qml" > "$TMP/tst_handler.qml"
 cd "$TMP"
-HOME="$TMP/home" QML_XHR_ALLOW_FILE_READ=1 PARROTFISH_DATA_DIR="$BUILD/data" \
+HOME="$TMP/home" QML_XHR_ALLOW_FILE_READ=1 QML_XHR_ALLOW_FILE_WRITE=1 PARROTFISH_DATA_DIR="$BUILD/data" \
     PARROTFISH_TRANSLATE_HELPER="$BUILD/translate/parrotfish-translate-standin" XDG_DATA_HOME= \
     PARROTFISH_VOICE_HELPER="$BUILD/voice/parrotfish-voice-standin" \
     QML2_IMPORT_PATH="$TMP/imports" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \

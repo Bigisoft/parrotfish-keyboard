@@ -5,7 +5,8 @@
 // keyboard, on the helpers' line protocol (helper-common/protocol.h). It
 // quits after an idle minute (IDLE_SECONDS), so that the models don't stay
 // in memory. Its input is what the user types: it doesn't run at all if it
-// can't be cut off from the network (helper-common/sandbox.cpp).
+// can't be cut off from the network (helper-common/sandbox.cpp), and it
+// leaves no core dump.
 //
 // Requests and their replies:
 //   prepare FROM TO           [model ...] ready FROM TO | error REASON [PAIR]
@@ -22,12 +23,15 @@
 #include "protocol.h"
 #include "sandbox.h"
 
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <string>
 #include <vector>
+
+#include <sys/prctl.h>
 
 using namespace translate;
 
@@ -107,6 +111,9 @@ int main(int argc, char **argv)
         std::fprintf(stderr, "cannot run: %s\n", sandboxError.c_str());
         return 2;
     }
+    // No core dump of what the user typed. Not needed to run: only noted.
+    if (prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0)
+        std::fprintf(stderr, "core dumps not turned off: %s\n", std::strerror(errno));
     if (isOnce)
         return once(argv[2], argv[3], argv[4]);
 

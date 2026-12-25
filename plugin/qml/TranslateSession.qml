@@ -6,7 +6,8 @@
 // strip's text is translated as it changes, and LiveOutput shows the
 // translation in the app's field. OK (accept()) puts the translation of
 // exactly the strip's text into the field and empties the strip; X (end())
-// keeps what the field shows; losing the field (drop()) sends nothing more.
+// keeps what the field shows, as do another layout and the last pack gone;
+// losing the field (drop()) sends nothing more.
 import QtQuick 2.6
 import com.meego.maliitquick 1.0
 import Nemo.Configuration 1.0
@@ -24,7 +25,7 @@ QtObject {
     property bool accepting: false
     // "", "cap" (the strip is full) or "empty" (OK with nothing to translate).
     property string notice: ""
-    // The layout is in use; false closes the session.
+    // The layout is in use; false closes the session as X does.
     property bool inUse: true
 
     property bool _open: false
@@ -69,6 +70,8 @@ QtObject {
     property Connections _translator: Connections {
         target: Translator
         onResultChanged: session._resultChanged()
+        // The last pack deleted with the strip open: closed as X does.
+        onAvailableChanged: if (!Translator.available) session.end()
         onStateChanged: {
             if (session.accepting && Translator.state === "failed")
                 session.accepting = false   // nothing finalised; the strip keeps its text
@@ -85,7 +88,16 @@ QtObject {
         onHiddenTextChanged: if (MInputMethodQuick.hiddenText) session.drop()
         onInputMethodReset: session._appReset()
     }
-    onInUseChanged: if (!inUse) drop()
+    // Another layout, the same field still focused: what the field shows
+    // stays (a live preedit is committed), as with X (ruling 29). A turn
+    // later: a field that forces another layout (a number, phone or
+    // password field) comes with a focus change, which then wins with
+    // drop() and the new field gets nothing (ruling 31).
+    onInUseChanged: if (!inUse) _layoutGone.restart()
+    property Timer _layoutGone: Timer {
+        interval: 0
+        onTriggered: if (!session.inUse) session.end()   // nothing if dropped meanwhile
+    }
 
     // Opens the strip for `handler`: false if it can't take part, the field
     // is hidden or no pack is installed.
@@ -157,7 +169,7 @@ QtObject {
         _close()
     }
 
-    // Focus lost, keyboard hidden, layout out of use: nothing more is sent.
+    // Focus lost, keyboard hidden: nothing more is sent.
     function drop() {
         if (!_open)
             return
