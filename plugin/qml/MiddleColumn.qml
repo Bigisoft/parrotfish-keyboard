@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // A handler's verticalItem, the landscape split's middle bar: empty while
-// one of the layout's panels (emoji, clipboard history, text editing, the
-// translation strip's languages) is open (the panel is under it).
+// one of the layout's panels (emoji, clipboard history, text editing, voice
+// input, the translation strip's languages) is open (the panel is under it).
 //
 // Split landscape has no suggestion bar: the smart bar's tool line shows
 // here, top to bottom (ToolsBar, vertical), when the split emoji key is
@@ -36,7 +36,8 @@ Item {
     readonly property real stripSpace: layout && layout.stripOpen === true ? layout.stripHeight : 0
 
     visible: !(layout && (layout.emojiView === true || layout.clipboardView === true
-                             || layout.editView === true || layout.pickerOpen === true))
+                             || layout.editView === true || layout.voiceView === true
+                             || layout.pickerOpen === true))
 
     ToolsBar {
         id: toolsColumn
