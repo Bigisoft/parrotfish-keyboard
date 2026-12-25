@@ -57,16 +57,6 @@ function numberRowOn(value, landscapeValue, portrait) {
     return portrait || landscapeValue !== false && String(landscapeValue) !== "false"
 }
 
-// The row height with the translation strip open in landscape: the keyboard
-// (the bar, the strip and `rows` key rows) takes at most three quarters of
-// the screen's short side, but rows stay at least 80% of Jolla's.
-function stripCap(height, jolla, portrait, screenShort, bar, rows, strip) {
-    if (portrait || strip <= 0)
-        return height
-    return Math.min(height, Math.max(Math.floor((0.75 * screenShort - bar - strip) / rows),
-                                     Math.round(jolla * 0.8)))
-}
-
 // The sticky key and the language keys on the left (added-keys-side); until
 // it is chosen, where 1.6.0 had a key that was on (sticky-side, language-keys-side).
 function keysLeft(side, sticky, languageKeysValue, oldStickySide, oldLanguageSide) {
@@ -79,9 +69,10 @@ function keysLeft(side, sticky, languageKeysValue, oldStickySide, oldLanguageSid
 
 // The row height: Jolla's (`jolla`) times `percent`. Taller than Jolla's in
 // landscape, the keyboard (`rows` rows and, unless split, the bar above them,
-// `bar`, and the tool row above it, `toolRow`) stays within three quarters
-// of the screen's short side. The cap never makes a row lower than Jolla's,
-// but with the tool row over the bar (full width): down to 80% of it.
+// `bar`, and the tool row above it and the translation strip under it,
+// together `toolRow`) stays within three quarters of the screen's short
+// side. The cap never makes a row lower than Jolla's, but with the tool row
+// or the strip and the bar (full width): down to 80% of it.
 function keyHeight(jolla, percent, portrait, screenShort, bar, rows, toolRow) {
     var h = Math.round(jolla * percent / 100)
     if (portrait)

@@ -3,7 +3,8 @@
 //
 // The bar's translate button, left of the emoji button: opens and closes the
 // layout's translation strip for `handler`. Shown once a language pack is
-// installed, where the strip can open.
+// installed, where the strip can open, and not while the layout's tool row
+// has the translate key.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import com.meego.maliitquick 1.0
@@ -20,6 +21,8 @@ BackgroundItem {
     readonly property bool _available: Translator.available && allowed && layout !== null && layout !== undefined
                                        && layout.translateAllowed === true && !!layout.translateSession
                                        && !MInputMethodQuick.hiddenText
+                                       && !(layout.toolRowOn === true && !!layout.toolsPinned
+                                            && layout.toolsPinned.indexOf("translate") >= 0)
     readonly property bool open: _available && layout.translateSession.open
     // The theme may lack the language icon.
     property bool _noIcon: false

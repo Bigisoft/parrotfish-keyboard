@@ -268,7 +268,7 @@ Page {
             SettingSwitch {
                 key: "tool-row"
                 text: qsTr("Tool row")
-                description: qsTr("Emoji, clipboard history and voice typing on a row of their own above the suggestions, which then use the whole bar. In landscape the keys get a little lower to make room")
+                description: qsTr("Emoji, clipboard history and voice typing on a row of their own above the suggestions, which then use the whole bar. In landscape the keys get a little lower to make room. Translation keeps its button in the bar")
             }
         }
 

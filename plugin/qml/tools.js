@@ -5,8 +5,10 @@
 // The tool row's rules (layouts/parrotfish/tools/): which tools it shows,
 // where their keys go, when a tap counts. The settings pages read them too.
 
+// Translation is not among the default ones: its key comes only when
+// pinned (the tools setting); otherwise its button stays in the bar.
 var defaultPinned = "emoji clipboard edit voice"
-var ids = ["emoji", "clipboard", "edit", "voice", "more"]
+var ids = ["emoji", "clipboard", "edit", "voice", "translate", "more"]
 // A tool tap this soon after a character key is a stray hit while typing.
 var tapQuietMs = 200
 
@@ -16,6 +18,7 @@ function icon(id) {
     case "clipboard": return "icon-m-clipboard"
     case "edit": return "icon-m-text-input"
     case "voice": return "icon-m-mic"
+    case "translate": return "icon-m-language-choice"
     case "more": return "icon-m-menu"
     }
     return ""
@@ -82,17 +85,26 @@ function tapCounts(startedOnKey, msSinceCharacter) {
 }
 
 // The tool whose panel is open, or "". Voice first: while it runs no other
-// panel is meant to be open.
-function openTool(emojiView, clipboardView, voiceView, editView) {
-    return voiceView ? "voice" : emojiView ? "emoji" : clipboardView ? "clipboard" : editView ? "edit" : ""
+// panel is meant to be open. The translation strip (`translateOpen`) last:
+// the emoji panel may be open under it.
+function openTool(emojiView, clipboardView, voiceView, editView, translateOpen) {
+    return voiceView ? "voice" : emojiView ? "emoji" : clipboardView ? "clipboard" : editView ? "edit"
+         : translateOpen === true ? "translate" : ""
 }
 
 // The layout's panels that close as `opened` ("emoji", "clipboard",
-// "edit", "voice") opens: one panel at a time. Voice is never among them,
-// the handler ends it.
+// "edit", "voice", "translate") opens: one panel at a time. Voice is never
+// among them, the handler ends it. The translation strip ("translate")
+// closes the panels and is closed by the clipboard and editing panels;
+// the emoji panel and voice leave it open (an emoji goes into the strip).
 function panelsClosedBy(opened) {
     var own = ["emoji", "clipboard", "edit"]
+    if (opened === "translate")
+        return own
     if (opened !== "voice" && own.indexOf(opened) < 0)
         return []
-    return own.filter(function(id) { return id !== opened })
+    var closed = own.filter(function(id) { return id !== opened })
+    if (opened === "clipboard" || opened === "edit")
+        closed.push("translate")
+    return closed
 }

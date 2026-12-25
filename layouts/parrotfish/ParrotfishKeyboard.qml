@@ -240,6 +240,8 @@ KeyboardLayout {
             clipboardView = false
         if (closed.indexOf("edit") >= 0)
             editView = false
+        if (closed.indexOf("translate") >= 0 && translateSession)
+            translateSession.end()
     }
     // The text editing panel (edit/EditPanel.qml) instead of the rows, while
     // its switch is on, not during voice input nor a Chinese composition
@@ -280,7 +282,9 @@ KeyboardLayout {
     readonly property var _handlerInUse: typeof keyboard !== "undefined" ? keyboard.inputHandler : null
     readonly property var toolsPinned: Tools.pinned(toolsConfig.value, {
         "emoji": emojiAllowed, "clipboard": clipboardAllowed, "edit": editPanelOn,
-        "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function"
+        "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function",
+        "translate": Translator.available && translateAllowed && !!_handlerInUse
+                     && typeof _handlerInUse.translateBegin === "function"
     }, false)
     readonly property bool toolsBlocked: !!_handlerInUse && _handlerInUse.toolsBlocked === true
     onToolRowOnChanged: {
@@ -303,6 +307,11 @@ KeyboardLayout {
         } else if (tool === "voice") {
             if (_handlerInUse && typeof _handlerInUse.startVoice === "function")
                 _handlerInUse.startVoice()
+        } else if (tool === "translate") {
+            if (translateSession.open)
+                translateSession.end()
+            else if (toolsPinned.indexOf("translate") >= 0)
+                translateSession.begin(_handlerInUse)
         }
     }
     ConfigurationValue {
@@ -549,7 +558,7 @@ KeyboardLayout {
     readonly property real _keyRows: (arrangement && arrangement.rows ? arrangement.rows.length : 3) + 1
                                      + (numberRowOn ? numberRowPercent / 100 : 0)
     on_KeyRowsChanged: {
-        if (!portraitMode && (keyHeightPercent > 100 || toolRowOn)) {
+        if (!portraitMode && (keyHeightPercent > 100 || toolRowOn || stripOpen)) {
             _scaleKeyHeight()
             updateSizes()
         }
@@ -589,10 +598,13 @@ KeyboardLayout {
     }
     // The strip's height: three rows in portrait, one in landscape.
     readonly property real stripHeight: (portraitMode ? 3 : 1) * Theme.itemSizeExtraSmall
-    // Opening it closes the emoji panel; in landscape the rows get lower.
+    readonly property bool stripOpen: !!translateSession && translateSession.open
+    // Opening it closes the panels (Tools.panelsClosedBy); in landscape the
+    // rows get lower. While it is open the tool row is off but for its key,
+    // and the bar's edit and clipboard buttons hide.
     function _stripToggled() {
         if (translateSession.open)
-            emojiView = false
+            _closePanelsFor("translate")
         else
             pickerOpen = false
         _scaleKeyHeight()
@@ -789,9 +801,6 @@ KeyboardLayout {
         defaultValue: "75"
     }
 
-    // Above the rows, under Jolla's bar.
-    TranslateStrip { layout: parrotfishLayout }
-
     // Not one of Jolla's rows, whose sizing doesn't fit a shorter row: placed
     // by _placeNumbers().
     readonly property int _numberRowHeight: numberRowOn ? Math.round(keyHeight * numberRowPercent / 100) : 0
@@ -804,8 +813,10 @@ KeyboardLayout {
         row.tools: parrotfishLayout.toolRowOn ? parrotfishLayout.toolsPinned : []
         row.gap: parrotfishLayout.avoidanceWidth
         row.openTool: Tools.openTool(parrotfishLayout.emojiView, parrotfishLayout.clipboardView,
-                                     parrotfishLayout.voiceView, parrotfishLayout.editView)
-        row.blocked: parrotfishLayout.toolsBlocked
+                                     parrotfishLayout.voiceView, parrotfishLayout.editView,
+                                     parrotfishLayout.stripOpen)
+        row.blocked: parrotfishLayout.toolsBlocked || parrotfishLayout.stripOpen
+        row.exempt: parrotfishLayout.toolsBlocked ? "" : "translate"
         row.delay: parrotfishLayout.longPressDelay
         row.current: parrotfishLayout.layoutInUse
         row.offer: parrotfishLayout._handlerInUse && parrotfishLayout._handlerInUse.emoticonBefore
@@ -820,6 +831,9 @@ KeyboardLayout {
                 handler.replaceEmoticon()
         }
     }
+
+    // Above the rows, under Jolla's bar or the tool row and the bar it hosts.
+    TranslateStrip { layout: parrotfishLayout }
 
     Item {
         id: numberRow
@@ -1275,15 +1289,13 @@ KeyboardLayout {
 
     function _scaleKeyHeight() {
         var jolla = portraitMode ? geometry.keyHeightPortrait : geometry.keyHeightLandscape
+        // The translation strip (not yet a session while loading) counts as
+        // the tool row does: one row where it counts, landscape. Not
+        // stripHeight, which may not have followed a rotation yet.
+        var strip = translateSession && translateSession.open ? Theme.itemSizeExtraSmall : 0
         var scaled = KeySettings.keyHeight(jolla, keyHeightPercent, portraitMode,
                                            Math.min(Screen.width, Screen.height),
-                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows, toolRowHeight)
-        // Room for the translation strip (not yet a session while loading):
-        // one row where it counts, landscape. Not stripHeight, which may not
-        // have followed a rotation yet.
-        var strip = translateSession && translateSession.open ? Theme.itemSizeExtraSmall : 0
-        scaled = KeySettings.stripCap(scaled, jolla, portraitMode, Screen.width, Theme.itemSizeSmall,
-                                      4 + (numberRowOn ? numberRowPercent / 100 : 0), strip)
+                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows, toolRowHeight + strip)
         if (keyHeight !== scaled)
             keyHeight = scaled
     }

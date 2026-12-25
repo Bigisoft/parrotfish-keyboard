@@ -16,7 +16,8 @@ Item {
     property var tools: []
     property real gap: 0
     property string openTool: ""
-    property bool blocked: false   // voice input, Chinese composing
+    property bool blocked: false   // voice input, Chinese composing, the translation strip
+    property string exempt: ""   // a tool that still taps while blocked (the strip's own key)
     property int delay: 500
     property string offer: ""   // the emoji for an emoticon before the cursor
     property bool current: true   // its layout is the one shown
@@ -51,7 +52,7 @@ Item {
             width: row._places[index] ? row._places[index].width : 0
             height: row.height
             lit: tool === row.openTool
-            enabled: !row.blocked
+            enabled: !row.blocked || tool === row.exempt
             delay: row.delay
             offer: tool === "emoji" ? row.offer : ""
             lastCharacterPress: row.lastCharacterPress
