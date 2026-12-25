@@ -3228,17 +3228,16 @@ Item {
                         parts.push(childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined }))
                         parts.push(childOf(column, function(c) { return c.covering !== undefined && c.drag !== undefined }))
                     }
-                    var bottoms = []
                     for (var j = 0; j < parts.length; ++j) {
                         verify(parts[j], i + ": part " + j)
                         compare(parts[j].y, 0, i + ": no strip, from the top: " + j)
-                        bottoms.push(parts[j].y + parts[j].height)
                     }
                     openStrip(hs[i])
                     compare(withNumbers.stripOpen, true)
                     for (j = 0; j < parts.length; ++j) {
                         compare(parts[j].y, withNumbers.stripHeight, i + ": under the strip: " + j)
-                        compare(parts[j].y + parts[j].height, bottoms[j], i + ": the foot stays: " + j)
+                        // No edit button then: down to the column's foot.
+                        compare(parts[j].y + parts[j].height, column.height, i + ": to the foot: " + j)
                     }
                     withNumbers.translateSession.drop()
                     for (j = 0; j < parts.length; ++j)
