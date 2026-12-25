@@ -3048,6 +3048,21 @@ Item {
             compare(MInputMethodQuick.sentKeys.length, 0)
         }
 
+        // A second finger types while a handle is dragged (editBegin()
+        // held): the next move puts that word in first, nothing doubles.
+        function test_translateTypingDuringDragNotDoubled() {
+            openStrip()
+            type("hallo welt")
+            session.editBegin()
+            session.moveCursor(5, 5)
+            type("ab")
+            session.moveCursor(0, 0)
+            compare(handler.preedit, "")
+            type("c")
+            session.editEnd()
+            compare(session.field.text, "challoab welt")
+        }
+
         // The live translation follows an edit in the middle of the strip
         // through the paths it always takes.
         function test_liveNativeFollowsMiddleEdit() {
