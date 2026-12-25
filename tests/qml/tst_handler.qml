@@ -3022,6 +3022,20 @@ Item {
             b.parent.destroy()
         }
 
+        function test_translateButtonHiddenDuringVoice() {
+            var b = barButton()
+            verify(b.visible)
+            handler.startVoice()
+            try {
+                compare(Voice.state, "listening")
+                verify(!b.visible)
+            } finally {
+                Voice.cancel()
+            }
+            verify(b.visible)
+            b.parent.destroy()
+        }
+
         // Fields without prediction (terminals, e-mail) have the plain
         // handler's bar.
         function test_translateButtonPlainHandler() {

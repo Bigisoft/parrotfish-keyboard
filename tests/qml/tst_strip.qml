@@ -127,6 +127,7 @@ Item {
             MInputMethodQuick.preedits = []
             MInputMethodQuick.insertsCommits = false
             canvas.layoutModel = { "inputHandlers": { "PARROTFISH": translatingHandler } }
+            keyboard.interactive = true
             parrotfish.portraitMode = true
             parrotfish.width = 1080
             parrotfish.emojiView = false
@@ -251,9 +252,44 @@ Item {
         function test_pickerListsInstalledPlusEnglish() {
             openStrip()
             tapControl("to")
-            compare(grid().codes, ["de", "en", "es", "nl"])
+            // By their own names (Deutsch, Eesti, English, Español,
+            // Nederlands), not by code.
+            compare(grid().codes, ["de", "et", "en", "es", "nl"])
             tapControl("to")
             verify(!parrotfish.pickerOpen, "the same control closes it")
+        }
+
+        function test_pickerShowsEnglishNames() {
+            openStrip()
+            tapControl("from")
+            var spanish = find(grid(), "lang_es")
+            compare(spanish.label, "Espa\u00f1ol")
+            var english = find(spanish, "secondary")
+            verify(english && english.visible)
+            compare(english.text, "Spanish")
+            verify(!find(find(grid(), "lang_en"), "secondary").visible, "not twice")
+        }
+
+        // A touch Jolla takes back leaves layout swiping on.
+        function test_canceledTouchKeepsSwiping() {
+            openStrip()
+            var close = find(strip(), "close")
+            var p = close.mapToItem(touchArea, close.width / 2, close.height / 2)
+            var points = [{ "pointId": 1, "x": p.x, "y": p.y }]
+            touchArea.pressed(points)
+            verify(!keyboard.interactive)
+            touchArea.canceled(points)
+            verify(keyboard.interactive, "strip")
+            verify(session.open)
+            tapControl("from")
+            keyboard.interactive = true
+            var cell = find(grid(), "lang_es")
+            p = cell.mapToItem(touchArea, cell.width / 2, cell.height / 2)
+            points = [{ "pointId": 1, "x": p.x, "y": p.y }]
+            touchArea.pressed(points)
+            verify(!keyboard.interactive)
+            touchArea.canceled(points)
+            verify(keyboard.interactive, "picker")
         }
 
         function test_pickerTranslatesAgain() {

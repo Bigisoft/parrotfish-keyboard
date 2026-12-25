@@ -56,7 +56,7 @@ ln -s "$SRC/layouts/parrotfish" "$TMP/jk/layouts/parrotfish"
 ln -s "$BUILD"/data/* "$TMP/data/"
 cp "$SRC/data/translate.json" "$TMP/data/"
 python3 "$SRC/tests/translate/fakepack.py" "$TMP/home/.local/share/parrotfish-keyboard/translate" \
-    de es nl --bad nl
+    de es et nl --bad nl
 cp "$HERE/tst_strip.qml" "$HERE/tst_nopack.qml" "$TMP/"
 ENV=(PARROTFISH_DATA_DIR="$TMP/data" PARROTFISH_TRANSLATE_HELPER="$BUILD/translate/parrotfish-translate-standin"
      XDG_DATA_HOME= QML2_IMPORT_PATH="$TMP/imports")
