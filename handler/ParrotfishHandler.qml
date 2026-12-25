@@ -1842,7 +1842,8 @@ InputHandler {
 
             DeleteColumn {
                 id: deleteColumn
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top
+                          topMargin: verticalContainer.stripSpace }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1850,7 +1851,8 @@ InputHandler {
 
             BarHint {
                 id: columnHint
-                anchors { fill: parent; bottomMargin: verticalContainer.reserved }
+                anchors { fill: parent; topMargin: verticalContainer.stripSpace
+                          bottomMargin: verticalContainer.reserved }
                 opacity: verticalContainer.typingOpacity
                 enabled: opacity > 0
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
@@ -1889,7 +1891,8 @@ InputHandler {
                 id: verticalList
 
                 anchors.fill: undefined
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top
+                          topMargin: verticalContainer.stripSpace }
                 opacity: verticalContainer.typingOpacity
                 enabled: opacity > 0
                 visible: !deleteColumn.covering

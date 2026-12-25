@@ -256,7 +256,8 @@ InputHandler {
             VerticalPredictionListView {
                 id: verticalList
                 anchors.fill: undefined
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top
+                          topMargin: verticalContainer.stripSpace }
                 opacity: verticalContainer.typingOpacity
                 enabled: opacity > 0
                 handler: plain

@@ -14,6 +14,9 @@
 // those tools). Where the split has no emoji key (the layout's
 // splitEmojiKey), the toggle is at the column's foot: all of the handler's
 // ends above it (reserved).
+//
+// Jolla gives the column the whole layout's height. The open translation
+// strip is at its top: everything starts under it (stripSpace).
 import QtQuick 2.6
 
 Item {
@@ -30,6 +33,7 @@ Item {
     readonly property bool toolsShown: toolsColumn.mode !== "typing"
     readonly property real typingOpacity: toolsColumn.typingOpacity
     readonly property real reserved: toolsColumn.reserved   // the toggle's height, or 0
+    readonly property real stripSpace: layout && layout.stripOpen === true ? layout.stripHeight : 0
 
     visible: !(layout && (layout.emojiView === true || layout.clipboardView === true
                              || layout.editView === true))
@@ -37,7 +41,7 @@ Item {
     ToolsBar {
         id: toolsColumn
         objectName: "toolsColumn"
-        anchors.fill: parent
+        anchors { fill: parent; topMargin: column.stripSpace }
         z: 2
         vertical: true
         layout: column.layout

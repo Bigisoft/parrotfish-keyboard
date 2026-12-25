@@ -540,14 +540,16 @@ InputHandler {
 
             DeleteColumn {
                 id: deleteColumn
-                anchors { fill: parent; bottomMargin: verticalContainer.reserved }
+                anchors { fill: parent; topMargin: verticalContainer.stripSpace
+                          bottomMargin: verticalContainer.reserved }
                 z: 3
                 drag: inputHandler.deleteDrag
             }
 
             BarHint {
                 id: columnHint
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top
+                          topMargin: verticalContainer.stripSpace }
                 opacity: verticalContainer.typingOpacity
                 enabled: opacity > 0
                 visible: inputHandler._problemHint !== "" && verticalList.count === 0
@@ -571,7 +573,8 @@ InputHandler {
                 id: verticalList
 
                 anchors.fill: undefined
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top
+                          topMargin: verticalContainer.stripSpace }
                 opacity: verticalContainer.typingOpacity
                 enabled: opacity > 0
                 visible: !deleteColumn.covering
