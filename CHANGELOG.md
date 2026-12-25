@@ -5,6 +5,17 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.2.3 (2026-12-25)
+
+A test build of a fork, not a Parrotfish release: 1.6.2.2 with editing
+in the translation strip.
+
+- The text in the translation strip is edited as in a text field: tap to
+  place the cursor, drag its handle, double tap or hold to select a word
+  and drag the selection's ends; Copy, Cut, Paste and Select all show in
+  place of the languages while something is selected (hold the cursor's
+  handle for Paste and Select all).
+
 ## 1.6.2.2 (2026-12-25)
 
 A test build of a fork, not a Parrotfish release: 1.6.2.1 with offline
