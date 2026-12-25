@@ -3420,8 +3420,10 @@ Item {
             compare(session.field.text, "Hall", "still tracking")
         }
 
-        // No report after the reset: the keyboard stops, nothing sent.
-        function test_livePlainResetNoReportLoses() {
+        // Ruling 30: Maliit tells only changes, so after a reset that moved
+        // nothing no report comes. After the second the field's state is
+        // read again: it still matches, so the update goes in.
+        function test_livePlainResetNoReportApplies() {
             androidLive()
             openStrip()
             type("Hallo")
@@ -3430,11 +3432,58 @@ Item {
             var commits = MInputMethodQuick.commits.length
             backspace()
             waitResult("en:Hall")
+            wait(50)
+            compare(backspacesSent(), 0, "held during the second")
+            tryCompare(MInputMethodQuick, "surroundingText", "en:Hall", 2000)
+            wait(100)
+            compare(backspacesSent(), 1, "only the replacement")
+            compare(MInputMethodQuick.commits.length, commits)
+            verify(session.open)
+            compare(session.field.text, "Hall", "the strip is kept")
+            verify(session.live.tracking)
+        }
+
+        // The field's state at the end of the second doesn't match: lost,
+        // nothing sent. (A QML property always tells its change, so the stub
+        // can't change the field silently: the state that doesn't match is a
+        // late report that came before the reset.)
+        function test_livePlainResetStaleStateLoses() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            reportField("en:Hal")
+            MInputMethodQuick.inputMethodReset()
+            var commits = MInputMethodQuick.commits.length
+            backspace()
+            waitResult("en:Hall")
             tryCompare(session.field, "text", "", 2000, "lost: an implicit OK")
             wait(100)
             compare(backspacesSent(), 0)
             compare(MInputMethodQuick.commits.length, commits, "nothing sent")
-            compare(MInputMethodQuick.surroundingText, "en:Hallo")
+            compare(MInputMethodQuick.surroundingText, "en:Hal")
+        }
+
+        // OK while held after a reset: finalised once, after the second.
+        function test_livePlainOkAfterResetNoReport() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            var commits = MInputMethodQuick.commits.length
+            backspace()
+            waitResult("en:Hall")
+            verify(session.accept())
+            verify(session.accepting, "waits for the field")
+            tryCompare(session, "accepting", false, 2000)
+            compare(session.field.text, "")
+            compare(session.live.shown, "")
+            compare(MInputMethodQuick.surroundingText, "en:Hall")
+            compare(backspacesSent(), 1)
+            compare(MInputMethodQuick.commits.length, commits)
+            wait(200)
+            compare(MInputMethodQuick.surroundingText, "en:Hall", "finalised once")
         }
 
         // Ruling 27: an Android editor deletes a whole emoji sequence with
@@ -3490,7 +3539,7 @@ Item {
             waitResult("en:Hallo")
             withNumbers.layoutInUse = false
             try {
-                verify(!session.open)
+                tryCompare(session, "open", false, 500)
                 compare(MInputMethodQuick.committedText, "en:Hallo", "the live preedit committed")
                 compare(MInputMethodQuick.preedit, "")
             } finally {
@@ -3507,10 +3556,31 @@ Item {
             var commits = MInputMethodQuick.commits.length
             withNumbers.layoutInUse = false
             try {
-                verify(!session.open)
+                tryCompare(session, "open", false, 500)
                 compare(MInputMethodQuick.surroundingText, "en:Hallo")
                 compare(MInputMethodQuick.sentKeys.length, keys)
                 compare(MInputMethodQuick.commits.length, commits)
+            } finally {
+                withNumbers.layoutInUse = true
+            }
+        }
+
+        // Ruling 31: a field that forces another layout (a number, phone or
+        // password field) comes with a focus change in the same turn: the
+        // focus change wins, the new field gets nothing.
+        function test_translateLayoutSwitchWithFocusChange() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            var preedits = MInputMethodQuick.preedits.length
+            withNumbers.layoutInUse = false
+            try {
+                MInputMethodQuick.focusTargetChanged(true)
+                verify(!session.open)
+                wait(50)
+                compare(MInputMethodQuick.committedText, "", "nothing committed")
+                compare(MInputMethodQuick.preedits.length, preedits, "nothing sent")
             } finally {
                 withNumbers.layoutInUse = true
             }
