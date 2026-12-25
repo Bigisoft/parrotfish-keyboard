@@ -89,8 +89,15 @@ QtObject {
         onInputMethodReset: session._appReset()
     }
     // Another layout, the same field still focused: what the field shows
-    // stays (a live preedit is committed), as with X (ruling 29).
-    onInUseChanged: if (!inUse) end()
+    // stays (a live preedit is committed), as with X (ruling 29). A turn
+    // later: a field that forces another layout (a number, phone or
+    // password field) comes with a focus change, which then wins with
+    // drop() and the new field gets nothing (ruling 31).
+    onInUseChanged: if (!inUse) _layoutGone.restart()
+    property Timer _layoutGone: Timer {
+        interval: 0
+        onTriggered: if (!session.inUse) session.end()   // nothing if dropped meanwhile
+    }
 
     // Opens the strip for `handler`: false if it can't take part, the field
     // is hidden or no pack is installed.
