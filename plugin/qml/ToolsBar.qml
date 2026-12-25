@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 ccontino84
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
-// The smart bar, over a handler's suggestion bar: the tools in place of the
-// tool row. In Typing it ends with the quick slot (the first tool) and the
-// toggle; in Tools and Panel it is the tool line and the close control. The
-// rules are in tools.js; the bar's height never changes.
+// The smart bar, over a handler's suggestion bar. In Typing it ends with
+// the quick slot (the first tool) and the toggle; in Tools and Panel it is
+// the tool line and the close control. The rules are in tools.js; the bar's
+// height never changes.
 //
 // The handler keeps its suggestions beside `reserved` (on the left when
 // `mirrored`) and gives them `typingOpacity`. A layout without the smart
@@ -16,8 +16,9 @@ import Parrotfish.Keyboard 1.0
 Item {
     id: bar
 
-    // Of the layout: toolsLine, openTool, toolsLatched (written here),
-    // toolsBlocked, toolsLeft, lastCharacterPress, longPressDelay, runTool().
+    // Of the layout: toolsLine, openTool, toolsLatched and toolsDismissed
+    // (written here), toolsBlocked, toolsLeft, lastCharacterPress,
+    // longPressDelay, runTool().
     property var layout: null
     property var handler: null   // replaceEmoticon()
     property bool emptyField
@@ -33,6 +34,7 @@ Item {
         "latched": !!layout && layout.toolsLatched === true,
         "appSuggestions": appSuggestions,
         "hint": hint,
+        "dismissed": !!layout && layout.toolsDismissed === true,
         "emptyField": emptyField,
         "predicts": predicts,
         "deleting": deleting,
@@ -125,6 +127,7 @@ Item {
         layout: bar.layout
         tool: bar._end === "toggle" ? "more" : bar._end
         lit: bar.mode !== "typing" || tool === bar.openTool
+        litShown: false
         iconName: bar.mode === "typing" && lit ? "icon-m-keyboard" : Tools.endIcon(bar.mode, bar._end)
         // Without a quick slot, the only tool shows the offer.
         offer: _single ? bar.offer : ""
@@ -133,7 +136,11 @@ Item {
             if (bar.mode === "panel") {
                 bar._run(bar.openTool, false)
             } else if (bar.mode === "tools") {
+                // Back to Typing, also from the automatic line (ruling S4),
+                // until the layout clears the dismissal.
                 bar.layout.toolsLatched = false
+                if (bar.layout.toolsDismissed !== undefined)
+                    bar.layout.toolsDismissed = true
             } else if (_single) {
                 bar._run(tool, held)
             } else {

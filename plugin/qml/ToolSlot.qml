@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 ccontino84
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
-// One tool of the smart bar (ToolsBar): its icon, the keyboard while its
-// panel is open (lit), or an offered emoji (offer), which a tap takes. A
-// press right after a character key does nothing (Tools.tapCounts); the
-// touch starts on it, as any MouseArea's press does.
+// One tool of the smart bar (ToolsBar): its icon, highlighted while its
+// panel is open (lit, a tap closes it), or an offered emoji (offer), which
+// a tap takes. A press right after a character key does nothing
+// (Tools.tapCounts); the touch starts on it, as any MouseArea's press does.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Parrotfish.Keyboard 1.0
@@ -15,8 +15,10 @@ BackgroundItem {
     property var layout: null   // lastCharacterPress (ms, Clock), longPressDelay
     property string tool
     property bool lit
+    // The lit highlight; the close control has its own icon instead.
+    property bool litShown: true
     property string offer: ""
-    property string iconName: Tools.keyIcon(tool, lit, !enabled)
+    property string iconName: Tools.icon(tool)
 
     signal activated(bool held)
     signal offerTaken()
@@ -59,15 +61,16 @@ BackgroundItem {
         }
     }
 
-    // The offered emoji's highlight.
+    // The offered emoji's highlight, and the lit tool's.
     Rectangle {
+        objectName: slot._offered ? "offerHighlight" : "litHighlight"
         anchors.centerIn: parent
         width: Math.round(parent.height * 0.8)
         height: width
         radius: width / 4
         color: Theme.highlightBackgroundColor
         opacity: Theme.highlightBackgroundOpacity
-        visible: slot._offered
+        visible: slot._offered || slot.lit && slot.litShown
     }
 
     Icon {
@@ -76,7 +79,7 @@ BackgroundItem {
         source: !visible || slot.iconName === "" ? ""
                 : slot._noLanguageIcon && slot.iconName === "icon-m-language-choice" ? "image://theme/icon-m-about"
                 : "image://theme/" + slot.iconName
-        highlighted: slot.highlighted
+        highlighted: slot.highlighted || slot.lit && slot.litShown
         onStatusChanged: if (status === Image.Error && slot.iconName === "icon-m-language-choice")
                              languageFallback.start()
     }
