@@ -151,7 +151,10 @@ InputHandler {
     // The field reported that it is empty (one that reports nothing is not
     // known to be), and nothing was sent since: the smart bar's automatic
     // tool line, and the layout's dismissal of it.
-    readonly property bool fieldEmpty: field.surroundingTextValid && _emptyField && !_sentUnreported
+    // Not through _emptyField: as a report comes in, that one may still
+    // hold its last value when _sentUnreported goes.
+    readonly property bool fieldEmpty: field.surroundingTextValid && field.surroundingText === "" && preedit === ""
+                                       && !_sentUnreported
     // Text was sent to the field and no report came since. A terminal's
     // empty reports tell nothing: there until another field, or the
     // keyboard is hidden.
