@@ -5,7 +5,9 @@
 # An update applies without restarting the phone: every package of the spec
 # restarts the keyboard's service in its %posttrans, and nothing is
 # installed that is only read at login (a unit file, a D-Bus service, an
-# autostart or environment file): test-keyboard-restart.py SOURCE_DIR
+# autostart or environment file). The one exception is the update check's
+# user timer, which %post loads and starts itself:
+# test-keyboard-restart.py SOURCE_DIR
 import pathlib
 import re
 import sys
@@ -15,6 +17,10 @@ SOURCE = pathlib.Path(sys.argv.pop(1))
 SPEC = (SOURCE / "rpm/parrotfish-keyboard.spec").read_text(encoding="utf-8")
 RESTART = "systemctl-user try-restart maliit-server.service || :"
 LOGIN_TIME = re.compile(r"systemd/|dbus-1|autostart|/environment|profile\.d|\.service\b|_unitdir|_userunitdir")
+
+
+UPDATE_UNITS = ["%{_prefix}/lib/systemd/user/%{name}-update.service",
+                "%{_prefix}/lib/systemd/user/%{name}-update.timer"]
 
 
 def packages(spec):
@@ -57,6 +63,11 @@ class KeyboardRestart(unittest.TestCase):
 
     def test_nothing_read_only_at_login(self):
         files = SPEC[SPEC.index("\n%files"):]
+        for unit in UPDATE_UNITS:
+            self.assertIn(f"\n{unit}\n", files)
+            files = files.replace(f"\n{unit}\n", "\n")
+        for command in ("daemon-reload", "start %{name}-update.timer"):
+            self.assertIn(f"systemctl-user {command}", SPEC)
         self.assertEqual(LOGIN_TIME.findall(files), [])
         for path in SOURCE.rglob("CMakeLists.txt"):
             if path.relative_to(SOURCE).parts[0].startswith("build"):

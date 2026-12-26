@@ -214,6 +214,13 @@ add_test(NAME release-workflows COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SO
 add_test(NAME keyboard-restart COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test-keyboard-restart.py
          ${PROJECT_SOURCE_DIR})
 
+# The daily check for a newer release (update/sfupdate-check), and the
+# package's side of it.
+foreach(name update-check update-package)
+    add_test(NAME ${name} COMMAND ${Python3_EXECUTABLE} -I
+             ${CMAKE_CURRENT_SOURCE_DIR}/update/test-${name}.py ${PROJECT_SOURCE_DIR})
+endforeach()
+
 # The corpus tools (tools/data/corpus-ngrams.py, corpus-forms.py) on made-up archives.
 add_test(NAME corpus-tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test-corpus-tools.py
          ${PROJECT_SOURCE_DIR})

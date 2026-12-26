@@ -1208,6 +1208,23 @@ Item {
             page.destroy()
         }
 
+        // The daily check for a newer release: on unless switched off, with
+        // the key shared with the author's other add-ons.
+        function test_updateCheck() {
+            var s = load("ParrotfishSettings.qml")
+            var check = byLabel(s, "Check for updates")
+            verify(check !== null, "the switch")
+            verify(check.checked, "on by default")
+            verify(check.description.indexOf("asks GitHub") >= 0, check.description)
+            check.clicked()
+            compare(Dconf.values["/apps/sfupdate/enabled"], false)
+            verify(!check.checked)
+            check.clicked()
+            compare(Dconf.values["/apps/sfupdate/enabled"], true)
+            verify(check.checked)
+            s.destroy()
+        }
+
         // Reset asks first (remorse), then unsets every key, hidden and
         // old ones too (run.sh seeds sticky-key and key-tuning, and checks
         // that nothing is left afterwards).
