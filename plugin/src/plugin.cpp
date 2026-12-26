@@ -10,6 +10,7 @@
 #include "predictionengine.h"
 #include "swipetrail.h"
 #include "translatepacks.h"
+#include "translator.h"
 #include "voiceinput.h"
 #include "voicemodel.h"
 #include "chinesedata.h"
@@ -53,6 +54,9 @@ public:
         qmlRegisterSingletonType<TranslatePacks>(uri, 1, 0, "TranslatePacks",
                                                   [](QQmlEngine *, QJSEngine *) -> QObject * {
             return new TranslatePacks;
+        });
+        qmlRegisterSingletonType<Translator>(uri, 1, 0, "Translator", [](QQmlEngine *, QJSEngine *) -> QObject * {
+            return new Translator;
         });
         qmlRegisterSingletonType<ChineseData>(uri, 1, 0, "ChineseData", [](QQmlEngine *, QJSEngine *) -> QObject * {
             return new ChineseData;
