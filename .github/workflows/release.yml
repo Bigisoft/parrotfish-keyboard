@@ -10,10 +10,21 @@
 # packages' links, followed by GitHub's generated notes (contributors, full
 # changelog link). Publishing the draft starts language-packages.yml, which
 # takes the language packages from this run's artifact rpm-aarch64.
+#
+# dry_run: on any branch, without the version gates, and without signing,
+# drafting or attaching anything: the builds and the package checks only.
+# Its run is named "Release (dry run)" and its packages dry-run-rpm-<arch>,
+# so that language-packages.yml never takes them for a release's.
 name: Release
+run-name: ${{ inputs.dry_run && 'Release (dry run)' || 'Release' }}
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and check only (no gates, no draft release)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,9 +44,15 @@ jobs:
           # All of the history, to compare the commit with main
           fetch-depth: 0
       - id: spec
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           version=$(sed -n 's/^Version:[[:space:]]*//p' rpm/parrotfish-keyboard.spec)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: $version, no release gates"
+            exit 0
+          fi
           case "$version" in
             *~*)
               echo "::error::$version is a test version; a release has no ~ suffix"
@@ -83,7 +100,7 @@ jobs:
         run: rm -f out/*.noarch.rpm
       - uses: actions/upload-artifact@v7
         with:
-          name: rpm-${{ matrix.arch }}
+          name: ${{ inputs.dry_run && 'dry-run-' || '' }}rpm-${{ matrix.arch }}
           path: out/*.rpm
           if-no-files-found: error
 
@@ -98,7 +115,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: rpm-*
+          pattern: ${{ inputs.dry_run && 'dry-run-' || '' }}rpm-*
           path: rpms
           merge-multiple: true
       # Every package whole (header and payload digests) before it's
@@ -110,6 +127,7 @@ jobs:
           rpm -K --nosignature rpms/*.rpm
       # Harpoon can refuse packages without it.
       - name: Sign the packages' build provenance
+        if: ${{ !inputs.dry_run }}
         uses: actions/attest@v4
         with:
           subject-path: rpms/*.rpm
@@ -122,6 +140,7 @@ jobs:
           mkdir sources
           cp cjk/deps/downloads/*.tar.zst cjk/patches/*.patch sources/
       - name: Create release
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}

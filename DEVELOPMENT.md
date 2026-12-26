@@ -269,6 +269,13 @@ With dictionaries in `prebuilt/` (copy `build/data/*.pfd` and
 `build/data/inputs.sha256` there), the RPM's build copies them instead of
 building them under emulation.
 
+A dry run (Release with `dry_run`) builds and checks the packages on any
+branch without the version gates, the provenance signature or a draft: its
+run is named "Release (dry run)" and its packages are the artifacts
+`dry-run-rpm-aarch64` and `dry-run-rpm-armv7hl`, which
+`language-packages.yml` never takes (it also verifies the provenance of
+the packages it attaches).
+
 ## Packaging for SailfishOS:Chum
 
 Anyone with an account on the Sailfish OS build service can package
