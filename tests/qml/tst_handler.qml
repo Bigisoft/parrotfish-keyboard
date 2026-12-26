@@ -34,6 +34,8 @@ Item {
         property bool numberRowOn: numberRow
         property bool automaticCapitals: true
         property bool emojiView: false
+        property bool editView: false
+        property bool editAllowed: true
         width: 1080; height: 800
         Repeater {
             model: letters.numberRow ? "1234567890".split("") : []
@@ -55,6 +57,9 @@ Item {
         Key { key: Qt.Key_Backspace; caption: ""; keyType: KeyType.FunctionKey; x: 918; y: 412; width: 162 }
         Key { key: Qt.Key_Shift; caption: ""; keyType: KeyType.ShiftKey; x: 0; y: 412; width: 162 }
     }
+
+    // Of jolla-keyboard.qml: the middle column's rows (verticalItem).
+    QtObject { id: geometry; property real keyHeightLandscape: 100 }
 
     Letters { id: withNumbers; numberRow: true }
     Letters { id: withoutNumbers; numberRow: false }
@@ -2401,6 +2406,223 @@ Item {
             b.layout = null
             compare(b.available, false, "no layout")
             b.destroy()
+        }
+
+        // The text editing panel's button, next to the emoji button: only
+        // with the switch on (editAllowed), not during voice input
+        // (allowed), only with a layout that has the panel.
+        function test_editButton() {
+            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true } }', root)
+            var toggled = 0
+            b.toggleRequested.connect(function() { toggled++ })
+            compare(b.available, true)
+            compare(b.visible, true)
+            compare(b.open, false)
+            verify(b.iconSource.indexOf("icon-m-text-input") >= 0, b.iconSource)
+            b.clicked(null)
+            compare(toggled, 1, "a tap asks for the panel")
+            b.layout.editView = true
+            compare(b.open, true)
+            verify(b.iconSource.indexOf("icon-m-keyboard") >= 0, "open: back to the keyboard")
+            b.layout.editView = false
+            b.layout.editAllowed = false
+            compare(b.available, false, "the switch off")
+            compare(b.visible, false)
+            b.layout.editAllowed = true
+            b.allowed = false
+            compare(b.available, false, "voice running")
+            b.allowed = true
+            b.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool emojiView: false }', root)
+            compare(b.available, false, "a layout without the panel")
+            b.layout = null
+            compare(b.available, false, "no layout")
+            b.destroy()
+        }
+
+        // Each bar puts the edit button right next to the emoji button.
+        function test_editButtonInTheBars() {
+            var files = ["handlers/ParrotfishHandler.qml", "handlers/ParrotfishPlainHandler.qml"]
+            for (var i = 0; i < files.length; ++i) {
+                var x = new XMLHttpRequest()
+                x.open("GET", Qt.resolvedUrl(files[i]), false)
+                x.send()
+                var text = x.responseText
+                var bar = text.indexOf("topItem: Component")
+                var column = text.indexOf("verticalItem: Component")
+                verify(bar > 0 && column > bar, files[i])
+                var button = text.indexOf("EditBarButton {", bar)
+                verify(button > bar && button < column, files[i] + ": in the bar")
+                verify(/EditBarButton \{[^}]*anchors \{ right: emojiButton\.left;/.test(text.slice(bar, column)),
+                       files[i] + ": left of the emoji button")
+                verify(text.indexOf("EditBarButton {", column) > column, files[i] + ": in split's middle column")
+                verify(text.slice(bar, column).indexOf("right: editButton.left") > 0,
+                       files[i] + ": the suggestions end at it")
+            }
+        }
+
+        // The handlers' real bar and split's middle column: a tap on the edit
+        // button there opens and closes the layout's panel, and the
+        // suggestions end at it.
+        function test_editButtonOpensThePanel() {
+            function button(item) {
+                for (var i = 0; i < item.children.length; ++i) {
+                    var c = item.children[i]
+                    if (c.iconSource !== undefined && c.available !== undefined)
+                        return c
+                }
+                return null
+            }
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                var bar = hs[i].topItem.createObject(root, { "width": 1080, "height": 140 })
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                var b = button(bar), c = button(column)
+                verify(b !== null && c !== null, i + ": both have the button")
+                compare(b.width, 140, i + ": square in the bar")
+                compare(c.y + c.height, 800, i + ": at the column's foot")
+                compare(c.height, 100)
+                b.clicked(null)
+                compare(withNumbers.editView, true, i + ": open")
+                compare(column.visible, false, i + ": the column is empty under the panel")
+                b.clicked(null)
+                compare(withNumbers.editView, false, i + ": closed")
+                c.clicked(null)
+                compare(withNumbers.editView, true, i + ": from the column")
+                withNumbers.editView = false
+                withNumbers.editAllowed = false
+                compare(b.width, 0, i + ": the switch off: no room taken")
+                compare(c.height, 0)
+                withNumbers.editAllowed = true
+                bar.destroy()
+                column.destroy()
+            }
+        }
+
+        // The edit panel moves the cursor: no word is taken back while it
+        // is open; closing it (cursorSlideEnd) checks again.
+        function test_noTakeBackWhileEditing() {
+            context("I think ")
+            withNumbers.editView = true
+            putCursor("I think teh cat", 11)
+            compare(handler.preedit, "", "not while the panel is open")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            wait(450)
+            compare(handler.preedit, "teh", "taken back once it closes")
+            handler.reset()
+        }
+
+        // Opening the edit panel (the layout's EditSession calls
+        // cursorSlideBegin): the word being typed goes in as typed.
+        function test_editPanelOpenCommitsWord() {
+            context("I think ")
+            type("teh")
+            compare(handler.engine.autocorrection, "the", "Space would correct it")
+            MInputMethodQuick.committedText = ""
+            withNumbers.editView = true
+            verify(handler.canSlideCursor(), "the panel may open")
+            handler.cursorSlideBegin()
+            compare(MInputMethodQuick.committedText, "teh", "committed as typed")
+            compare(handler.preedit, "")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            handler.reset()
+        }
+
+        // The edit panel's Backspace is Jolla's: it goes through the handler
+        // as on the letters, but deletes only. A word reopened as preedit
+        // would sit under the panel's next arrow, which a TextEdit doesn't
+        // commit (the text jumps).
+        function test_editPanelBackspaceReopensNothing() {
+            // The letters' Backspace goes back into the word.
+            context("We met them")
+            backspace()
+            compare(handler.preedit, "the")
+            handler.reset()
+            context("I said that")
+            withNumbers.editView = true
+            handler.cursorSlideBegin()
+            var preedits = MInputMethodQuick.preedits.length
+            compare(backspace(), false, "left to the keyboard's own Backspace")
+            compare(handler.preedit, "", "no word reopened")
+            compare(MInputMethodQuick.preedits.length, preedits, "no preedit sent")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            handler.reset()
+        }
+
+        // The edit panel's Enter is Jolla's: the handler lets Jolla's keyboard
+        // send the Return key, as on the letters.
+        function test_editPanelEnter() {
+            context("I said that ")
+            withNumbers.editView = true
+            handler.cursorSlideBegin()
+            var enter = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
+                + ' property int keyType: KeyType.FunctionKey; property string caption: ""; property string text: "";'
+                + ' property int key: Qt.Key_Return }', root)
+            MInputMethodQuick.committedText = ""
+            compare(tap(enter), false, "Jolla's keyboard sends the Return key")
+            compare(MInputMethodQuick.committedText, "", "nothing typed by the handler")
+            compare(handler.preedit, "")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            handler.reset()
+            enter.destroy()
+        }
+
+        // A panel's key (toolKey) as Jolla's touch area clicks it.
+        function toolKeyStub() {
+            return Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
+                + ' property int keyType: KeyType.FunctionKey; property string caption: "";'
+                + ' property string text: ""; property int key: 0; readonly property bool toolKey: true }', root)
+        }
+
+        // A panel key's tap is no typing: taken (Jolla's InputHandler stops there),
+        // nothing sent, the correction still undone by the next Backspace.
+        function test_toolKeyLeavesTyping() {
+            var e = handler.engine
+            e.setContext("I think ")   // tgat: no undos (as in test_redo)
+            e.preedit = "tgat"
+            e.rejectCorrection("tgat")
+            e.acceptCorrection("tgat")
+            e.preedit = ""
+            context("I think ")
+            MInputMethodQuick.insertsCommits = true
+            type("tgat ")
+            compare(MInputMethodQuick.surroundingText, "I think that ")
+            MInputMethodQuick.sentKeys = []
+            MInputMethodQuick.commits = []
+            keyboard.expandedPaste = true
+            var tool = toolKeyStub()
+            compare(tap(tool), true, "taken")
+            compare(MInputMethodQuick.commits, [], "nothing committed")
+            compare(MInputMethodQuick.sentKeys, [], "no key sent")
+            compare(keyboard.expandedPaste, true, "the paste row left as it was")
+            keyboard.expandedPaste = false
+            backspace()
+            compare(MInputMethodQuick.surroundingText, "I think tgat ", "the correction still undone")
+            e.acceptCorrection("tgat")
+            tool.destroy()
+        }
+
+        function test_toolKeyPlain() {
+            var clicked = 0
+            var count = function() { clicked++ }
+            plainHandler.keyClicked.connect(count)
+            var tool = toolKeyStub()
+            plainHandler.pressedKey = tool
+            compare(plainHandler.handleKeyClick(), true, "taken")
+            compare(clicked, 0, "not a key of the field")
+            plainHandler.keyClicked.disconnect(count)
+            plainHandler.pressedKey = null
+            tool.destroy()
+        }
+
+        // The text editing panel is off while voice input runs.
+        function test_toolsBlockedWithVoice() {
+            compare(handler.toolsBlocked, false, "at rest")
+            compare(handler.toolsBlocked, handler.voiceActive)
         }
 
         // An emoticon before the cursor: the emoji button offers its emoji,

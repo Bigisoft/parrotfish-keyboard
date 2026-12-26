@@ -421,6 +421,25 @@ Item {
             compare(editField.keys, [], "the panel runs nothing while hidden")
         }
 
+        // The layout's text: a long press on the panel's space opens no
+        // layout or voice menu, and a finger drifting on a held arrow starts
+        // no layout swipe.
+        function test_editPanelGestures() {
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/voice/LayoutMenu.qml"), false)
+            x.send()
+            verify(/if \(_open \|\| hold\.running[^)]*\|\| layout\.editView\)\s*return/.test(x.responseText),
+                   "the space menu skips the edit panel")
+            x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/ParrotfishKeyboard.qml"), false)
+            x.send()
+            var text = x.responseText
+            var threshold = text.indexOf("readonly property real _dragThreshold: {")
+            verify(threshold > 0, "the drag threshold")
+            var block = text.slice(threshold, text.indexOf("\n    }\n", threshold))
+            verify(block.indexOf("keyboard.layout.editView === true") > 0, "no layout swipe on the edit panel: " + block)
+        }
+
         function test_editPaste() {
             var panel = editPanel()
             var pasted = spy(panel, "pasteRequested")
@@ -526,6 +545,48 @@ Item {
             panel.android = true
             tap(editKey(panel, "delete"))
             compare(seen, [0, 1, 2], "before the deleting commit")
+        }
+
+        // The text editing panel's glue in ParrotfishKeyboard.qml, checked
+        // by its text: in place of the rows, closed with the others, the
+        // handler told as it opens and closes.
+        function test_layoutHostsEditPanel() {
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl("com/jolla/layouts/parrotfish/ParrotfishKeyboard.qml"), false)
+            x.send()
+            var text = x.responseText
+            verify(text.indexOf("import \"edit\"") >= 0, "the panel's files")
+            var panel = text.indexOf("EditPanel {")
+            verify(panel > text.search(/id: numberRow\s/), "after the rows")
+            verify(/EditPanel \{\s*visible: parrotfishLayout\.editView/.test(text), "shown by editView")
+            verify(text.indexOf("height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight", panel) > panel,
+                   "as tall as the other panels")
+            verify(text.indexOf("_rowsShown: !emojiView && !voiceView && !editView") >= 0,
+                   "the rows hide")
+            verify(/if \(opened !== "edit"\)\s*editView = false/.test(text), "closed by the others")
+            verify(/onEmojiViewChanged: \{\s*if \(emojiView\) \{[^}]*_closePanelsFor\("emoji"\)/.test(text), "by the emoji panel")
+            verify(/onVoiceViewChanged: if \(voiceView\) _closePanelsFor\("voice"\)/.test(text), "by voice input")
+            verify(/property QtObject editSession: EditSession \{\s*\}/.test(text), "the session")
+            var changed = text.indexOf("onEditViewChanged: {")
+            var begin = text.indexOf("if (editSession.begin(_handlerInUse))", changed)
+            var close = text.indexOf("_closePanelsFor(\"edit\")", changed)
+            var refused = text.indexOf("editView = false", changed)
+            var end = text.indexOf("editSession.end()", changed)
+            verify(changed > 0 && begin > changed, "opening asks the handler")
+            verify(close > begin && refused > close && end > refused,
+                   "only once it agrees are the other panels closed; refused, the panel stays shut")
+            verify(text.indexOf("cursorSlideBegin") < 0, "the handler told through the session only")
+            verify(/onKeysAboutToSend: parrotfishLayout\.editSession\.beforeKeys\(\)/.test(text),
+                   "a word in preedit goes in before the panel's keys")
+            verify(/onInputHandlerChanged: \{[^}]*editView = false/.test(text), "closed with another handler")
+            var block = text.slice(panel, text.indexOf("\n    }\n", panel))
+            verify(/\n        androidField: FieldText\.android\(MInputMethodQuick\)\n/.test(block),
+                   "the Android guess, latched by the panel")
+            verify(!/\n        android:/.test(block), "not bound live")
+            verify(/\n        hidden: MInputMethodQuick\.hiddenText \|\| parrotfishLayout\.passwordField\n/.test(block),
+                   "no Copy or Cut in a password field, also once shown")
+            verify(text.indexOf("editAllowed: editPanelOn && !toolsBlocked") >= 0, "with the switch, not while blocked")
+            verify(text.indexOf("key: \"/apps/parrotfish-keyboard/edit-panel\"") >= 0, "the switch")
         }
     }
 }

@@ -28,6 +28,8 @@ InputHandler {
     property bool _resetting: false
     // The candidate grid is open (only while letters are pending).
     property bool gridOpen: false
+    // The text editing panel closes meanwhile (the layout's toolsBlocked).
+    readonly property bool toolsBlocked: engine.composing
     property double _ownChangeTime: 0
 
     CompositionEngine {
@@ -171,6 +173,8 @@ InputHandler {
             return "selection"
         if (keyboard.layout && keyboard.layout.emojiView === true)
             return "emoji"
+        if (keyboard.layout && keyboard.layout.editView === true)
+            return "edit panel"
         return ""
     }
 
@@ -359,6 +363,8 @@ InputHandler {
     // A script error here would leave Jolla's keyboard with a stuck touch
     // point: the key goes through instead.
     function handleKeyClick() {
+        if (pressedKey && pressedKey.toolKey === true)   // a panel's key (EditKey): not typing
+            return true
         try {
             deleteDrag.stop()
             return _handleKey()
@@ -411,10 +417,21 @@ InputHandler {
                 onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
             }
 
+            // The text editing panel's: not while composing (canSlideCursor).
+            EditBarButton {
+                id: editButton
+                z: 1
+                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                width: available ? height : 0
+                layout: keyboard.layout
+                allowed: !engine.composing
+                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+            }
+
             GridButton {
                 id: gridButton
                 z: 1
-                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { right: editButton.left; top: parent.top; bottom: parent.bottom }
                 visible: engine.composing && engine.candidateCount > 1
                 width: visible ? height : 0
                 open: inputHandler.gridOpen

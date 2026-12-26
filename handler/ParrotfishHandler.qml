@@ -137,6 +137,8 @@ InputHandler {
     property string _voiceBefore: ""
     property string _voicePrefix: ""
     readonly property bool voiceActive: Voice.state !== "off"
+    // The text editing panel closes meanwhile (the layout's toolsBlocked).
+    readonly property bool toolsBlocked: voiceActive
     readonly property bool _emptyField: preedit === "" && MInputMethodQuick.surroundingText === ""
 
     // The layout's arrangement (qwerty, azerty, jcuken...): the language it
@@ -260,11 +262,14 @@ InputHandler {
         _awaitingReport = false
     }
 
-    onPaste: {
+    onPaste: pasteText(Clipboard.text)
+
+    // `text`, typed after the word being written.
+    function pasteText(text) {
         deleteDrag.stop()
         inputHandler._ownChange()
         inputHandler.commit(inputHandler.preedit)
-        MInputMethodQuick.sendCommit(Clipboard.text)
+        MInputMethodQuick.sendCommit(text)
         inputHandler._awaitingReport = false
     }
 
@@ -601,6 +606,10 @@ InputHandler {
 
     function _keyClick() {
         var key = pressedKey
+        // A panel's key (toolKey: EditKey, the edit panel's): not typing;
+        // true, so that Jolla's InputHandler does nothing more either.
+        if (key.toolKey === true)
+            return true
         var fieldReported = _reported
         // Shift, ?123 and the like leave the field as it is: no report follows.
         if (key.text !== "" || key.key === Qt.Key_Backspace || key.key === Qt.Key_Return || key.key === Qt.Key_Paste)
@@ -762,9 +771,16 @@ InputHandler {
         return true
     }
 
+    // The text editing panel is open: its Backspace only deletes. A word
+    // reopened as preedit would sit under the panel's next arrow, which a
+    // TextEdit doesn't commit (the text would jump).
+    function _editPanelOpen() {
+        return !!keyboard.layout && keyboard.layout.editView === true
+    }
+
     // Backspace right after an undo: back into the word as it was typed.
     function _reopenUndone(undone) {
-        if (undone === null || !FieldText.readable(MInputMethodQuick))
+        if (undone === null || _editPanelOpen() || !FieldText.readable(MInputMethodQuick))
             return false
         var now = FieldText.before(MInputMethodQuick)
         var corrected = undone.corrected + undone.suffix
@@ -781,7 +797,7 @@ InputHandler {
 
     // Backspace right after a word: the character goes, the word is typed again.
     function _reopenWordBehind(fieldReported) {
-        if (!fieldReported || !FieldText.readable(MInputMethodQuick))
+        if (!fieldReported || _editPanelOpen() || !FieldText.readable(MInputMethodQuick))
             return false
         return _reopenBefore(MInputMethodQuick.surroundingText, MInputMethodQuick.cursorPosition - 1, [])
     }
@@ -1064,7 +1080,7 @@ InputHandler {
     function _takeBackAtCursor() {
         if (!active || preedit !== "" || Voice.state !== "off" || _emojiDeleting !== null || deleteDrag.dragging
                 || _cursorSliding || Clock.now() - _ownChangeTime < 500 || !FieldText.readable(MInputMethodQuick)
-                || (keyboard.layout && keyboard.layout.emojiView === true))
+                || (keyboard.layout && (keyboard.layout.emojiView === true || keyboard.layout.editView === true)))
             return
         if (_resetKept && _interruptedBefore()) {
             _adoptInterrupted()
@@ -1551,6 +1567,17 @@ InputHandler {
                 onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
             }
 
+            // The text editing panel's, next to the emoji button.
+            EditBarButton {
+                id: editButton
+                z: 1
+                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                width: available ? height : 0
+                layout: keyboard.layout
+                allowed: !inputHandler.voiceActive
+                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+            }
+
             Item {
                 anchors.fill: parent
                 visible: inputHandler.voiceActive
@@ -1579,7 +1606,7 @@ InputHandler {
             // A drag from Backspace, or the hint, over the suggestions.
             DeleteBar {
                 id: deleteBar
-                anchors { left: parent.left; right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: editButton.left; top: parent.top; bottom: parent.bottom }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1589,7 +1616,7 @@ InputHandler {
             // empty bar. Centred with an icon, unlike a suggestion.
             BarHint {
                 id: hintArea
-                anchors { left: parent.left; right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: editButton.left; top: parent.top; bottom: parent.bottom }
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || predictionList.count === 0)
                          && !deleteBar.covering
@@ -1603,7 +1630,7 @@ InputHandler {
                 visible: !inputHandler.voiceActive && !deleteBar.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: emojiButton.left }
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: editButton.left }
                 clip: true
                 handler: inputHandler
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine
@@ -1641,7 +1668,7 @@ InputHandler {
 
             DeleteColumn {
                 id: deleteColumn
-                anchors.fill: parent
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1657,9 +1684,21 @@ InputHandler {
                 text: inputHandler._dictionaryHint
             }
 
+            // At the foot of the column: split landscape has no bar.
+            EditBarButton {
+                id: editColumnButton
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: available ? geometry.keyHeightLandscape : 0
+                layout: keyboard.layout
+                allowed: !inputHandler.voiceActive
+                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+            }
+
             VerticalPredictionListView {
                 id: verticalList
 
+                anchors.fill: undefined
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
                 visible: !deleteColumn.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 handler: inputHandler

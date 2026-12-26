@@ -31,6 +31,7 @@ Item {
         height: 400
         property Item layout: Item {
             property bool emojiView: false
+            property bool editView: false
             property bool useTopItem: true
             property string used: ""
             function emojiUsed(emoji) { used = emoji }
@@ -206,6 +207,23 @@ Item {
             verify(!findEngine().composing, "not while the finger is down")
             handler.cursorSlideEnd()
             tryVerify(function() { return findEngine().composing }, 3000)
+        }
+
+        // The edit panel moves the cursor: no take-back while it is open;
+        // closing it (cursorSlideEnd) checks again.
+        function test_noTakeBackWhileEditing() {
+            handler.reset()
+            waitIdle()
+            keyboard.layout.editView = true
+            Clock.advance(600)
+            setField("nihao", 5)
+            wait(700)
+            verify(!findEngine().composing, "not while the panel is open")
+            keyboard.layout.editView = false
+            handler.cursorSlideEnd()
+            tryVerify(function() { return findEngine().composing }, 3000)
+            handler.reset()
+            waitIdle()
         }
 
         // A new download (its version file, then the settings' stamp): the
@@ -434,6 +452,29 @@ Item {
             tryCompare(MInputMethodQuick, "committedText", "你好", 3000)
             verify(!handler.gridOpen)
             compare(findGrid(), null)
+        }
+
+        // The text editing panel is off while pinyin is pending.
+        function test_toolsBlockedWhileComposing() {
+            compare(handler.toolsBlocked, false, "nothing pending")
+            typeLetters("ni")
+            tryVerify(function() { return findEngine().composing }, 3000)
+            compare(handler.toolsBlocked, true)
+            tap(space)
+            tryVerify(function() { return !findEngine().composing }, 3000)
+            compare(handler.toolsBlocked, false, "committed")
+        }
+
+        // A panel key's tap is no typing: taken, nothing composed.
+        function test_toolKeyIdle() {
+            var tool = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
+                + ' property int keyType: KeyType.FunctionKey; property string text: ""; property int key: 0;'
+                + ' readonly property bool toolKey: true }', root)
+            compare(tap(tool), true, "taken")
+            waitIdle()
+            verify(!findEngine().composing)
+            compare(MInputMethodQuick.preedits, [], "no preedit")
+            tool.destroy()
         }
 
         function findLabel(item, text) {

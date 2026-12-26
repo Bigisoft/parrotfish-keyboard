@@ -14,6 +14,7 @@ import "arrangements.js" as Arrangements
 import "handlerchoice.js" as HandlerChoice
 import "emoji"
 import "voice"
+import "edit"
 
 KeyboardLayout {
     id: parrotfishLayout
@@ -214,8 +215,48 @@ KeyboardLayout {
         if (splitActive)
             _relayoutLater.restart()
     }
+    // One panel at a time: two would stack, the keyboard twice as tall. The
+    // handler ends voice input itself.
+    function _closePanelsFor(opened) {
+        if (opened !== "emoji")
+            emojiView = false
+        if (opened !== "edit")
+            editView = false
+    }
+    // The text editing panel (edit/EditPanel.qml) instead of the rows, while
+    // its switch is on, not during voice input nor a Chinese composition
+    // (toolsBlocked). The bar's edit button opens it. Open, the handler
+    // treats it as the slide on the spacebar: the word being typed goes in
+    // as typed, and no word is taken back while the cursor moves.
+    property bool editView: false
+    readonly property bool editPanelOn: editPanelConfig.value !== false && editPanelConfig.value !== "false"
+    readonly property bool editAllowed: editPanelOn && !toolsBlocked
+    onEditAllowedChanged: if (!editAllowed) editView = false
+    // Asked first (EditSession): refused, the panel stays shut and the
+    // other panels stay open.
+    onEditViewChanged: {
+        if (editView) {
+            if (editSession.begin(_handlerInUse))
+                _closePanelsFor("edit")
+            else
+                editView = false
+        } else {
+            editSession.end()
+        }
+    }
+    property QtObject editSession: EditSession {}
+    ConfigurationValue {
+        id: editPanelConfig
+        key: "/apps/parrotfish-keyboard/edit-panel"   // true (the default), false
+        defaultValue: true
+    }
+    readonly property var _handlerInUse: typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+    readonly property bool toolsBlocked: !!_handlerInUse && _handlerInUse.toolsBlocked === true
+    // A password field, also once shown.
+    readonly property bool passwordField: _fieldKind.password
     // Voice input's panel (voice/VoicePanel.qml) instead of the rows.
     property bool voiceView: false
+    onVoiceViewChanged: if (voiceView) _closePanelsFor("voice")
     // The voice package and its model are installed, and voice isn't off.
     // Not on the Chinese layout: the speech model has no Chinese.
     readonly property bool voiceEnabled: Voice.available && voiceConfig.value !== false && voiceConfig.value !== "false"
@@ -235,8 +276,10 @@ KeyboardLayout {
     readonly property bool layoutInUse: typeof keyboard !== "undefined" && keyboard.layout === parrotfishLayout
     onAutomaticCapitalsChanged: _updateAutocaps()
     onLayoutInUseChanged: {
-        if (!layoutInUse)
+        if (!layoutInUse) {
             emojiView = false
+            editView = false
+        }
         _updateAutocaps()
     }
     function _updateAutocaps() {
@@ -252,15 +295,17 @@ KeyboardLayout {
         key: "/apps/parrotfish-keyboard/automatic-capitals"   // true (the default), false
         defaultValue: true
     }
-    // Swiping off (also with swipe typing on): a drag threshold longer than
-    // the keyboard while a Parrotfish layout is shown, whichever handler the
-    // field gets. Jolla keeps neighbouring layouts loaded: all write the same value.
+    // Swiping off (also with swipe typing on, and while the text editing
+    // panel is open, where a held arrow's finger drifts): a drag threshold
+    // longer than the keyboard while a Parrotfish layout is shown, whichever
+    // handler the field gets. Jolla keeps neighbouring layouts loaded: all
+    // write the same value.
     readonly property real _dragThreshold: {
         if (typeof keyboard === "undefined")
             return 0
         var ours = keyboard.layout && keyboard.layout.arrangementKey !== undefined
-        return ours && (swipeConfig.value === "off" || swipeTyping) ? Math.max(keyboard.width, keyboard.height)
-                                                                    : _jollaDragThreshold
+        return ours && (swipeConfig.value === "off" || swipeTyping || keyboard.layout.editView === true)
+                ? Math.max(keyboard.width, keyboard.height) : _jollaDragThreshold
     }
     readonly property real _jollaDragThreshold: Theme.startDragDistance * 2   // jolla-keyboard.qml's
     on_DragThresholdChanged: _applyDragThreshold()
@@ -303,12 +348,20 @@ KeyboardLayout {
                 keyboard.autocaps = false
         }
         // Jolla's handlers have no emoji button to close the panel with.
-        onInputHandlerChanged: parrotfishLayout.emojiView = false
+        onInputHandlerChanged: {
+            parrotfishLayout.emojiView = false
+            parrotfishLayout.editView = false
+        }
     }
-    readonly property bool _rowsShown: !emojiView && !voiceView
+    readonly property bool _rowsShown: !emojiView && !voiceView && !editView
     // Read when the panel opens, so that they don't move while it's open.
     property var emojiRecent: []
-    onEmojiViewChanged: if (emojiView) emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+    onEmojiViewChanged: {
+        if (emojiView) {
+            emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+            _closePanelsFor("emoji")
+        }
+    }
     // An emoji typed (the handlers tell); not from the settings' preview
     // field (parrotfishNoLearning).
     function emojiUsed(emoji) {
@@ -667,6 +720,28 @@ KeyboardLayout {
         onCloseRequested: parrotfishLayout.emojiView = false
     }
 
+    EditPanel {
+        visible: parrotfishLayout.editView
+        keyHeight: parrotfishLayout.keyHeight
+        landscape: !parrotfishLayout.portraitMode
+        longPressDelay: parrotfishLayout.longPressDelay
+        height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
+        field: MInputMethodQuick
+        androidField: FieldText.android(MInputMethodQuick)
+        hasSelection: MInputMethodQuick.hasSelection
+        hidden: MInputMethodQuick.hiddenText || parrotfishLayout.passwordField
+        pasteEnabled: typeof keyboard !== "undefined" && keyboard.pasteEnabled === true
+        onPasteRequested: {
+            var handler = typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+            if (handler && typeof handler.pasteText === "function")
+                handler.pasteText(Clipboard.text)
+            else
+                MInputMethodQuick.sendCommit(Clipboard.text)
+        }
+        onKeysAboutToSend: parrotfishLayout.editSession.beforeKeys()
+        onCloseRequested: parrotfishLayout.editView = false
+    }
+
     VoicePanel {
         visible: parrotfishLayout.voiceView
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
@@ -702,6 +777,7 @@ KeyboardLayout {
         onActiveChanged: {
             if (!MInputMethodQuick.active) {
                 parrotfishLayout.emojiView = false
+                parrotfishLayout.editView = false
                 parrotfishLayout.voiceView = false
             }
         }

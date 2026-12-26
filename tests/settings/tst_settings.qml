@@ -518,6 +518,21 @@ Item {
             p.destroy()
         }
 
+        // On by default: the bar's edit button opens the panel.
+        function test_editPanelSwitch() {
+            var p = load("ParrotfishLayout.qml")
+            var edit = byLabel(p, "Text editing keys")
+            verify(edit !== null, "the switch")
+            verify(edit.checked, "on by default")
+            verify(edit.description.indexOf("Arrow keys, select, copy, cut and paste") === 0, edit.description)
+            verify(edit.description.indexOf("In Android apps only Backspace, Delete, Paste, Enter and space work") >= 0,
+                   edit.description)
+            edit.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/edit-panel"], false)
+            verify(!edit.checked)
+            p.destroy()
+        }
+
         // The page's Keys choice has the layout's rows (arrangements.js).
         function test_keySets() {
             var p = load("ParrotfishLanguages.qml")
@@ -603,6 +618,7 @@ Item {
             verify(p.text.indexOf("\nnumber-row false\n") >= 0, p.text)
             verify(p.text.indexOf("\nenabled_layouts ") >= 0, p.text)
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
+            verify(p.text.indexOf("\nedit-panel -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
             p.destroy()
         }

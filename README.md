@@ -32,6 +32,10 @@ What it adds to Jolla's keyboard:
   panel, with your recent emoji first, skin tones and gender forms on long
   press, in colour. Type an emoticon such as `:-)` and the button offers
   its emoji.
+- **Text editing keys.** A button in the bar opens a panel with arrow
+  keys, line and text start and end, select, select all, copy, cut, paste
+  and delete. Android apps take no cursor keys: there only Backspace,
+  Delete, Paste, Enter and space work.
 - **Voice input,** recognised on the phone (aarch64): hold the spacebar and lift the finger on the microphone. The
   text appears as you speak, phrase by phrase, and is typed when you tap ✓.
   Tap or drag over words and say the replacement; undo takes back the last
