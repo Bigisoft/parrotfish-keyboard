@@ -925,8 +925,8 @@
         <translation>Lastet ned: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Taleinndata trenger en talemodell, som lastes ned én gang fra Hugging Face (%1 MB). Ingenting annet bruker nettverket.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Taleinndata trenger en talemodell, som lastes ned én gang fra Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

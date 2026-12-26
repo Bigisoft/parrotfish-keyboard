@@ -927,8 +927,8 @@
         <translation>Скачано: %1 МБ</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Для голосового ввода нужна речевая модель, которая скачивается один раз с Hugging Face (%1 МБ). Больше ничто не использует сеть.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Для голосового ввода нужна речевая модель, которая скачивается один раз с Hugging Face (%1 МБ).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

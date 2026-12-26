@@ -925,8 +925,8 @@
         <translation>Ladattu: %1 Mt</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Puhesyöte tarvitsee puhemallin, joka ladataan kerran Hugging Facesta (%1 Mt). Mikään muu ei käytä verkkoa.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Puhesyöte tarvitsee puhemallin, joka ladataan kerran Hugging Facesta (%1 Mt).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

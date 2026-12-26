@@ -50,6 +50,17 @@ export PARROTFISH_CJK_HELPER=/bin/true
 # What the Chinese helper would have learned: its count.
 mkdir -p "$TMP/home/.local/share/parrotfish-keyboard/learning-zh-Hans"
 echo 3 > "$TMP/home/.local/share/parrotfish-keyboard/learning-zh-Hans/count"
+# Translation installed: the catalog, a helper that runs, and packs: de
+# current, nl an older model (an update), it damaged.
+cp "$SRC/data/translate.json" "$TMP/data/"
+export PARROTFISH_TRANSLATE_HELPER=/bin/true
+# A downloader that always fails, offline (no test downloads anything).
+printf '#!/bin/sh\necho "error network test"\nexit 1\n' > "$TMP/download"
+chmod +x "$TMP/download"
+export PARROTFISH_DOWNLOAD="$TMP/download"
+packs="$TMP/home/.local/share/parrotfish-keyboard/translate"
+python3 "$SRC/tests/translate/fakepack.py" "$packs" de it --damaged it
+python3 "$SRC/tests/translate/fakepack.py" "$packs" nl --version 0.1
 cp -r "$SRC/settings" "$TMP/settings"
 cp "$HERE/tst_settings.qml" "$SRC/layouts/parrotfish/arrangements.js" "$TMP/settings/"
 cd "$TMP/settings"

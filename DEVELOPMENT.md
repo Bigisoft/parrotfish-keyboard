@@ -21,7 +21,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 | `cjk/` | Chinese input (aarch64): the helper `parrotfish-cjk` (`helper/`: libime; its requests in `main.cpp`; `fakesession.cpp`, a few words, for the emulator); `fetch-deps.sh` downloads the pinned sources of fcitx5 (only its utility library is built) and libime into `deps/`, `patches/` are applied to them, `build-deps.sh` builds them (below); `licenses/` |
 | `translate/` | offline translation (aarch64): the helper `parrotfish-translate` (`helper/`: Mozilla's Bergamot engine; its requests in `main.cpp`; `engine-standin.cpp`, for the emulator and the tests); `fetch-deps.sh` downloads the engine's pinned sources into `deps/`, `patches/` are applied to them, `build-deps.sh` builds them (below); `licenses/` |
 | `helper-common/` | the helpers' line protocol (`protocol.h`) and seccomp network block (`sandbox.cpp`); `plugin/src/helperprocess.*` is the keyboard's side |
-| `downloader/` | `parrotfish-download`, the only program that uses the network, started by the settings: the speech model, the dictionaries and the pinyin data, as pinned, checked by SHA-256; its output in `main.cpp`; test `no-network` checks that the plugin and the keyboard's QML don't use the network |
+| `downloader/` | `parrotfish-download`, the only program that uses the network, started by the settings: the speech model, the dictionaries, the pinyin data and the translation packs, as pinned, checked by SHA-256; its output in `main.cpp`; test `no-network` checks that the plugin and the keyboard's QML don't use the network |
 | `settings/` | our section in Settings → Text input (`settings=` in both `.conf` files points to it, as XT9's does) |
 | `cli/` | `parrotfish`, a command that shows what the keyboard is learning (reads `learning.db`) |
 | `translations/` | the settings' and the voice panel's translations, `parrotfish-keyboard-<lang>.ts` (qsTr; the context is the QML file's name, a second argument tells gendered words apart: `qsTr("Off", "learning")`); new texts: `lupdate -no-obsolete -locations none settings handler layouts plugin/qml -ts translations/*.ts`, then translate them (Qt Linguist or by hand) and put back the SPDX header lupdate drops. Built with the SDK's Qt 5 `lrelease` (none on the PC: skipped), installed in `/usr/share/translations`, loaded by the plugin |
@@ -207,6 +207,15 @@ checks it against the pins and publishes it with the licence texts; commit
 its artifact `pinned` if it differs (the compressed files' hashes).
 `chinese-release.py fetch` gets the data back into `cjk/data/` for the
 offline package.
+
+The translation packs are Mozilla's files, pinned in `data/translate.json`
+(their paths, sizes and SHA-256, compressed and unpacked; test
+`translate-pinned`). Nothing is published for them: the phone downloads
+them from Mozilla. When Mozilla has new models, run the Translation catalog
+workflow (`tools/translate-catalog.py build`, about 2.5 GB of downloads),
+review its artifact and commit it. The Translation check workflow runs
+weekly: it builds the engine, translates with two real packs and checks
+that every pinned file is still there.
 
 ## Continuous integration and releases
 

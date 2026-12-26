@@ -100,6 +100,13 @@ Item {
                    .map(function(i) { return i.text })
         }
 
+        // A language's row in a section of the Translation page, shown.
+        function packRow(page, code, section) {
+            return find(page, function(i) {
+                return i.pack !== undefined && i.pack.code === code && i.section === section
+            })
+        }
+
         function init() {
             Dconf.values = {}
             MobileData.route = "wifi"
@@ -604,6 +611,65 @@ Item {
             verify(p.text.indexOf("\nenabled_layouts ") >= 0, p.text)
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
+            p.destroy()
+        }
+
+        // The translation packs (run.sh: de current, nl an update, it
+        // damaged).
+        function test_translatePage() {
+            var s = load("ParrotfishSettings.qml")
+            verify(byLabel(s, "Translation") !== null, "row shown when the helper is installed")
+            compare(byLabel(s, "Translation").value, "2 languages")
+            compare(s.translationText(0), "No languages")
+            compare(s.translationText(1), "1 language")
+            byLabel(s, "Translation").clicked(null)
+            verify(pageStack.pushed[pageStack.pushed.length - 1].indexOf("ParrotfishTranslate.qml") >= 0)
+            s.destroy()
+            var p = load("ParrotfishTranslate.qml")
+            compare(headers(p), ["Installed", "Updates", "Download"])
+            verify(packRow(p, "de", "installed") !== null)
+            verify(packRow(p, "de", "update") === null && packRow(p, "de", "download") === null)
+            verify(packRow(p, "nl", "installed") !== null)
+            verify(packRow(p, "nl", "update") !== null)
+            compare(packRow(p, "it", "installed").subtitle, "Damaged: tap to download again")
+            verify(packRow(p, "fr", "download") !== null && packRow(p, "fr", "installed") === null)
+            compare(packRow(p, "fr", "download").subtitle, "French · 52 MB")
+            verify(byLabel(p, "Translate while you type, on the phone.") !== null)
+            verify(byLabel(p, "Nothing you type is sent anywhere.") !== null)
+            verify(byLabel(p, "English is included with any language.") !== null)
+            verify(byLabel(p, "Between two languages other than English, the translation goes through English.") !== null)
+            verify(byLabel(p, "Models by Mozilla (Firefox Translations), MPL 2.0.") !== null)
+            // Delete asks first (remorse; not run: it would write a key).
+            Remorse.last = null
+            packRow(p, "de", "installed").removePack()
+            verify(Remorse.last !== null, "remorse first")
+            compare(Remorse.last.text, "Deleting Deutsch")
+            // A download that failed on Wi-Fi, then mobile data: the first
+            // tap still warns.
+            packRow(p, "es", "download").clicked(null)
+            tryCompare(packRow(p, "es", "download"), "subtitle", "No connection. Tap to continue")
+            MobileData.route = "cellular"
+            packRow(p, "es", "download").clicked(null)
+            compare(p.armed, "es")
+            compare(packRow(p, "es", "download").subtitle, "Mobile data: tap again to download (%1 MB)"
+                    .arg(p.megabytes(packRow(p, "es", "download").pack.downloadSize)))
+            compare(TranslatePacks.jobs["es"].state, "failed", "no new download")
+            compare(TranslatePacks.jobs["es"].error, "network test")
+            TranslatePacks.cancel("es")
+            packRow(p, "fr", "download").clicked(null)
+            compare(p.armed, "fr", "first tap on mobile data only warns")
+            compare(TranslatePacks.jobs["fr"], undefined)
+            compare(packRow(p, "fr", "download").subtitle, "Mobile data: tap again to download (52 MB)")
+            compare(p.errorText("space 130000000"), "Not enough space (needs 130 MB)")
+            compare(p.errorText("unavailable model.enfr.intgemm.alphas.bin"), "No longer available: update the keyboard")
+            compare(p.errorText("checksum x"), "The file did not match and was removed")
+            compare(p.errorText("network timeout"), "No connection. Tap to continue")
+            compare(p.errorText("write x"), "Could not write the files")
+            compare(p.jobText({"state": "verifying"}, 1), "Checking...")
+            compare(p.jobText({"state": "downloading", "received": 1500000, "total": 52000000}, 1), "1.5 of 52 MB")
+            // Until the downloader exits: failed with no error yet; then "".
+            compare(p.jobText({"state": "failed", "received": 0, "total": 0}, 52000000), "0.0 of 52 MB")
+            compare(p.jobText({"state": ""}, 1), "")
             p.destroy()
         }
 

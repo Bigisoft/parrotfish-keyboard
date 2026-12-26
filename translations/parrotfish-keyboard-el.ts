@@ -925,8 +925,8 @@
         <translation>Ελήφθησαν: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Η φωνητική εισαγωγή χρειάζεται ένα μοντέλο ομιλίας, που λαμβάνεται μία φορά από το Hugging Face (%1 MB). Τίποτε άλλο δεν χρησιμοποιεί το δίκτυο.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Η φωνητική εισαγωγή χρειάζεται ένα μοντέλο ομιλίας, που λαμβάνεται μία φορά από το Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

@@ -925,8 +925,8 @@
         <translation>Descargado: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>La entrada de voz necesita un modelo de voz, que se descarga una sola vez de Hugging Face (%1 MB). Nada más usa la red.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>La entrada de voz necesita un modelo de voz, que se descarga una sola vez de Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>
