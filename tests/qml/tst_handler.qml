@@ -2388,6 +2388,22 @@ Item {
             compare(MInputMethodQuick.committedText, "ecosia.org")
         }
 
+        // Split's middle column (suggestions, Paste) goes while a panel is
+        // open: over the voice panel it would cover the microphone.
+        function test_middleColumnUnderPanels() {
+            var c = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; MiddleColumn {'
+                + ' layout: QtObject { property bool emojiView: false; property bool voiceView: false } }', root)
+            compare(c.visible, true)
+            c.layout.voiceView = true
+            compare(c.visible, false, "voice input")
+            c.layout.voiceView = false
+            c.layout.emojiView = true
+            compare(c.visible, false, "emoji")
+            c.layout.emojiView = false
+            compare(c.visible, true)
+            c.destroy()
+        }
+
         // The emoji button follows the layout: none where it allows no emoji
         // (passwords), and only with a layout that has the panel.
         function test_emojiButtonAllowed() {
