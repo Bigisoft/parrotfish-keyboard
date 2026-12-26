@@ -25,7 +25,7 @@ Source0:    %{name}-%{version}.tar.bz2
 %endif
 %endif
 %if %{voice}
-%global voicelicense AND LGPL-3.0-or-later AND MIT
+%global voicelicense AND LGPL-3.0-or-later
 %endif
 # Chinese input: aarch64 only, libime and fcitx5-utils built from the
 # sources cjk/fetch-deps.sh downloads before the build; left out of Chum's
@@ -38,7 +38,7 @@ Source0:    %{name}-%{version}.tar.bz2
 %endif
 %if %{cjk}
 # libime's Boost headers, kenlm's MIT parts (THIRD-PARTY.md).
-%global cjklicense AND BSL-1.0%{!?voicelicense: AND MIT}
+%global cjklicense AND BSL-1.0
 %endif
 # Offline translation: aarch64 only, the helper linked with the engine
 # ci/build-translate-engine.sh built into translate/prebuilt before the
@@ -51,8 +51,8 @@ Source0:    %{name}-%{version}.tar.bz2
 %endif
 %if %{translate}
 # Bergamot's MPL-2.0, Marian's bundled zlib; LGPL-3.0-or-later for the
-# helper and MIT for Marian when voice hasn't named them (THIRD-PARTY.md).
-%global translatelicense AND MPL-2.0 AND Zlib%{!?voicelicense: AND LGPL-3.0-or-later AND MIT}
+# helper when voice hasn't named it (THIRD-PARTY.md).
+%global translatelicense AND MPL-2.0 AND Zlib%{!?voicelicense: AND LGPL-3.0-or-later}
 %endif
 # The emulator (i486, never released; not Chum's i486 builds): the layout
 # with a stand-in helper that speaks the protocol (cjk/helper/fakesession.cpp),
@@ -68,8 +68,9 @@ Source0:    %{name}-%{version}.tar.bz2
 %global translateui 1
 %endif
 %endif
-# After voicelicense: tags are read where they stand.
-License:    LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR%{?voicelicense: %{voicelicense}}%{?cjklicense: %{cjklicense}}%{?translatelicense: %{translatelicense}}
+# After voicelicense: tags are read where they stand. MIT: the update check
+# (update/), and parts of the voice, Chinese and translation libraries.
+License:    LGPL-2.1-or-later AND MIT AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR%{?voicelicense: %{voicelicense}}%{?cjklicense: %{cjklicense}}%{?translatelicense: %{translatelicense}}
 # The private libraries of voice (sherpa-onnx, onnxruntime) and Chinese
 # input (libime, fcitx5-utils) are neither provided to nor required from
 # other packages.
