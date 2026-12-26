@@ -54,6 +54,7 @@ Rectangle {
                         id: label
                         anchors.centerIn: parent
                         width: Math.min(implicitWidth, cell.width - 2 * Theme.paddingSmall)
+                        textFormat: Text.PlainText
                         text: model.text
                         color: touch.pressedCell === cell || model.index === 0 ? Theme.highlightColor
                                                                                : Theme.primaryColor

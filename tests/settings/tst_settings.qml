@@ -100,6 +100,11 @@ Item {
                    .map(function(i) { return i.text })
         }
 
+        // The shown text item that shows `text`.
+        function labelOf(item, text) {
+            return find(item, function(i) { return i.textFormat !== undefined && i.text === text })
+        }
+
         function init() {
             Dconf.values = {}
             MobileData.route = "wifi"
@@ -518,6 +523,34 @@ Item {
             p.destroy()
         }
 
+        // A learned word is shown as typed: no markup, no images fetched.
+        function test_learnedPlainText() {
+            var words = Qt.createQmlObject('import QtQuick 2.15; ListModel {'
+                + ' ListElement { word: "<b>x</b>"; language: "en"; languageName: "English" } }', root)
+            var p = load("ParrotfishLearned.qml", {"learned": words})
+            tryVerify(function() { return labelOf(p, "<b>x</b>") !== null }, 3000, "the word's label")
+            compare(labelOf(p, "<b>x</b>").textFormat, Text.PlainText)
+            p.destroy()
+            words.destroy()
+        }
+
+        // Names and texts from the data and the downloads are shown as they are.
+        function test_languagesPlainText() {
+            var p = load("ParrotfishLanguages.qml")
+            var en = row(p, "en")
+            verify(labelOf(en, en.language.name) !== null, "en's name")
+            compare(labelOf(en, en.language.name).textFormat, Text.PlainText, "en's name")
+            verify(labelOf(en, p.source(en.language)) !== null, "en's source")
+            compare(labelOf(en, p.source(en.language)).textFormat, Text.PlainText, "en's source")
+            var fr = row(p, "fr", true)
+            verify(labelOf(fr, fr.language.name) !== null, "fr's name")
+            compare(labelOf(fr, fr.language.name).textFormat, Text.PlainText, "fr's name")
+            var zh = find(p, function(i) { return i.code === "zh-Hans" && i.languagesPage !== undefined })
+            verify(zh !== null && labelOf(zh, ChineseData.name) !== null, "the pinyin data's name")
+            compare(labelOf(zh, ChineseData.name).textFormat, Text.PlainText, "the pinyin data's name")
+            p.destroy()
+        }
+
         // The page's Keys choice has the layout's rows (arrangements.js).
         function test_keySets() {
             var p = load("ParrotfishLanguages.qml")
@@ -552,8 +585,11 @@ Item {
             verify(headers(p).indexOf("Updates") >= 0, headers(p))
             verify(find(p, function(i) { return i.code === "zh-Hans" && i.get !== undefined }) !== null,
                    "the update row")
-            verify(find(p, function(i) { return i.code === "zh-Hans" && i.removeData !== undefined
-                                                && i.get === undefined }) !== null, "the installed row")
+            var installed = find(p, function(i) { return i.code === "zh-Hans" && i.removeData !== undefined
+                                                         && i.get === undefined })
+            verify(installed !== null, "the installed row")
+            verify(labelOf(installed, ChineseData.name) !== null, "its name")
+            compare(labelOf(installed, ChineseData.name).textFormat, Text.PlainText, "its name, as it is")
             verify(p.updateBytes >= ChineseData.downloadSize, p.updateBytes)
             p.destroy()
             var stamp = Qt.createQmlObject("import Nemo.Configuration 1.0; ConfigurationValue {"
@@ -604,6 +640,8 @@ Item {
             verify(p.text.indexOf("\nenabled_layouts ") >= 0, p.text)
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
+            verify(labelOf(p, p.text) !== null, "the text's label")
+            compare(labelOf(p, p.text).textFormat, Text.PlainText, "the text as it is")
             p.destroy()
         }
 

@@ -312,6 +312,7 @@ Item {
                     Label {
                         id: word
                         anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
                         text: modelData.text
                         font.pixelSize: Theme.fontSizeLarge
                         font.strikeout: kind === "removed"

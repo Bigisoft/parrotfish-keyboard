@@ -436,6 +436,45 @@ Item {
             view.destroy()
         }
 
+        // Chinese candidates and the grid's cells are shown as they are (no
+        // markup, no images fetched); the Latin bar keeps its styled text,
+        // which formatText() escapes.
+        function test_candidatesPlainText() {
+            function label(item) {
+                if (item.textFormat !== undefined && item.text === "<b>x</b>")
+                    return item
+                for (var i = 0; i < item.children.length; ++i) {
+                    var found = label(item.children[i])
+                    if (found)
+                        return found
+                }
+                return null
+            }
+            var delegates = ["PredictionDelegate", "PredictionColumnDelegate"]
+            for (var d = 0; d < delegates.length; ++d) {
+                var view = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; ListView {'
+                    + ' width: 300; height: 200; property bool canRemove: false; property bool showRemoveButton: false;'
+                    + ' property real _buttonMargin: 10; property real _maximumLabelWidth: 280;'
+                    + ' property QtObject handler: QtObject { function select(text, index) {}'
+                    + '   function formatText(text) { return text } }'
+                    + ' id: view; model: ListModel { ListElement { text: "<b>x</b>" } }'
+                    + ' property bool candidates: true;'
+                    + ' delegate: ' + delegates[d] + ' { height: 40; candidates: view.candidates } }', root)
+                tryVerify(function() { return view.itemAtIndex(0) !== null })
+                verify(label(view.itemAtIndex(0)) !== null, delegates[d] + ": the label")
+                compare(label(view.itemAtIndex(0)).textFormat, Text.PlainText, delegates[d] + ": a candidate")
+                view.candidates = false
+                compare(label(view.itemAtIndex(0)).textFormat, Text.StyledText, delegates[d] + ": a word")
+                view.destroy()
+            }
+            var grid = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; CandidateGrid {'
+                + ' width: 300; height: 200;'
+                + ' model: ListModel { ListElement { text: "<b>x</b>"; whole: false } } }', root)
+            tryVerify(function() { return label(grid) !== null })
+            compare(label(grid).textFormat, Text.PlainText, "the grid's cell")
+            grid.destroy()
+        }
+
         // After a pick, signs typed in a row stay together: the space moves
         // after the last one (word... and word?!), also with the space
         // before ! ? kept (mot ?!).
