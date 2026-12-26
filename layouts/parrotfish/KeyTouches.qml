@@ -18,8 +18,15 @@ Item {
     signal updated(var points)
     signal released(var points, bool canceled)
 
+    // Fingers down now: not those a layout swipe took (their release isn't reported).
+    readonly property int held: _down.length - _taken.length
+
     property var _down: []    // ids of the touches Jolla's area has
     property var _taken: []   // those of them a layout swipe may have taken
+    function reset() {
+        _down = []
+        _taken = []
+    }
 
     function _ids(points) {
         var ids = []
