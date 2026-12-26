@@ -214,6 +214,10 @@ update downloads nothing for them. The same by hand:
 languages-N out/`, then `gh release create languages-N out/* --latest=false`.
 The licence texts go as `THIRD-PARTY.md` and one `licenses.zip`.
 
+A fork that keeps the original's pins (`base` in both files) keeps using
+its releases: the release notes link there, and publishing a keyboard
+release attaches no language packages.
+
 The pinyin data is pinned the same way in `data/chinese.json` (release
 `chinese-N`, the four files' SHA-256, compressed and unpacked; test
 `chinese-pinned`). When the data changes (`tools/data/build-chinese.sh`):
