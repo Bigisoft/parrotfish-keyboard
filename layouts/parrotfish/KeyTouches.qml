@@ -20,6 +20,10 @@ Item {
 
     property var _down: []    // ids of the touches Jolla's area has
     property var _taken: []   // those of them a layout swipe may have taken
+    function reset() {
+        _down = []
+        _taken = []
+    }
 
     function _ids(points) {
         var ids = []

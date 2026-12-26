@@ -3,8 +3,8 @@
 //
 // The layout's pure parts (ctest: qml-layout): the arrangements with each
 // setting, the long-press menus, which handler serves a field, the slide on
-// the spacebar's numbers and how far it goes. run-layout.sh
-// puts layouts/parrotfish next to this file.
+// the spacebar's numbers and how far it goes, two taps read as one touch.
+// run-layout.sh puts layouts/parrotfish next to this file.
 import QtQuick 2.0
 import QtTest 1.0
 import "parrotfish"
@@ -842,5 +842,256 @@ TestCase {
         compare(log(), "u0", "it stays the drag's")
         jollaPager.interactive = true
         jollaArea.released(a)
+    }
+
+    // Two quick taps the touch panel reports as one touch: one finger that
+    // jumps from the first key to the second between two updates. A stand-in
+    // for Jolla's keyboard: keys 100 wide (q w e, a s d below them, then the
+    // spacebar), the press follows the finger, a new key types another
+    // finger's held letter, a release types the key, and the handler's slide
+    // correction types the landing key for a slide to a neighbour in its row.
+    QtObject {
+        id: splitArea
+        signal pressed(var touchPoints)
+        signal updated(var touchPoints)
+        signal released(var touchPoints)
+        signal canceled(var touchPoints)
+    }
+    Item {
+        id: splitKeyboard
+        property bool moving: false
+        property bool dragging: false
+        property bool interactive: true
+        property bool popperOpen: false   // a long press menu: the press stays
+        property string deadKeyAccent: ""
+        property QtObject lastPressedKey: null
+        property QtObject lastInitialKey: null
+        property QtObject inputHandler: QtObject { property QtObject pressedKey: null }
+        property string typed: ""
+        property var points: ({})
+        property list<QtObject> keys: [
+            QtObject { property string text: "q"; property int keyType: 1; property real x: 0; property real y: 0; property bool pressed },
+            QtObject { property string text: "w"; property int keyType: 1; property real x: 100; property real y: 0; property bool pressed },
+            QtObject { property string text: "e"; property int keyType: 1; property real x: 200; property real y: 0; property bool pressed },
+            QtObject { property string text: "a"; property int keyType: 1; property real x: 0; property real y: 100; property bool pressed },
+            QtObject { property string text: "s"; property int keyType: 1; property real x: 100; property real y: 100; property bool pressed },
+            QtObject { property string text: "d"; property int keyType: 1; property real x: 200; property real y: 100; property bool pressed },
+            QtObject { property string text: " "; property int keyType: 1; property real x: 0; property real y: 200; property bool pressed }
+        ]
+        function keyAt(x, y) {
+            if (x < 0 || x >= 300 || y < 0 || y >= 300)
+                return null
+            return y >= 200 ? keys[6] : keys[Math.floor(y / 100) * 3 + Math.floor(x / 100)]
+        }
+        function triggerKey(key) {
+            var initial = lastInitialKey
+            var slid = initial && initial !== key && lastPressedKey === key && initial.y === key.y
+                    && Math.abs(initial.x - key.x) === 100
+            typed += slid ? initial.text : key.text
+            inputHandler.pressedKey = null
+            key.pressed = false
+        }
+        function releasePrevious(id) {
+            for (var other in points) {
+                if (Number(other) !== id && points[other]) {
+                    triggerKey(points[other])
+                    delete points[other]
+                }
+            }
+        }
+        function press(id, x, y) {
+            var key = keyAt(x, y)
+            points[id] = key
+            lastPressedKey = key
+            lastInitialKey = key
+            releasePrevious(id)
+            inputHandler.pressedKey = key
+            splitArea.pressed([{ "pointId": id, "x": x, "y": y }])
+        }
+        function move(id, x, y) {
+            var key = keyAt(x, y)
+            if (points[id] !== undefined && key !== points[id] && !popperOpen) {
+                inputHandler.pressedKey = null
+                points[id] = key
+                lastPressedKey = key
+                releasePrevious(id)
+                inputHandler.pressedKey = key
+            }
+            splitArea.updated([{ "pointId": id, "x": x, "y": y }])
+        }
+        function release(id, x, y) {
+            if (points[id]) {
+                triggerKey(points[id])
+                deadKeyAccent = ""
+            }
+            delete points[id]
+            splitArea.released([{ "pointId": id, "x": x, "y": y }])
+        }
+    }
+    TapSplit {
+        id: tapSplit
+        area: splitArea
+        pager: splitKeyboard
+        jump: 75
+        characterKey: 1
+        stallLimit: 1000   // a slow test machine is no stall; see the stall case
+    }
+
+    function test_tapSplit() {
+        var k = splitKeyboard
+        function typed() {
+            var t = k.typed
+            k.typed = ""
+            return t
+        }
+
+        k.press(0, 50, 50)
+        k.release(0, 50, 50)
+        compare(typed(), "q", "a tap")
+
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        compare(k.typed, "q", "the first key typed at the jump")
+        verify(k.inputHandler.pressedKey === k.keys[2], "the second key is the one held")
+        verify(k.lastInitialKey === k.keys[2], "and the touch's landing key")
+        k.release(0, 250, 50)
+        compare(typed(), "qe", "both taps, in order")
+
+        k.press(0, 50, 50)
+        k.move(0, 150, 50)
+        k.release(0, 150, 50)
+        compare(typed(), "qw", "neighbours: the second key stays the second")
+
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        k.move(0, 150, 50)
+        k.release(0, 150, 50)
+        compare(typed(), "qew", "three taps in one touch")
+
+        k.press(0, 50, 50)
+        for (var x = 70; x <= 150; x += 20)
+            k.move(0, x, 50)
+        k.release(0, 150, 50)
+        compare(typed(), "q", "a slide to a neighbour stays one tap")
+
+        k.press(0, 10, 50)
+        k.move(0, 95, 50)
+        k.release(0, 95, 50)
+        compare(typed(), "q", "a jump within the key")
+
+        k.press(0, 50, 50)
+        k.move(0, 250, 250)
+        k.release(0, 250, 250)
+        compare(typed(), "q ", "a letter, then the spacebar")
+        k.press(0, 250, 250)
+        k.move(0, 250, 50)
+        k.release(0, 250, 50)
+        compare(typed(), "e", "not from the spacebar: it slides the cursor")
+
+        k.press(0, 50, 50)
+        k.move(0, 60, 150)
+        compare(k.typed, "", "a flick down may close the keyboard: no split")
+        k.release(0, 60, 150)
+        compare(typed(), "a")
+        k.press(0, 50, 150)
+        k.move(0, 60, 50)
+        k.release(0, 60, 50)
+        compare(typed(), "aq", "up is a jump")
+
+        k.press(0, 50, 50)
+        tapSplit._lastTick = Date.now() - 2000   // the keyboard was stalled
+        k.move(0, 250, 50)
+        compare(k.typed, "", "after a stall a jump may be a slide: no split")
+        k.release(0, 250, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        tapSplit._lastTick = Date.now() - 2000
+        tapSplit._tick()   // the late tick runs first, the batched update after it
+        k.move(0, 250, 50)
+        compare(k.typed, "", "a late tick marks the stall for the updates that follow it")
+        k.release(0, 250, 50)
+        typed()
+        tapSplit._stallAt = 0
+
+        k.press(0, 50, 50)
+        verify(tapSplit.ticking, "ticks while a finger is down")
+        tapSplit.active = false   // a layout swipe took the touch: no release comes
+        verify(!tapSplit.ticking, "hidden: no ticks")
+        tapSplit.active = true
+        k.release(0, 50, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        tapSplit._lastActivity = Date.now() - 2000
+        tapSplit._tick()
+        verify(!tapSplit.ticking, "a finger left alone stops the ticks")
+        k.move(0, 250, 50)
+        compare(k.typed, "", "the first update after that is no new tap")
+        verify(tapSplit.ticking, "and ticks again")
+        k.release(0, 250, 50)
+        typed()
+        tapSplit._stallAt = 0
+
+        k.deadKeyAccent = "x"
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        compare(k.deadKeyAccent, "", "the accent went with the first key")
+        k.release(0, 250, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        k.popperOpen = true
+        k.move(0, 250, 50)
+        compare(k.typed, "", "the press stayed: a menu is open")
+        k.popperOpen = false
+        k.release(0, 250, 50)
+        typed()
+
+        tapSplit.active = false
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        k.release(0, 250, 50)
+        compare(typed(), "e", "not this layout's touches")
+        tapSplit.active = true
+
+        k.press(0, 50, 50)
+        k.dragging = true
+        k.move(0, 250, 50)
+        k.dragging = false
+        compare(k.typed, "", "the layouts follow the finger: no taps")
+        k.release(0, 250, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        k.press(1, 150, 50)
+        compare(k.typed, "q", "the second finger types the first one's key")
+        k.move(1, 250, 50)
+        compare(k.typed, "qw", "each finger on its own")
+        k.release(1, 250, 50)
+        k.release(0, 50, 50)
+        compare(typed(), "qwe")
+
+        k.press(0, 50, 50)
+        k.press(1, 150, 50)
+        k.move(0, 160, 50)   // the typed finger's touch jumps onto the other's key
+        k.release(1, 160, 50)
+        k.release(0, 160, 50)
+        compare(typed(), "qw", "a finger already typed types nothing more")
+    }
+
+    // The layout hands TapSplit Jolla's keyboard: a property of its own
+    // named keyboard would read itself.
+    function test_tapSplitWiring() {
+        var x = new XMLHttpRequest()
+        x.open("GET", Qt.resolvedUrl("parrotfish/ParrotfishKeyboard.qml"), false)
+        x.send()
+        var text = x.responseText
+        var start = text.indexOf("readonly property Item _tapSplit: TapSplit {")
+        verify(start > 0, "the layout has a TapSplit")
+        var block = text.slice(start, text.indexOf("\n    }\n", start))
+        verify(/\n\s*pager: typeof keyboard !== "undefined" \? keyboard : null/.test(block), block)
+        verify(!/\n\s*keyboard:/.test(block), "no property named keyboard: " + block)
+        verify(text.indexOf("parrotfishLayout._tapSplit.reset()") > 0, "reset when the keyboard closes")
     }
 }
