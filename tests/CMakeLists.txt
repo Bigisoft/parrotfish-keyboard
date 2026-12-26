@@ -162,6 +162,11 @@ endif()
 add_test(NAME language-packages COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test-language-packages.py
          ${PROJECT_SOURCE_DIR})
 
+# An update applies with only the keyboard's service restarting (the spec's
+# %posttrans).
+add_test(NAME keyboard-restart COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test-keyboard-restart.py
+         ${PROJECT_SOURCE_DIR})
+
 # The corpus tools (tools/data/corpus-ngrams.py, corpus-forms.py) on made-up archives.
 add_test(NAME corpus-tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test-corpus-tools.py
          ${PROJECT_SOURCE_DIR})
