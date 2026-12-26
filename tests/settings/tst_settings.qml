@@ -626,6 +626,38 @@ Item {
             page.destroy()
         }
 
+        // Back to Jolla's keyboards asks first, then leaves only Jolla's
+        // layouts enabled and one of them in use; Restart keyboard is there.
+        function test_stockAndRestart() {
+            compare(KeySettings.stockLayouts(["en.qml", "parrotfish.qml", "bg.qml", "parrotfish_jcuken.qml"]),
+                    ["en.qml", "bg.qml"])
+            compare(KeySettings.stockLayouts(["parrotfish.qml"]), ["en.qml"], "none left: English")
+            compare(KeySettings.stockLayouts(undefined), ["en.qml"])
+            compare(KeySettings.stockLayouts(["emojis.qml", "parrotfish.qml"]), ["en.qml", "emojis.qml"],
+                    "only emoji left: English first, as Jolla's Keyboards page wants letters")
+            compare(KeySettings.stockActive(["en.qml", "bg.qml"], "bg.qml"), "bg.qml", "one of Jolla's in use: kept")
+            compare(KeySettings.stockActive(["emojis.qml", "bg.qml"], "parrotfish.qml"), "bg.qml", "else letters")
+            Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "bg.qml"],
+                            "/sailfish/text_input/active_layout": "parrotfish.qml"}
+            var s = load("ParrotfishSettings.qml")
+            verify(byLabel(s, "Restart keyboard") !== null)
+            Remorse.last = null
+            byLabel(s, "Back to Jolla's keyboards").clicked()
+            verify(Remorse.last !== null, "remorse first")
+            compare(Remorse.last.text, "Parrotfish keyboards off")
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "parrotfish.qml", "not before the timer")
+            Remorse.last.fn()
+            compare(Dconf.values["/sailfish/text_input/enabled_layouts"], ["en.qml", "bg.qml"])
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "en.qml")
+            Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "bg.qml"],
+                            "/sailfish/text_input/active_layout": "bg.qml"}
+            byLabel(s, "Back to Jolla's keyboards").clicked()
+            Remorse.last.fn()
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "bg.qml", "the one in use stays")
+            s.destroy()
+            Dconf.values = {}
+        }
+
         // Reset asks first (remorse), then unsets every key, hidden and
         // old ones too (run.sh seeds sticky-key and key-tuning, and checks
         // that nothing is left afterwards).

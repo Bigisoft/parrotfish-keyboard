@@ -5,6 +5,35 @@
 // The layout settings that the keyboard and the settings pages read alike;
 // the values are dconf's, as ConfigurationValue gives them.
 
+// Jolla's own layouts among the enabled ones (enabled_layouts), for going
+// back to them: English first when no letters are left (only emoji), as
+// Jolla's Keyboards page requires.
+function stockLayouts(enabled) {
+    var out = [], letters = false
+    for (var i = 0; enabled && i < enabled.length; ++i) {
+        var name = String(enabled[i])
+        if (name.indexOf("parrotfish") === 0)
+            continue
+        out.push(name)
+        if (name !== "emojis.qml")
+            letters = true
+    }
+    if (!letters)
+        out.unshift("en.qml")
+    return out
+}
+
+// The layout to use among `stock`: `current` if it is one of them (and not
+// emoji), else the first with letters.
+function stockActive(stock, current) {
+    if (current !== "emojis.qml" && stock.indexOf(current) >= 0)
+        return current
+    for (var i = 0; i < stock.length; ++i)
+        if (stock[i] !== "emojis.qml")
+            return stock[i]
+    return "en.qml"
+}
+
 // The sticky key (sticky: true, false).
 function stickyOn(value) {
     return value !== false && String(value) !== "false"

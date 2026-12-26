@@ -28,6 +28,12 @@ Column {
         defaultValue: []
     }
 
+    ConfigurationValue {
+        id: activeLayoutConfig
+        key: "/sailfish/text_input/active_layout"
+        defaultValue: ""
+    }
+
     SettingFlag { id: backspaceDrag; name: "backspace-drag"; byDefault: true }
     SettingFlag { id: spaceCursor; name: "space-cursor" }
     SettingFlag { id: spaceCursorRepeat; name: "space-cursor-repeat" }
@@ -177,6 +183,38 @@ Column {
             if (item.status !== undefined && item.backNavigation !== undefined)
                 return item
         return section
+    }
+
+    Item {
+        width: parent.width
+        height: Theme.paddingLarge
+    }
+
+    // A way out without typing: the keyboard started again, or Jolla's
+    // keyboards back in place of Parrotfish's.
+    Button {
+        anchors.horizontalCenter: parent.horizontalCenter
+        text: qsTr("Restart keyboard")
+        onClicked: info.restartKeyboard()
+    }
+
+    Item {
+        width: parent.width
+        height: Theme.paddingLarge
+    }
+
+    Button {
+        anchors.horizontalCenter: parent.horizontalCenter
+        text: qsTr("Back to Jolla's keyboards")
+        onClicked: Remorse.popupAction(section._page(), qsTr("Parrotfish keyboards off"), function() {
+            // Both read first: with no Parrotfish layout left, Jolla's page
+            // may drop this section.
+            var enabled = enabledLayoutsConfig, active = activeLayoutConfig
+            var stock = KeySettings.stockLayouts(enabled.value)
+            var use = KeySettings.stockActive(stock, String(active.value))
+            enabled.value = stock
+            active.value = use
+        })
     }
 
     Item {
