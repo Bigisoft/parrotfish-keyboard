@@ -19,6 +19,15 @@ function languageKeys(value, sticky) {
     return v === "true" ? "full" : v === "single" ? "single" : ""
 }
 
+// The number row in this orientation (number-row, number-row-landscape:
+// true, false; unset: on). Off in landscape: the digits stay behind ?123
+// when the phone is turned.
+function numberRowOn(value, landscapeValue, portrait) {
+    if (value === false || String(value) === "false")
+        return false
+    return portrait || landscapeValue !== false && String(landscapeValue) !== "false"
+}
+
 // The sticky key and the language keys on the left (added-keys-side); until
 // it is chosen, where 1.6.0 had a key that was on (sticky-side, language-keys-side).
 function keysLeft(side, sticky, languageKeysValue, oldStickySide, oldLanguageSide) {

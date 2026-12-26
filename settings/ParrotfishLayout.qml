@@ -137,6 +137,14 @@ Page {
                 }
             }
 
+            SettingSwitch {
+                key: "number-row-landscape"
+                defaultValue: true
+                visible: numberRowBox.on && !numberRowBox.numpad
+                text: qsTr("Number row in landscape")
+                description: qsTr("Off: digits behind the ?123 key while the phone is turned")
+            }
+
             ComboBox {
                 id: languageKeys
 
