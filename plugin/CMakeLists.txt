@@ -27,6 +27,8 @@ add_library(parrotfishkeyboard MODULE
     src/predictionengine.cpp
     src/storewriter.cpp
     src/swipetrail.cpp
+    src/translatepacks.cpp
+    src/translatestore.cpp
     src/voiceinput.cpp
     src/voicemodel.cpp
     src/chinesedata.cpp
@@ -42,6 +44,7 @@ target_compile_definitions(parrotfishkeyboard PRIVATE
     PARROTFISH_TRANSLATIONS_DIR="${CMAKE_INSTALL_FULL_DATADIR}/translations"
     PARROTFISH_LIBEXEC_DIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}/parrotfish-keyboard"
     PARROTFISH_VOICE_LIBEXEC_DIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}/parrotfish-keyboard-voice"
+    PARROTFISH_TRANSLATE_LIBEXEC_DIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}/parrotfish-keyboard-translate"
     QT_NO_CAST_FROM_ASCII)
 target_compile_options(parrotfishkeyboard PRIVATE -Wall -Wextra)
 

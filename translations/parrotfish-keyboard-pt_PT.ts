@@ -925,8 +925,8 @@
         <translation>Transferido: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>A entrada de voz precisa de um modelo de voz, transferido uma única vez do Hugging Face (%1 MB). Nada mais usa a rede.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>A entrada de voz precisa de um modelo de voz, transferido uma única vez do Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

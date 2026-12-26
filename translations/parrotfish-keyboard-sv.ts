@@ -925,8 +925,8 @@
         <translation>Nedladdad: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Röstinmatning kräver en talmodell som laddas ned en gång från Hugging Face (%1 MB). Inget annat använder nätverket.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Röstinmatning kräver en talmodell som laddas ned en gång från Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

@@ -925,8 +925,8 @@
         <translation>Gedownload: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Spraakinvoer heeft een spraakmodel nodig, eenmalig gedownload van Hugging Face (%1 MB). Verder gebruikt niets het netwerk.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Spraakinvoer heeft een spraakmodel nodig, eenmalig gedownload van Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

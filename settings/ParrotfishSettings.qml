@@ -171,6 +171,20 @@ Column {
         onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishVoice.qml"))
     }
 
+    // One apart: without an English catalog "%n languages" says "1 languages".
+    function translationText(n) {
+        return n === 0 ? qsTr("No languages", "translation")
+             : n === 1 ? qsTr("1 language", "translation")
+             : qsTr("%n languages", "translation", n)
+    }
+
+    ValueButton {
+        visible: TranslatePacks.available
+        label: qsTr("Translation")
+        value: section.translationText(TranslatePacks.installedCount)
+        onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishTranslate.qml"))
+    }
+
     // The page Jolla loaded this section into (for the remorse popup).
     function _page() {
         for (var item = section.parent; item; item = item.parent)
