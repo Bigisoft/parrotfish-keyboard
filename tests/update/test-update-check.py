@@ -80,7 +80,12 @@ class Check(unittest.TestCase):
         self.requests.append(request)
         answer = self.releases if "?" in request.full_url else self.latest
         if isinstance(answer, Exception):
-            raise answer
+            try:
+                raise answer
+            finally:
+                # or the exception's traceback keeps itself, and with it the
+                # checker's lock, until the next garbage collection
+                del answer
         return io.BytesIO(answer if isinstance(answer, bytes) else json.dumps(answer).encode())
 
     def check(self, now=True):
