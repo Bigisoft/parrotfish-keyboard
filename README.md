@@ -11,10 +11,11 @@ Better typing for the Sailfish OS keyboard, in several languages at once.
 switching keyboards again and again, often in the middle of a sentence.
 Parrotfish follows the language you are writing instead. And it stays just
 a keyboard: fully open source, it changes nothing in the system, sends
-nothing you type (it goes online for a download you start in the settings:
-a language, the Chinese data, the speech model or a translation pack, and
-once a day to ask whether a newer version is out, which you can turn off),
-and leaves out everything that isn't about typing.
+nothing you type, and leaves out everything that isn't about typing. It
+goes online for a download you start in the settings (a language, the
+Chinese data, the speech model or a translation pack), and once a day to
+ask GitHub whether there is a newer version, sending nothing about you; you
+can switch that off with *Check for updates* in the settings.
 
 What it adds to Jolla's keyboard:
 
@@ -183,10 +184,10 @@ rm -r ~/.local/share/parrotfish-keyboard
 
 - **Nothing you type leaves the phone.** The keyboard itself never connects
   to the internet. One access is not started by you: once a day a separate
-  program asks GitHub's public API for the newest release (see *Update
-  notices*; no account, nothing about you or the phone is sent beyond what
-  any request shows, and you can turn it off). The other is a download you
-  start in the settings:
+  program asks GitHub whether there is a newer version. It sends nothing
+  about you and needs no account; GitHub sees the request, as any request.
+  Switch it off with *Check for updates* in the settings (see *Update
+  notices*). Everything else is a download you start in the settings:
   languages from Parrotfish's GitHub releases, the speech model from
   Hugging Face, translation packs from Mozilla. A separate program
   downloads them, and accepts only the files this version lists, checked

@@ -933,8 +933,8 @@
         <translation>Heruntergeladen: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Die Spracheingabe braucht ein Sprachmodell, das einmalig von Hugging Face geladen wird (%1 MB). Sonst nutzt nichts das Netzwerk.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Die Spracheingabe braucht ein Sprachmodell, das einmalig von Hugging Face geladen wird (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

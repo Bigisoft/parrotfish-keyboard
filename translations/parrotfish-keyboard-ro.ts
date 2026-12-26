@@ -935,8 +935,8 @@
         <translation>Descărcat: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Dictarea vocală are nevoie de un model de vorbire, descărcat o singură dată de pe Hugging Face (%1 MB). Nimic altceva nu folosește rețeaua.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Dictarea vocală are nevoie de un model de vorbire, descărcat o singură dată de pe Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

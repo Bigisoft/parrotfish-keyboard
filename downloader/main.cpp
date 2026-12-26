@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 ccontino84
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
-// parrotfish-download: Parrotfish's only program that uses the network,
-// started by the settings.
+// parrotfish-download: the program that downloads, started by the settings.
+// The only other one that uses the network is the daily update check
+// (update/sfupdate-check).
 //   parrotfish-download voice MODEL_DIR
 //     The speech model, from the sherpa-onnx project's Hugging Face
 //     repository at a pinned revision. MODEL_DIR/revision is written last:

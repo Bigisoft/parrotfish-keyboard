@@ -929,8 +929,8 @@
         <translation>已下载：%1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>语音输入需要一个语音模型，只需从 Hugging Face 下载一次（%1 MB）。其他功能均不使用网络。</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>语音输入需要一个语音模型，只需从 Hugging Face 下载一次（%1 MB）。</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

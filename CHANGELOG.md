@@ -15,6 +15,9 @@ notices.
   version; tap it to open the release page. Nothing is downloaded or
   installed. Turn it off with *Check for updates* in the settings (one
   switch for this keyboard and the other add-ons from the same author).
+- The voice page no longer says that nothing else uses the network.
+- The language packages' links in the release text point to the original
+  project's releases, which have them.
 
 ## 1.6.2.5 (2026-12-25)
 

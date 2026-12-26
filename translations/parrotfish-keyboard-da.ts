@@ -933,8 +933,8 @@
         <translation>Hentet: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Taleindtastning kræver en talemodel, som hentes én gang fra Hugging Face (%1 MB). Intet andet bruger netværket.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Taleindtastning kræver en talemodel, som hentes én gang fra Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

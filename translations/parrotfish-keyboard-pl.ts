@@ -935,8 +935,8 @@
         <translation>Pobrano: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Wprowadzanie głosowe wymaga modelu mowy, pobieranego jednorazowo z Hugging Face (%1 MB). Nic innego nie korzysta z sieci.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Wprowadzanie głosowe wymaga modelu mowy, pobieranego jednorazowo z Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

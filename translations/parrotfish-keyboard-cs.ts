@@ -935,8 +935,8 @@
         <translation>Staženo: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Hlasové zadávání potřebuje řečový model, který se jednou stáhne z Hugging Face (%1 MB). Nic jiného síť nepoužívá.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Hlasové zadávání potřebuje řečový model, který se jednou stáhne z Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

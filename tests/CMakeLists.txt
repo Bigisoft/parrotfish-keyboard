@@ -188,7 +188,8 @@ if(PARROTFISH_PLUGIN)
                                      $<TARGET_FILE:parrotfish-download>)
 endif()
 
-# The keyboard itself has no network access (only parrotfish-download).
+# The keyboard itself has no network access (parrotfish-download and the
+# update check are programs of their own).
 if(PARROTFISH_PLUGIN)
     add_test(NAME no-network COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no-network.py
                                      $<TARGET_FILE:parrotfishkeyboard> ${PROJECT_SOURCE_DIR})

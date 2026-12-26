@@ -937,8 +937,8 @@
         <translation>Preneseno: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Glasovni vnos potrebuje govorni model, ki se enkrat prenese s Hugging Face (%1 MB). Nič drugega ne uporablja omrežja.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Glasovni vnos potrebuje govorni model, ki se enkrat prenese s Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

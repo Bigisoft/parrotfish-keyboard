@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """The keyboard itself never connects to the internet (README, Safety):
 its plugin calls no network function and its QML makes no web requests.
-Only parrotfish-download, started by the settings, uses the network.
+Only parrotfish-download, started by the settings, and the daily update
+check (update/sfupdate-check), a program of its own, use the network.
 
 usage: no-network.py PLUGIN_SO SOURCE_DIR
 """

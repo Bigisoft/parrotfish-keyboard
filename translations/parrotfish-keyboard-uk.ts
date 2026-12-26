@@ -935,8 +935,8 @@
         <translation>Завантажено: %1 МБ</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Для голосового введення потрібна мовна модель, яку один раз завантажують із Hugging Face (%1 МБ). Більше ніщо не використовує мережу.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Для голосового введення потрібна мовна модель, яку один раз завантажують із Hugging Face (%1 МБ).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>
