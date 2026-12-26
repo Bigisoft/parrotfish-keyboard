@@ -203,6 +203,187 @@ Item {
             p.destroy()
         }
 
+        function test_toolsTapCounts() {
+            verify(Tools.tapCounts(true, 500))
+            verify(!Tools.tapCounts(true, 199), "a character key just before")
+            verify(Tools.tapCounts(true, 200))
+            verify(!Tools.tapCounts(false, 500), "the touch started elsewhere")
+            verify(!Tools.tapCounts(false, 100000))
+            verify(Tools.tapCounts(true, -1), "no character key yet")
+            verify(Tools.tapCounts(true, undefined))
+            compare(Tools.tapQuietMs, 200)
+        }
+
+        function test_toolsOpenTool() {
+            compare(Tools.openTool(true, false, false), "emoji")
+            compare(Tools.openTool(false, true, false), "voice")
+            compare(Tools.openTool(false, false, true), "edit", "the text editing panel")
+            compare(Tools.openTool(false, false, false), "")
+            compare(Tools.openTool(true, true, false), "voice", "voice lights its key over a panel")
+            compare(Tools.openTool(false, true, true), "voice")
+        }
+
+        // One panel at a time: opening one closes the layout's others
+        // (voice is the handler's to end, never closed from here).
+        function test_toolsPanelsClosedBy() {
+            compare(Tools.panelsClosedBy("voice"), ["emoji", "edit"], "voice closes them all")
+            compare(Tools.panelsClosedBy("emoji"), ["edit"])
+            compare(Tools.panelsClosedBy("edit"), ["emoji"], "the text editing panel")
+            compare(Tools.panelsClosedBy(""), [])
+            compare(Tools.panelsClosedBy("nothing"), [])
+        }
+
+        function test_toolsIcon() {
+            compare(Tools.icon("edit"), "icon-m-text-input")
+            compare(Tools.icon("voice"), "icon-m-mic")
+            compare(Tools.icon("more"), "icon-m-menu")
+            compare(Tools.icon("emoji"), "", "drawn as an emoji")
+            compare(Tools.icon("nothing"), "")
+        }
+
+        // The smart bar's tool line: only the entries of `tools`, in order;
+        // unset: every tool.
+        function test_toolsLine() {
+            var all = {"emoji": true, "edit": true, "voice": true}
+            var full = ["emoji", "edit", "voice"]
+            compare(Tools.defaultOrder, "emoji edit voice")
+            compare(Tools.line("", all), full, "unset: every tool")
+            compare(Tools.line(undefined, all), full)
+            compare(Tools.line(null, all), full)
+            compare(Tools.line("  ", all), full, "blank is unset")
+            compare(Tools.line("voice emoji", all), ["voice", "emoji"], "set: only those, the order kept")
+            compare(Tools.line("emoji nothing emoji more voice", all), ["emoji", "voice"],
+                    "unknown, duplicate and the menu key dropped")
+            compare(Tools.line("voice edit", {"edit": true, "voice": "true"}), ["edit"],
+                    "available only when true")
+            compare(Tools.line("", {"edit": true}), ["edit"])
+            compare(Tools.line("", {}), [], "nothing available")
+            compare(Tools.line("", undefined), [])
+            compare(Tools.line("more nothing", all), [], "set, with no tool in it")
+        }
+
+        function test_toolsQuick() {
+            compare(Tools.quick(["voice", "emoji"]), "voice", "the first of the line")
+            compare(Tools.quick(Tools.line("emoji edit", {"edit": true})), "edit", "the first available")
+            compare(Tools.quick([]), "")
+        }
+
+        // The settings' Quick tool: the value with that tool first.
+        function test_toolsWithQuick() {
+            compare(Tools.withQuick("emoji edit voice", "voice"), "voice emoji edit",
+                    "the rest kept in order")
+            compare(Tools.withQuick("emoji voice", "edit"), "edit emoji voice", "a hidden tool joins")
+            compare(Tools.withQuick("emoji nothing more emoji voice", "voice"), "voice emoji",
+                    "unknown ids and duplicates dropped")
+            compare(Tools.withQuick("", "voice"), "voice emoji edit", "unset: all")
+            compare(Tools.withQuick(undefined, "emoji"), "emoji edit voice")
+            compare(Tools.withQuick("voice emoji", "nothing"), "voice emoji", "no such tool")
+            compare(Tools.withQuick("voice emoji", "more"), "voice emoji")
+            compare(Tools.withQuick("nothing more", "edit"), "edit", "set, with no tool in it: only the chosen")
+        }
+
+        // What ends the bar in Typing.
+        function test_toolsControls() {
+            compare(Tools.controls(["emoji", "edit"]), {"quick": "emoji", "end": "toggle"})
+            compare(Tools.controls(["voice", "emoji", "edit"]), {"quick": "voice", "end": "toggle"})
+            compare(Tools.controls(["edit"]), {"quick": "", "end": "edit"}, "one tool: no toggle")
+            compare(Tools.controls([]), {"quick": "", "end": ""}, "none: nothing")
+        }
+
+        // The bar's mode: the first rule that matches, in this order.
+        function test_toolsMode() {
+            var every = {"blocked": true, "deleting": true, "panelOpen": true, "latched": true,
+                         "appSuggestions": true, "hint": true, "dismissed": true, "emptyField": true,
+                         "predicts": false, "toggle": true}
+            // The mode with everything that holds, the names in `off` flipped.
+            function mode(off) {
+                var s = {}
+                for (var key in every)
+                    s[key] = every[key]
+                for (var i = 0; i < off.length; ++i)
+                    s[off[i]] = !every[off[i]]
+                return Tools.mode(s)
+            }
+            compare(mode([]), "typing", "blocked over everything")
+            compare(mode(["deleting"]), "typing", "blocked alone")
+            compare(mode(["blocked"]), "typing", "a Backspace drag alone")
+            compare(mode(["blocked", "deleting"]), "panel", "a panel over the latch")
+            compare(mode(["blocked", "deleting", "panelOpen"]), "tools", "the latch over app suggestions")
+            compare(mode(["blocked", "deleting", "panelOpen", "latched"]), "typing", "app suggestions and hint")
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "hint"]), "typing", "app suggestions")
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions"]), "typing", "the hint")
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint"]), "typing",
+                    "the automatic line dismissed")
+            var auto = ["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed"]
+            compare(mode(auto), "tools", "an empty field that never predicts")
+            compare(mode(auto.concat("predicts")), "tools", "an empty field")
+            compare(mode(auto.concat("emptyField")), "tools", "no prediction here")
+            compare(mode(auto.concat("emptyField", "predicts")), "typing")
+            compare(Tools.mode({}), "typing", "nothing said: predicts")
+
+            // No tool line without the toggle (one tool or none): never
+            // "tools"; a panel still shows its close control.
+            var tools = {"one": ["edit"], "none": []}
+            for (var name in tools) {
+                var toggle = Tools.controls(tools[name]).end === "toggle"
+                compare(Tools.mode({"toggle": toggle, "emptyField": true, "predicts": true}), "typing",
+                        name + ": an empty field")
+                compare(Tools.mode({"toggle": toggle, "predicts": false}), "typing", name + ": no prediction")
+                compare(Tools.mode({"toggle": toggle, "latched": true, "predicts": true}), "typing",
+                        name + ": the latch")
+                compare(Tools.mode({"toggle": toggle, "panelOpen": true}), "panel", name + ": a panel")
+            }
+        }
+
+        // The automatic line dismissed by its end control: Typing
+        // in the empty field or the field that never predicts, until the
+        // layout clears it; the latch, a panel and blocked still win.
+        function test_toolsModeDismissed() {
+            var auto = {"toggle": true, "emptyField": true, "predicts": true}
+            compare(Tools.mode(auto), "tools", "the automatic line")
+            auto.dismissed = true
+            compare(Tools.mode(auto), "typing", "dismissed")
+            compare(Tools.mode({"toggle": true, "predicts": false, "dismissed": true}), "typing",
+                    "a field that never predicts")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "latched": true}), "tools",
+                    "the toggle opens the line again")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "panelOpen": true}), "panel",
+                    "a panel still shows its line")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "latched": true,
+                                "blocked": true}), "typing", "blocked still wins")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": false}), "tools", "cleared")
+        }
+
+        // The next character key returns to Typing; other keys don't.
+        function test_toolsLatchAfterKey() {
+            var character = 1, shift = 2, backspace = 3
+            compare(Tools.latchAfterKey(true, character, character), false)
+            compare(Tools.latchAfterKey(true, shift, character), true)
+            compare(Tools.latchAfterKey(true, backspace, character), true)
+            compare(Tools.latchAfterKey(false, character, character), false)
+            compare(Tools.latchAfterKey(false, shift, character), false)
+        }
+
+        function test_toolsEndIcon() {
+            compare(Tools.endIcon("typing", "toggle"), "icon-m-menu")
+            compare(Tools.endIcon("tools", "toggle"), "icon-m-keyboard", "closes the line")
+            compare(Tools.endIcon("panel", "toggle"), "icon-m-keyboard", "closes the panel")
+            compare(Tools.endIcon("typing", "edit"), "icon-m-text-input", "the single tool")
+            compare(Tools.endIcon("panel", "edit"), "icon-m-keyboard")
+            compare(Tools.endIcon("typing", "emoji"), "", "drawn as an emoji")
+            compare(Tools.endIcon("typing", ""), "")
+        }
+
+        // Slots at least square and at most 1.15 wide; past that the line
+        // scrolls (count slots wider than the bar).
+        function test_toolsSlotWidth() {
+            compare(Tools.slotWidth(6, 1080, 160), 180, "an even share")
+            fuzzyCompare(Tools.slotWidth(2, 1080, 160), 184, 0.001, "at most 1.15 of the height")
+            compare(Tools.slotWidth(7, 1080, 160), 160, "at least square")
+            verify(7 * Tools.slotWidth(7, 1080, 160) > 1080, "scrolls")
+            verify(6 * Tools.slotWidth(6, 1080, 160) <= 1080, "fits")
+        }
+
         function test_typingAids() {
             var p = load("ParrotfishTyping.qml")
             compare(byLabel(p, "Typing aids").value, "2 on", "the default")
