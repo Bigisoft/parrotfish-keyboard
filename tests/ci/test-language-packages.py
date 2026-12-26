@@ -39,14 +39,19 @@ class LanguagePackages(unittest.TestCase):
         for script in ("languages-release.py", "chinese-release.py"):
             shutil.copy(SOURCE / "tools/data" / script, self.dir / "tools/data")
         self.pin({"it": {"tag": "languages-10"}, "en": {"tag": "languages-9"}})
-        (self.dir / "data/chinese.json").write_text('{"tag": "chinese-3"}')
+        self.pin_chinese()
         (self.dir / "bin/gh").write_text(GH)
         (self.dir / "bin/gh").chmod(0o755)
         for name in [rpm(p, "2.0.0") for p in PACKAGES] + ["parrotfish-keyboard-2.0.0-1.aarch64.rpm"]:
             (self.dir / "rpms" / name).touch()
 
-    def pin(self, languages):
-        (self.dir / "data/dictionaries.json").write_text(json.dumps({"languages": languages}))
+    def pin(self, languages, repository="owner/name"):
+        base = f"https://github.com/{repository}/releases/download"
+        (self.dir / "data/dictionaries.json").write_text(json.dumps({"base": base, "languages": languages}))
+
+    def pin_chinese(self, repository="owner/name"):
+        base = f"https://github.com/{repository}/releases/download"
+        (self.dir / "data/chinese.json").write_text(json.dumps({"base": base, "tag": "chinese-3"}))
 
     def run_script(self, *args, cwd=None):
         env = dict(os.environ, PATH=f"{self.dir}/bin:{os.environ['PATH']}", RELEASES=f"{self.dir}/releases",
@@ -103,6 +108,31 @@ class LanguagePackages(unittest.TestCase):
         self.assertEqual(out.returncode, 0)
         for tag in ("languages-10", "chinese-3"):
             self.assertIn(f"[{tag}](https://github.com/owner/name/releases/tag/{tag})", out.stdout)
+
+    # A fork whose dictionaries are another repository's releases: the notes
+    # link there, and there is nothing to add them to here.
+    def test_links_to_the_repository_that_has_the_packages(self):
+        self.pin({"it": {"tag": "languages-10"}}, "original/project")
+        self.pin_chinese("original/project")
+        out = self.run_script("links")
+        self.assertEqual(out.returncode, 0)
+        for tag in ("languages-10", "chinese-3"):
+            self.assertIn(f"[{tag}](https://github.com/original/project/releases/tag/{tag})", out.stdout)
+        self.assertNotIn("owner/name", out.stdout)
+
+    def test_nothing_attached_to_another_repositorys_releases(self):
+        self.pin({"it": {"tag": "languages-4"}}, "original/project")
+        self.pin_chinese("original/project")
+        out = self.run_script("attach", str(self.dir / "rpms"))
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("original/project", out.stdout)
+        self.assertEqual(self.files("languages-10") | self.files("chinese-3"), set())
+
+    def test_own_releases_beside_another_repositorys(self):
+        self.pin_chinese("original/project")
+        self.assertEqual(self.attach(), 0)
+        self.assertEqual(len(self.files("languages-10")), 4)
+        self.assertEqual(self.files("chinese-3"), set())
 
 
 unittest.main()
