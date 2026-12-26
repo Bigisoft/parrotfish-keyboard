@@ -721,6 +721,14 @@
             <numerusform>%n til</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Søg efter opdateringer</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Spørger en gang om dagen GitHub, om der er kommet en nyere version af dette tastatur eller af de andre tilføjelser fra samme udvikler, og viser en notifikation. Gælder dem alle.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -925,8 +933,8 @@
         <translation>Hentet: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Taleindtastning kræver en talemodel, som hentes én gang fra Hugging Face (%1 MB). Intet andet bruger netværket.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Taleindtastning kræver en talemodel, som hentes én gang fra Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

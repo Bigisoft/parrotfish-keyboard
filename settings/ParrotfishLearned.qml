@@ -52,6 +52,7 @@ Page {
                         width: parent.width - 2 * x
                         anchors.verticalCenter: parent.verticalCenter
                         truncationMode: TruncationMode.Fade
+                        textFormat: Text.PlainText
                         text: modelData.name
                         color: languageItem.highlighted ? Theme.highlightColor : Theme.primaryColor
                     }
@@ -126,6 +127,7 @@ Page {
                 width: parent.width - 2 * x
                 anchors.verticalCenter: parent.verticalCenter
                 truncationMode: TruncationMode.Fade
+                textFormat: Text.PlainText
                 text: model.word
                 color: item.highlighted ? Theme.highlightColor : Theme.primaryColor
             }

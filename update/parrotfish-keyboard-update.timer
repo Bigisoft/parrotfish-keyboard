@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Nikola K
+# SPDX-License-Identifier: MIT
+[Unit]
+Description=Daily check for a newer version of parrotfish-keyboard
+
+[Timer]
+Unit=parrotfish-keyboard-update.service
+OnStartupSec=10min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=user-session.target

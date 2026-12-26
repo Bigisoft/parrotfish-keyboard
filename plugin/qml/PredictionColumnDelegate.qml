@@ -35,7 +35,7 @@ PredictionItem {
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
-        textFormat: delegate.candidates ? Text.AutoText : Text.StyledText
+        textFormat: delegate.candidates ? Text.PlainText : Text.StyledText   // words: formatText() escapes them
         fontSizeMode: Text.HorizontalFit
     }
 

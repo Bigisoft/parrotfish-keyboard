@@ -722,6 +722,14 @@
             <numerusform>Включено: %n</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Проверять обновления</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Раз в день спрашивает у GitHub, вышла ли новая версия этой клавиатуры или других дополнений того же автора, и показывает уведомление. Действует для всех.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -927,8 +935,8 @@
         <translation>Скачано: %1 МБ</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>Для голосового ввода нужна речевая модель, которая скачивается один раз с Hugging Face (%1 МБ). Больше ничто не использует сеть.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>Для голосового ввода нужна речевая модель, которая скачивается один раз с Hugging Face (%1 МБ).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

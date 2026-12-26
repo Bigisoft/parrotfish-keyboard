@@ -5,7 +5,10 @@ Emoticons 1.0 emoticons.js
 Clock 1.0 clock.js
 FieldText 1.0 fieldtext.js
 KeySettings 1.0 keysettings.js
-EmojiBarButton 1.0 EmojiBarButton.qml
+ClipboardHistory 1.0 clipboardhistory.js
+Tools 1.0 tools.js
+ClipboardBarButton 1.0 ClipboardBarButton.qml
+EditBarButton 1.0 EditBarButton.qml
 BarHint 1.0 BarHint.qml
 CandidateGrid 1.0 CandidateGrid.qml
 GridButton 1.0 GridButton.qml
@@ -17,3 +20,8 @@ PredictionItem 1.0 PredictionItem.qml
 PredictionDelegate 1.0 PredictionDelegate.qml
 PredictionColumnDelegate 1.0 PredictionColumnDelegate.qml
 MiddleColumn 1.0 MiddleColumn.qml
+StripField 1.0 StripField.qml
+LiveOutput 1.0 LiveOutput.qml
+TranslateSession 1.0 TranslateSession.qml
+ToolSlot 1.0 ToolSlot.qml
+ToolsBar 1.0 ToolsBar.qml

@@ -28,6 +28,12 @@ Column {
         defaultValue: []
     }
 
+    ConfigurationValue {
+        id: activeLayoutConfig
+        key: "/sailfish/text_input/active_layout"
+        defaultValue: ""
+    }
+
     SettingFlag { id: backspaceDrag; name: "backspace-drag"; byDefault: true }
     SettingFlag { id: spaceCursor; name: "space-cursor" }
     SettingFlag { id: spaceCursorRepeat; name: "space-cursor-repeat" }
@@ -171,12 +177,74 @@ Column {
         onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishVoice.qml"))
     }
 
+    // One apart: without an English catalog "%n languages" says "1 languages".
+    function translationText(n) {
+        return n === 0 ? qsTr("No languages", "translation")
+             : n === 1 ? qsTr("1 language", "translation")
+             : qsTr("%n languages", "translation", n)
+    }
+
+    ValueButton {
+        visible: TranslatePacks.available
+        label: qsTr("Translation")
+        value: section.translationText(TranslatePacks.installedCount)
+        onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishTranslate.qml"))
+    }
+
+    // The daily check for a newer release (update/sfupdate-check), one switch
+    // for all of the author's add-ons; not part of Reset.
+    ConfigurationValue {
+        id: updateChecks
+        key: "/apps/sfupdate/enabled"
+        defaultValue: true
+    }
+
+    TextSwitch {
+        text: qsTr("Check for updates")
+        description: qsTr("Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.")
+        automaticCheck: false
+        checked: updateChecks.value !== false && updateChecks.value !== "false"
+        onClicked: updateChecks.value = !checked
+    }
+
     // The page Jolla loaded this section into (for the remorse popup).
     function _page() {
         for (var item = section.parent; item; item = item.parent)
             if (item.status !== undefined && item.backNavigation !== undefined)
                 return item
         return section
+    }
+
+    Item {
+        width: parent.width
+        height: Theme.paddingLarge
+    }
+
+    // A way out without typing: the keyboard started again, or Jolla's
+    // keyboards back in place of Parrotfish's.
+    Button {
+        anchors.horizontalCenter: parent.horizontalCenter
+        text: qsTr("Restart keyboard")
+        onClicked: info.restartKeyboard()
+    }
+
+    Item {
+        width: parent.width
+        height: Theme.paddingLarge
+    }
+
+    Button {
+        anchors.horizontalCenter: parent.horizontalCenter
+        text: qsTr("Back to Jolla's keyboards")
+        onClicked: Remorse.popupAction(section._page(), qsTr("Parrotfish keyboards off"), function() {
+            // Both read first: with no Parrotfish layout left, Jolla's page
+            // may drop this section.
+            var enabled = enabledLayoutsConfig, active = activeLayoutConfig
+            var stock = KeySettings.stockLayouts(enabled.value)
+            var use = KeySettings.stockActive(stock, String(active.value))
+            enabled.value = stock
+            active.value = use
+        })
     }
 
     Item {

@@ -8,12 +8,16 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import com.meego.maliitquick 1.0
 import Nemo.Configuration 1.0
+import com.jolla.keyboard 1.0
 import Parrotfish.Keyboard 1.0
 import "../.."
 import "arrangements.js" as Arrangements
 import "handlerchoice.js" as HandlerChoice
 import "emoji"
+import "translate"
 import "voice"
+import "clipboard"
+import "edit"
 
 KeyboardLayout {
     id: parrotfishLayout
@@ -29,7 +33,8 @@ KeyboardLayout {
     readonly property var numpad: arrangement.numpad ? arrangement.numpad : Arrangements.numpad
     onNumpadChanged: if (_numpadKeys.length > 0) _buildNumpad()
     // The number row, number-row-height percent as tall as the other rows.
-    readonly property bool numberRowOn: !numpadOn && (numberRowConfig.value === true || numberRowConfig.value === "true")
+    readonly property bool numberRowOn: !numpadOn && KeySettings.numberRowOn(numberRowConfig.value,
+                                                                            numberRowLandscapeConfig.value, portraitMode)
     readonly property int numberRowPercent: {
         var p = parseInt(numberRowHeightConfig.value)
         return p >= 40 && p <= 100 ? p : 75
@@ -208,14 +213,144 @@ KeyboardLayout {
     // again: Jolla reads a key's `active` only then).
     readonly property bool emojiAllowed: !_fieldKind.password
                                          && MInputMethodQuick.contentType === Maliit.FreeTextContentType
+    // Split landscape's emoji key (EmojiButtonKey) is there: a hold on it
+    // opens the tool line. Without it the middle column has a toggle.
+    readonly property bool splitEmojiKey: splitActive && emojiAllowed
     onEmojiAllowedChanged: {
         if (!emojiAllowed)
             emojiView = false
         if (splitActive)
             _relayoutLater.restart()
     }
+    // The clipboard history (clipboard/ClipboardPanel.qml) instead of the rows,
+    // while the switch is on: not in password fields, nor where the app
+    // doesn't take pasting.
+    property bool clipboardView: false
+    readonly property bool clipboardHistoryOn: clipboardHistoryConfig.value === true
+                                               || clipboardHistoryConfig.value === "true"
+    readonly property bool clipboardAllowed: clipboardHistoryOn && !_fieldKind.password
+                                             && !MInputMethodQuick.extensions.pasteDisabled
+    onClipboardAllowedChanged: if (!clipboardAllowed) clipboardView = false
+    onClipboardViewChanged: if (clipboardView) _closePanelsFor("clipboard")
+    // One panel at a time (Tools.panelsClosedBy): two would stack, the
+    // keyboard twice as tall.
+    function _closePanelsFor(opened) {
+        var closed = Tools.panelsClosedBy(opened)
+        if (closed.indexOf("emoji") >= 0)
+            emojiView = false
+        if (closed.indexOf("clipboard") >= 0)
+            clipboardView = false
+        if (closed.indexOf("edit") >= 0)
+            editView = false
+        if (closed.indexOf("translate") >= 0 && translateSession)
+            translateSession.end()
+    }
+    // The text editing panel (edit/EditPanel.qml) instead of the rows, while
+    // its switch is on, not during voice input nor a Chinese composition
+    // (toolsBlocked). The bar's edit button opens it. Open, the handler
+    // treats it as the slide on the spacebar: the word being typed goes in
+    // as typed, and no word is taken back while the cursor moves.
+    property bool editView: false
+    readonly property bool editPanelOn: editPanelConfig.value !== false && editPanelConfig.value !== "false"
+    readonly property bool editAllowed: editPanelOn && !toolsBlocked
+    onEditAllowedChanged: if (!editAllowed) editView = false
+    // Asked first (EditSession): refused, the panel stays shut and the
+    // other panels stay open.
+    onEditViewChanged: {
+        if (editView) {
+            if (editSession.begin(_handlerInUse))
+                _closePanelsFor("edit")
+            else
+                editView = false
+        } else {
+            editSession.end()
+        }
+    }
+    property QtObject editSession: EditSession {}
+    ConfigurationValue {
+        id: editPanelConfig
+        key: "/apps/parrotfish-keyboard/edit-panel"   // true (the default), false
+        defaultValue: true
+    }
+    // Where the bar ends, from the layout's top (the Chinese candidate grid).
+    readonly property int barBottom: splitActive ? 0 : Theme.itemSizeSmall
+    useTopItem: !splitActive
+    readonly property var _handlerInUse: typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+
+    // The smart bar's state (plugin/qml/ToolsBar.qml in the handlers' bars
+    // reads it, the rules are tools.js). The tool line: the tools setting's
+    // entries available here (Tools.line); a password field: edit only. The
+    // clipboard and editing panels close the translation strip and drop its
+    // text: left out while it is open.
+    readonly property var toolsLine: Tools.line(toolsConfig.value, {
+        "emoji": emojiAllowed, "clipboard": clipboardAllowed && !stripOpen, "edit": editPanelOn && !stripOpen,
+        "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function",
+        "translate": Translator.available && translateAllowed && !!translateSession && !!_handlerInUse
+                     && typeof _handlerInUse.translateBegin === "function"
+    })
+    // The tool whose panel (or the translation strip) is open: lit in the line.
+    readonly property string openTool: Tools.openTool(emojiView, clipboardView, voiceView, editView, stripOpen)
+    readonly property bool toolsBlocked: !!_handlerInUse && _handlerInUse.toolsBlocked === true
+    // The bar's quick slot and end control on the added keys' side.
+    readonly property bool toolsLeft: _keysLeft
+    // The tool line asked for with the toggle (the bar sets it): until the
+    // next character key, another field or the keyboard hides.
+    property bool toolsLatched: false
+    // The automatic tool line (an empty field, a field that never predicts)
+    // closed with its end control (the bar sets it): until another field,
+    // the keyboard hides, the field is emptied, the translation strip opens
+    // or closes or another layout is shown; not on every key.
+    property bool toolsDismissed: false
+    // When a character key was last pressed (Clock, ms): a tool tap this
+    // soon is a stray hit (Tools.tapCounts).
+    property double lastCharacterPress: 0
+    // The handler's fact, as its bar has it: the field it types into (the
+    // strip's while it is open) reported that it holds nothing, and nothing
+    // was sent since.
+    readonly property bool _fieldEmpty: !!_handlerInUse && _handlerInUse.fieldEmpty === true
+    on_FieldEmptyChanged: if (_fieldEmpty) toolsDismissed = false
+    function runTool(tool, held) {
+        if (tool === "emoji") {
+            emojiView = !emojiView
+        } else if (tool === "clipboard") {
+            clipboardView = !clipboardView
+        } else if (tool === "edit") {
+            editView = !editView
+        } else if (tool === "voice") {
+            if (_handlerInUse && typeof _handlerInUse.startVoice === "function")
+                _handlerInUse.startVoice()
+        } else if (tool === "translate") {
+            if (translateSession.open)
+                translateSession.end()
+            else if (toolsLine.indexOf("translate") >= 0)
+                translateSession.begin(_handlerInUse)
+        }
+    }
+    ConfigurationValue {
+        id: toolsConfig
+        key: "/apps/parrotfish-keyboard/tools"   // tool ids, space separated ("": Tools.defaultOrder)
+        defaultValue: ""
+    }
+    // For the handler's clipboard history: a password field, also once shown.
+    readonly property bool passwordField: _fieldKind.password
+    // The strip's field became one, by its hints alone too (the session
+    // hears only of hidden text): closed, nothing more is sent.
+    onPasswordFieldChanged: if (passwordField && translateSession) translateSession.drop()
+    ConfigurationValue {
+        id: clipboardHistoryConfig
+        key: "/apps/parrotfish-keyboard/clipboard-history"   // false (the default), true
+        defaultValue: false
+    }
     // Voice input's panel (voice/VoicePanel.qml) instead of the rows.
     property bool voiceView: false
+    // Here, not in runTool: the handler sets it, also when voice comes back.
+    // The strip's language picker closes too (the strip stays).
+    onVoiceViewChanged: {
+        if (voiceView) {
+            _closePanelsFor("voice")
+            pickerOpen = false
+        }
+    }
     // The voice package and its model are installed, and voice isn't off.
     // Not on the Chinese layout: the speech model has no Chinese.
     readonly property bool voiceEnabled: Voice.available && voiceConfig.value !== false && voiceConfig.value !== "false"
@@ -235,8 +370,13 @@ KeyboardLayout {
     readonly property bool layoutInUse: typeof keyboard !== "undefined" && keyboard.layout === parrotfishLayout
     onAutomaticCapitalsChanged: _updateAutocaps()
     onLayoutInUseChanged: {
-        if (!layoutInUse)
+        if (!layoutInUse) {
             emojiView = false
+            clipboardView = false
+            editView = false
+            toolsLatched = false
+            toolsDismissed = false
+        }
         _updateAutocaps()
     }
     function _updateAutocaps() {
@@ -252,15 +392,17 @@ KeyboardLayout {
         key: "/apps/parrotfish-keyboard/automatic-capitals"   // true (the default), false
         defaultValue: true
     }
-    // Swiping off (also with swipe typing on): a drag threshold longer than
-    // the keyboard while a Parrotfish layout is shown, whichever handler the
-    // field gets. Jolla keeps neighbouring layouts loaded: all write the same value.
+    // Swiping off (also with swipe typing on, and while the text editing
+    // panel is open, where a held arrow's finger drifts), and swiping on until
+    // the shown layout's SwipeGate opens: a drag threshold longer than the
+    // keyboard while a Parrotfish layout is shown, whichever handler the field
+    // gets. Jolla keeps neighbouring layouts loaded: all write the same value.
     readonly property real _dragThreshold: {
         if (typeof keyboard === "undefined")
             return 0
         var ours = keyboard.layout && keyboard.layout.arrangementKey !== undefined
-        return ours && (swipeConfig.value === "off" || swipeTyping) ? Math.max(keyboard.width, keyboard.height)
-                                                                    : _jollaDragThreshold
+        return ours && (swipeConfig.value === "off" || swipeTyping || keyboard.layout.editView === true || keyboard.layout.swipeOpen !== true)
+                ? Math.max(keyboard.width, keyboard.height) : _jollaDragThreshold
     }
     readonly property real _jollaDragThreshold: Theme.startDragDistance * 2   // jolla-keyboard.qml's
     on_DragThresholdChanged: _applyDragThreshold()
@@ -303,12 +445,27 @@ KeyboardLayout {
                 keyboard.autocaps = false
         }
         // Jolla's handlers have no emoji button to close the panel with.
-        onInputHandlerChanged: parrotfishLayout.emojiView = false
+        onInputHandlerChanged: {
+            parrotfishLayout.emojiView = false
+            parrotfishLayout.clipboardView = false
+            parrotfishLayout.editView = false
+        }
     }
-    readonly property bool _rowsShown: !emojiView && !voiceView
+    readonly property bool _rowsShown: !emojiView && !voiceView && !clipboardView && !editView && !pickerOpen
+    // The strip's language picker (translate/LanguageGrid.qml) instead of
+    // the rows, and the side it picks: "from" or "to".
+    property bool pickerOpen: false
+    property string pickerSide: "from"
+    onPickerOpenChanged: if (pickerOpen) emojiView = false
     // Read when the panel opens, so that they don't move while it's open.
     property var emojiRecent: []
-    onEmojiViewChanged: if (emojiView) emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+    onEmojiViewChanged: {
+        if (emojiView) {
+            pickerOpen = false
+            emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
+            _closePanelsFor("emoji")
+        }
+    }
     // An emoji typed (the handlers tell); not from the settings' preview
     // field (parrotfishNoLearning).
     function emojiUsed(emoji) {
@@ -413,13 +570,68 @@ KeyboardLayout {
         _scaleKeyHeight()
         updateSizes()
     }
+    // The rows the landscape cap counts: the letter rows, the bottom row and
+    // the number row's share.
+    readonly property real _keyRows: (arrangement && arrangement.rows ? arrangement.rows.length : 3) + 1
+                                     + (numberRowOn ? numberRowPercent / 100 : 0)
+    on_KeyRowsChanged: {
+        if (!portraitMode && (keyHeightPercent > 100 || stripOpen)) {
+            _scaleKeyHeight()
+            updateSizes()
+        }
+    }
+    // Jolla's updateSizes() sets keyHeight before splitActive: the cap is
+    // worked out again with the right bar (none when split), before the rows
+    // are sized.
+    onSplitActiveChanged: _scaleKeyHeight()
     onSpaceWidthPercentChanged: updateSizes()
     // Not a child: the layout sizes every child as a row.
     readonly property Item plainHandler: ParrotfishPlainHandler {}
     // Not a child either.
     readonly property Item _fieldKind: FieldKind { field: MInputMethodQuick }
+    // Not a child either: layout swipes only for a deliberate swipe.
+    readonly property Item _swipeGate: SwipeGate {
+        active: parrotfishLayout.layoutInUse
+        pager: typeof keyboard !== "undefined" ? keyboard : null
+        distance: typeof keyboard !== "undefined"
+                  ? Math.max(parrotfishLayout._jollaDragThreshold * 2, Math.min(keyboard.width, keyboard.height) / 10)
+                  : 100
+    }
+    readonly property bool swipeOpen: _swipeGate.open
+    // Not a child either: two quick taps read as one touch type both keys.
+    // Swipe typing reads a jump its own way.
+    readonly property Item _tapSplit: TapSplit {
+        active: parrotfishLayout.layoutInUse && !parrotfishLayout.swipeTyping
+        pager: typeof keyboard !== "undefined" ? keyboard : null
+        jump: typeof keyboard !== "undefined" ? 0.75 * keyboard.width / 10 : 100   // most of a key
+        characterKey: KeyType.CharacterKey
+    }
     // The layout's own handler, served or not (the plain one swipes with it).
     readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
+    // The translation strip's session (plugin/qml/TranslateSession.qml); not a child.
+    readonly property QtObject translateSession: TranslateSession {
+        inUse: parrotfishLayout.layoutInUse
+        onOpenChanged: parrotfishLayout._stripToggled()
+    }
+    // The strip's height: two rows in portrait, one in landscape.
+    readonly property real stripHeight: (portraitMode ? 2 : 1) * Theme.itemSizeExtraSmall
+    readonly property bool stripOpen: !!translateSession && translateSession.open
+    // Opening it closes the panels (Tools.panelsClosedBy); in landscape the
+    // rows get lower. While it is open split's edit and clipboard buttons
+    // hide.
+    function _stripToggled() {
+        toolsDismissed = false   // another field
+        if (translateSession.open)
+            _closePanelsFor("translate")
+        else
+            pickerOpen = false
+        _scaleKeyHeight()
+        updateSizes()
+    }
+    // The strip can open: not in a password field, and not with a handler
+    // that can't type into it (pinyin).
+    readonly property bool translateAllowed: !_fieldKind.password && ownHandler !== undefined
+                                             && typeof ownHandler.translateBegin === "function"
     // A password, or a field that says only Latin belongs.
     readonly property bool latinField: _fieldKind.password || _fieldKind.latinOnly
     // Swipe typing in the plain handler's fields (handlerchoice.js).
@@ -567,13 +779,13 @@ KeyboardLayout {
 
     ConfigurationValue {
         id: keyHeightConfig
-        key: "/apps/parrotfish-keyboard/key-height"   // portrait: 80-100 (default 85)
+        key: "/apps/parrotfish-keyboard/key-height"   // portrait: 80-130 (default 85)
         defaultValue: ""
     }
 
     ConfigurationValue {
         id: keyHeightLandscapeConfig
-        key: "/apps/parrotfish-keyboard/key-height-landscape"   // 80-100 (default 100)
+        key: "/apps/parrotfish-keyboard/key-height-landscape"   // 80-130 (default 100)
         defaultValue: ""
     }
 
@@ -586,6 +798,12 @@ KeyboardLayout {
     ConfigurationValue {
         id: numberRowConfig
         key: "/apps/parrotfish-keyboard/number-row"   // true, false
+        defaultValue: true
+    }
+
+    ConfigurationValue {
+        id: numberRowLandscapeConfig
+        key: "/apps/parrotfish-keyboard/number-row-landscape"   // true, false
         defaultValue: true
     }
 
@@ -604,6 +822,24 @@ KeyboardLayout {
     // Not one of Jolla's rows, whose sizing doesn't fit a shorter row: placed
     // by _placeNumbers().
     readonly property int _numberRowHeight: numberRowOn ? Math.round(keyHeight * numberRowPercent / 100) : 0
+
+    // The next character key ends the latched tool line (Tools.latchAfterKey)
+    // and stamps the press for the tap rule. Only while this layout is shown.
+    Connections {
+        target: parrotfishLayout.layoutInUse ? keyboard : null
+        onLastPressedKeyChanged: {
+            var key = keyboard.lastPressedKey
+            if (!key)
+                return
+            if (key.keyType === KeyType.CharacterKey)
+                parrotfishLayout.lastCharacterPress = Clock.now()
+            parrotfishLayout.toolsLatched = Tools.latchAfterKey(parrotfishLayout.toolsLatched, key.keyType,
+                                                                KeyType.CharacterKey)
+        }
+    }
+
+    // First of the layout's own rows: above the rows, under Jolla's bar.
+    TranslateStrip { layout: parrotfishLayout }
 
     Item {
         id: numberRow
@@ -667,8 +903,53 @@ KeyboardLayout {
         onCloseRequested: parrotfishLayout.emojiView = false
     }
 
+    ClipboardPanel {
+        visible: parrotfishLayout.clipboardView
+        keyHeight: parrotfishLayout.keyHeight
+        landscape: !parrotfishLayout.portraitMode
+        longPressDelay: parrotfishLayout.longPressDelay
+        height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
+        onPicked: {
+            var handler = typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+            if (handler && typeof handler.pasteText === "function")
+                handler.pasteText(text)
+            else
+                MInputMethodQuick.sendCommit(text)
+            parrotfishLayout.clipboardView = false
+        }
+        onCloseRequested: parrotfishLayout.clipboardView = false
+    }
+
+    EditPanel {
+        visible: parrotfishLayout.editView
+        keyHeight: parrotfishLayout.keyHeight
+        landscape: !parrotfishLayout.portraitMode
+        longPressDelay: parrotfishLayout.longPressDelay
+        height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
+        field: MInputMethodQuick
+        androidField: FieldText.android(MInputMethodQuick)
+        hasSelection: MInputMethodQuick.hasSelection
+        hidden: MInputMethodQuick.hiddenText || parrotfishLayout.passwordField
+        pasteEnabled: typeof keyboard !== "undefined" && keyboard.pasteEnabled === true
+        onPasteRequested: {
+            var handler = typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+            if (handler && typeof handler.pasteText === "function")
+                handler.pasteText(Clipboard.text)
+            else
+                MInputMethodQuick.sendCommit(Clipboard.text)
+        }
+        onKeysAboutToSend: parrotfishLayout.editSession.beforeKeys()
+        onCloseRequested: parrotfishLayout.editView = false
+    }
+
     VoicePanel {
         visible: parrotfishLayout.voiceView
+        height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
+    }
+
+    LanguageGrid {
+        visible: parrotfishLayout.pickerOpen
+        layout: parrotfishLayout
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
     }
 
@@ -699,9 +980,20 @@ KeyboardLayout {
 
     Connections {
         target: MInputMethodQuick
+        // Another field: the tool line as the field asks for it.
+        onFocusTargetChanged: {
+            parrotfishLayout.toolsLatched = false
+            parrotfishLayout.toolsDismissed = false
+        }
         onActiveChanged: {
             if (!MInputMethodQuick.active) {
+                parrotfishLayout.toolsLatched = false
+                parrotfishLayout.toolsDismissed = false
+                parrotfishLayout._swipeGate.reset()
+                parrotfishLayout._tapSplit.reset()
                 parrotfishLayout.emojiView = false
+                parrotfishLayout.clipboardView = false
+                parrotfishLayout.editView = false
                 parrotfishLayout.voiceView = false
             }
         }
@@ -1002,15 +1294,21 @@ KeyboardLayout {
         }
     }
 
-    // A row height setting (50-100 percent), else `fallback`.
+    // A row height setting (50-130 percent), else `fallback`.
     function _percent(value, fallback) {
         var p = parseInt(value)
-        return p >= 50 && p <= 100 ? p : fallback
+        return p >= 50 && p <= 130 ? p : fallback
     }
 
     function _scaleKeyHeight() {
         var jolla = portraitMode ? geometry.keyHeightPortrait : geometry.keyHeightLandscape
-        var scaled = Math.round(jolla * keyHeightPercent / 100)
+        // The translation strip (not yet a session while loading): one row
+        // where it counts, landscape; the only row besides the bar. Not
+        // stripHeight, which may not have followed a rotation yet.
+        var strip = translateSession && translateSession.open ? Theme.itemSizeExtraSmall : 0
+        var scaled = KeySettings.keyHeight(jolla, keyHeightPercent, portraitMode,
+                                           Math.min(Screen.width, Screen.height),
+                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows, strip)
         if (keyHeight !== scaled)
             keyHeight = scaled
     }

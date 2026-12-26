@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QtDebug>
 
@@ -81,7 +82,7 @@ QStringList KeyboardInfo::settingKeys()
 {
     return {QStringLiteral("languages"), QStringLiteral("autocorrect"),
             QStringLiteral("learning"), QStringLiteral("number-row"), QStringLiteral("number-row-height"),
-            QStringLiteral("numpad"),
+            QStringLiteral("number-row-landscape"), QStringLiteral("numpad"),
             QStringLiteral("sticky"), QStringLiteral("sticky-key"), QStringLiteral("sticky-side"),
             QStringLiteral("added-keys-side"), QStringLiteral("swipe"), QStringLiteral("swipe-typing"),
             QStringLiteral("backspace-drag"), QStringLiteral("space-cursor"),
@@ -90,7 +91,8 @@ QStringList KeyboardInfo::settingKeys()
             QStringLiteral("key-height"), QStringLiteral("key-height-landscape"), QStringLiteral("key-gap"),
             QStringLiteral("space-width"), QStringLiteral("long-press-delay"), QStringLiteral("long-press-accent"),
             QStringLiteral("key-fill"), QStringLiteral("key-border"), QStringLiteral("accent-tint"),
-            QStringLiteral("long-press-hint"),
+            QStringLiteral("long-press-hint"), QStringLiteral("clipboard-history"),
+            QStringLiteral("edit-panel"), QStringLiteral("tools"),
             QStringLiteral("automatic-capitals"), QStringLiteral("double-space-period"),
             QStringLiteral("space-before-punctuation"), QStringLiteral("replace-emoticons"), QStringLiteral("voice")};
 }
@@ -136,6 +138,14 @@ QString KeyboardInfo::diagnostics() const
     lines << QString();
     lines << LearningStore(LearningStore::defaultPath(), LearningStore::ReadOnly).summary();
     return lines.join(QLatin1Char('\n'));
+}
+
+void KeyboardInfo::restartKeyboard() const
+{
+    if (!QProcess::startDetached(QStringLiteral("systemctl"),
+                                 {QStringLiteral("--user"), QStringLiteral("restart"),
+                                  QStringLiteral("maliit-server.service")}))
+        qWarning("parrotfish: the keyboard was not restarted");
 }
 
 void KeyboardInfo::resetSettings() const

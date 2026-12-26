@@ -26,13 +26,21 @@ InputHandler {
 
     readonly property string language: keyboard.language
     property string preedit
+    // The field typed into: the app's (MInputMethodQuick), or the translation
+    // strip's while it is open.
+    readonly property QtObject field: keyboard.layout && keyboard.layout.translateSession && keyboard.layout.translateSession.open ? keyboard.layout.translateSession.field : MInputMethodQuick
+    // Typing into the translation strip (TranslateSession): nothing typed
+    // reaches the app, nothing is learned.
+    readonly property bool translating: field !== MInputMethodQuick
+    // The language being typed (pt_BR: pt), for the strip's From.
+    readonly property string typingLanguage: predictionEngine.leadingLanguage.split("_")[0]
 
-    readonly property bool showApplicationSuggestions: (MInputMethodQuick.surroundingText.length + preedit.length) < 1
+    readonly property bool showApplicationSuggestions: (field.surroundingText.length + preedit.length) < 1
                                                        && suggestionModel.count > 0
     readonly property string combinedText: {
         if (showApplicationSuggestions) {
-            var surrounding = MInputMethodQuick.surroundingText
-            var position = MInputMethodQuick.cursorPosition
+            var surrounding = field.surroundingText
+            var position = field.cursorPosition
             return surrounding.substr(0, position) + preedit + surrounding.substr(position)
         }
 
@@ -137,7 +145,20 @@ InputHandler {
     property string _voiceBefore: ""
     property string _voicePrefix: ""
     readonly property bool voiceActive: Voice.state !== "off"
-    readonly property bool _emptyField: preedit === "" && MInputMethodQuick.surroundingText === ""
+    // The smart bar's tools are off meanwhile (the layout's toolsBlocked).
+    readonly property bool toolsBlocked: voiceActive
+    readonly property bool _emptyField: preedit === "" && field.surroundingText === ""
+    // The field reported that it is empty (one that reports nothing is not
+    // known to be), and nothing was sent since: the smart bar's automatic
+    // tool line, and the layout's dismissal of it.
+    // Not through _emptyField: as a report comes in, that one may still
+    // hold its last value when _sentUnreported goes.
+    readonly property bool fieldEmpty: field.surroundingTextValid && field.surroundingText === "" && preedit === ""
+                                       && !_sentUnreported
+    // Text was sent to the field and no report came since. A terminal's
+    // empty reports tell nothing: there until another field, or the
+    // keyboard is hidden.
+    property bool _sentUnreported: false
 
     // The layout's arrangement (qwerty, azerty, jcuken...): the language it
     // was last used for is remembered per layout.
@@ -159,6 +180,7 @@ InputHandler {
         // A field can ask not to be learned from (the settings' preview); what
         // is typed in a terminal are commands, or a password.
         learnPaused: !!MInputMethodQuick.extensions.parrotfishNoLearning || fieldWriter.maybeTerminal()
+                     || inputHandler.translating
         slipsConfig: {
             var layout = keyboard.layout
             if (!layout || layout.keyHeightPercent === undefined)
@@ -171,6 +193,44 @@ InputHandler {
         onLeadingLanguageChanged: inputHandler._updateSpacebar()
         // New parameters reset the engine: pass the keys again.
         onStrengthChanged: inputHandler._probeLayout = null
+    }
+
+    // The clipboard history (ClipboardHistory): every copy on the phone is
+    // kept while the switch is on, except while a password field is open (the
+    // keyboard can't tell where a copy came from); off, or when no Latin
+    // Parrotfish layout is left (this handler goes), it is forgotten.
+    readonly property bool clipboardHistoryOn: clipboardHistoryConfig.value === true
+                                               || clipboardHistoryConfig.value === "true"
+    onClipboardHistoryOnChanged: if (!clipboardHistoryOn) ClipboardHistory.clear()
+    Component.onDestruction: ClipboardHistory.clear()
+    // A password field (also a shown one: the layout remembers it) or one
+    // with the hidden-text or sensitive-data hint.
+    function _clipboardSensitive() {
+        if (!MInputMethodQuick.active)
+            return false
+        var e = MInputMethodQuick.extensions
+        var hints = e ? e["maliit-inputmethod-hints"] : undefined
+        return field.hiddenText || (typeof hints === "number" && (hints & 0x3) !== 0)
+               || (keyboard.layout && keyboard.layout.passwordField === true)
+    }
+    // An hour is an hour also when the panel isn't opened.
+    Timer {
+        interval: 60000
+        repeat: true
+        running: inputHandler.clipboardHistoryOn
+        onTriggered: ClipboardHistory.prune(Clock.now())
+    }
+    ConfigurationValue {
+        id: clipboardHistoryConfig
+        key: "/apps/parrotfish-keyboard/clipboard-history"   // false (the default), true
+        defaultValue: false
+    }
+    Connections {
+        target: Clipboard
+        onTextChanged: {
+            if (inputHandler.clipboardHistoryOn && !inputHandler._clipboardSensitive())
+                ClipboardHistory.add(Clipboard.text, Clock.now())
+        }
     }
 
     ConfigurationValue {
@@ -244,8 +304,9 @@ InputHandler {
         deleteDrag.stop()
         _ownChange()
         if (showApplicationSuggestions) {
-            MInputMethodQuick.sendCommit(text, -MInputMethodQuick.cursorPosition,
-                                         MInputMethodQuick.surroundingText.length)
+            _noteSent(text)
+            field.sendCommit(text, -field.cursorPosition,
+                                         field.surroundingText.length)
             _awaitingReport = false   // not followed: the field's text
         } else {
             applyPrediction(text, index)
@@ -256,15 +317,23 @@ InputHandler {
         deleteDrag.stop()
         _ownChangeTime = Clock.now()
         // We're using an unused key modifier flag as a back channel.
-        MInputMethodQuick.sendKey(Qt.Key_Delete, 0x80000000, text)
+        field.sendKey(Qt.Key_Delete, 0x80000000, text)
         _awaitingReport = false
     }
 
     onPaste: {
+        keyboard.expandedPaste = false
+        pasteText(Clipboard.text)
+    }
+
+    // The clipboard's text, or one from the clipboard history, typed after
+    // the word being written.
+    function pasteText(text) {
         deleteDrag.stop()
         inputHandler._ownChange()
         inputHandler.commit(inputHandler.preedit)
-        MInputMethodQuick.sendCommit(Clipboard.text)
+        _noteSent(text)
+        field.sendCommit(text)
         inputHandler._awaitingReport = false
     }
 
@@ -286,6 +355,7 @@ InputHandler {
         _recentCorrections = []
         _recentUndos = []
         if (active) {
+            _sentUnreported = false
             _updateLayout()
             _contextChanged("open")
             takeBackCheck.restart()
@@ -306,7 +376,7 @@ InputHandler {
             predictionEngine.countWord()
         } else if (preedit.length === 0 && _lastPreedit.length > 0) {
             // Deleted letter by letter: its last letter is not a word typed.
-            _setContext(FieldText.before(MInputMethodQuick), "deleted")
+            _setContext(FieldText.before(field), "deleted")
         }
         _lastPreedit = preedit
         if (preedit !== _swiped)
@@ -323,10 +393,10 @@ InputHandler {
     }
 
     Connections {
-        target: MInputMethodQuick
+        target: inputHandler.field
         onSurroundingTextChanged: {
             // The field emptied (a message sent): a text ends.
-            var empty = MInputMethodQuick.surroundingTextValid && MInputMethodQuick.surroundingText === ""
+            var empty = field.surroundingTextValid && field.surroundingText === ""
             if (empty && inputHandler._fieldHadText)
                 predictionEngine.endText()
             inputHandler._fieldHadText = !empty
@@ -339,9 +409,15 @@ InputHandler {
         onHiddenTextChanged: inputHandler._logField("hidden text")
         onContentTypeChanged: inputHandler._logField("content type")
         onPredictionEnabledChanged: inputHandler._logField("prediction enabled")
+    }
+    // Maliit's focus changes, not the field's: the translation strip never
+    // tells one.
+    Connections {
+        target: MInputMethodQuick
         onFocusTargetChanged: {
             inputHandler._leaveField()
             inputHandler._awaitingReport = false   // else a terminal's text would stay the context
+            inputHandler._sentUnreported = false
             inputHandler._logField("focus target, active editor " + activeEditor)
         }
     }
@@ -353,15 +429,15 @@ InputHandler {
         property string why
         onTriggered: {
             var layoutHandler = keyboard.layout ? keyboard.layout.handler : null
-            predictionEngine.log("field (" + why + "): hidden " + MInputMethodQuick.hiddenText
-                                 + ", content type " + MInputMethodQuick.contentType
-                                 + ", prediction " + MInputMethodQuick.predictionEnabled
-                                 + ", autocapitalization " + MInputMethodQuick.autoCapitalizationEnabled
+            predictionEngine.log("field (" + why + "): hidden " + field.hiddenText
+                                 + ", content type " + field.contentType
+                                 + ", prediction " + field.predictionEnabled
+                                 + ", autocapitalization " + field.autoCapitalizationEnabled
                                  + ", layout changes allowed " + keyboard.allowLayoutChanges
                                  + ", keyboard handler is " + (keyboard.inputHandler === inputHandler ? "ours" : "another")
                                  + ", layout wants " + (layoutHandler === inputHandler ? "ours" : "another")
                                  + ", active " + active
-                                 + ", anchor " + MInputMethodQuick.anchorPosition)   // -1 in Android apps
+                                 + ", anchor " + field.anchorPosition)   // -1 in Android apps
         }
     }
 
@@ -396,6 +472,11 @@ InputHandler {
     // The emoticon right before the cursor ({ text, emoji }), or null; the
     // word being typed counts (:P). Some apps report that word in their text.
     readonly property var emoticonBefore: Emoticons.atEnd(_textBeforeWord() + preedit)
+    // Its emoji, offered in the smart bar; none in a password field (also
+    // a shown one), where the only tool must stay itself.
+    readonly property string _barOffer: emoticonBefore && !field.hiddenText
+                                        && !(keyboard.layout && keyboard.layout.passwordField === true)
+                                        ? emoticonBefore.emoji : ""
 
     function _textBeforeWord() {
         return preedit !== "" ? _wordContext : _currentTextBefore()
@@ -410,6 +491,7 @@ InputHandler {
                                                              : qsTr("Update languages in Settings")
     DeleteDrag {
         id: deleteDrag
+        fieldObject: inputHandler.field
         active: inputHandler.active
         onShowPending: fieldWriter.show(shown ? inputHandler.preedit : "", 0)
         onFieldChanged: inputHandler._ownChange()
@@ -431,7 +513,7 @@ InputHandler {
 
     // repeated: Backspace has repeated (DeleteDrag.begin's settle).
     function dragBegin(repeated) {
-        if (!active || voiceActive || !FieldText.draggable(MInputMethodQuick) || fieldWriter.maybeTerminal())
+        if (!active || voiceActive || !FieldText.draggable(field) || fieldWriter.maybeTerminal())
             return false
         _leaveField()   // a plain word (Android apps) is text in the field
         return deleteDrag.begin(_textBeforeWord(), preedit, repeated === true)
@@ -445,7 +527,7 @@ InputHandler {
         if (!gone.sure) {
             predictionEngine.dropKept()
             _awaitingReport = false   // the field's text, whatever it did
-            context = FieldText.before(MInputMethodQuick)
+            context = FieldText.before(field)
         } else if (gone.remaining !== gone.before) {
             predictionEngine.dropKept()   // not a word typed
             _committedOutside(gone.remaining, "")
@@ -456,14 +538,14 @@ InputHandler {
         _setShift(preedit === "" ? ShiftState.AutoShift : ShiftState.NoShift)
     }
 
-    FieldWriter { id: fieldWriter }
+    FieldWriter { id: fieldWriter; field: inputHandler.field }
 
     // The field changed under a plain word: it is no longer being typed.
     Timer {
         id: shownCheck
         interval: 0
         onTriggered: {
-            if (inputHandler.preedit !== "" && fieldWriter.dropIfMoved(FieldText.before(MInputMethodQuick), inputHandler._wordContext)) {
+            if (inputHandler.preedit !== "" && fieldWriter.dropIfMoved(FieldText.before(field), inputHandler._wordContext)) {
                 predictionEngine.log("plain word dropped: the field changed")
                 inputHandler.preedit = ""
             }
@@ -499,7 +581,7 @@ InputHandler {
         var spaced = _tappedBack === null || _tappedBack.next === "" || _tappedBack.next === " "
         if (spaced)
             replacement = replacement + " "
-        var before = FieldText.before(MInputMethodQuick)
+        var before = FieldText.before(field)
         commit(replacement)
         if (!spaced)
             return
@@ -520,8 +602,10 @@ InputHandler {
     function _fieldReported(why) {
         var late = _awaitingReport
         _reported = true
+        if (!fieldWriter.maybeTerminal())
+            _sentUnreported = false
         if (_undone !== null
-                && FieldText.sameEnd(FieldText.before(MInputMethodQuick), _undone.before + _undone.typed + _undone.suffix))
+                && FieldText.sameEnd(FieldText.before(field), _undone.before + _undone.typed + _undone.suffix))
             _undone.shown = true
         _awaitingReport = false
         if (!late)
@@ -529,7 +613,7 @@ InputHandler {
         resetKeptCheck.restart()
         shownCheck.restart()
         _contextChanged(why)
-        deleteDrag.fieldReported(FieldText.before(MInputMethodQuick))
+        deleteDrag.fieldReported(FieldText.before(field))
         takeBackCheck.restart()
         if (_emojiDeleting !== null)
             emojiDeletingCheck.restart()
@@ -539,9 +623,9 @@ InputHandler {
     // a commit): the field's letters are the word now.
     function _checkWordInField() {
         if (!active || preedit === "" || _committing || deleteDrag.dragging || Voice.state !== "off"
-                || !FieldText.readable(MInputMethodQuick) || FieldText.android(MInputMethodQuick))
+                || !FieldText.readable(field) || FieldText.android(field))
             return
-        var before = FieldText.before(MInputMethodQuick)
+        var before = FieldText.before(field)
         var start = _wordStart(before, before.length)
         var word = start < 0 ? "" : fieldWriter.rewritten(before, start, _wordContext)
         if (word === "")
@@ -562,6 +646,12 @@ InputHandler {
         _resetKept = true
         _interruptedCommitted = committed
         preedit = ""
+    }
+
+    // `text` is about to be sent (before: a report may come at once).
+    function _noteSent(text) {
+        if (text)
+            _sentUnreported = true
     }
 
     // A key, a pick or a commit of ours changes the field.
@@ -601,6 +691,10 @@ InputHandler {
 
     function _keyClick() {
         var key = pressedKey
+        // A panel's key (toolKey: EditKey, the edit panel's): not typing;
+        // true, so that Jolla's InputHandler does nothing more either.
+        if (key.toolKey === true)
+            return true
         var fieldReported = _reported
         // Shift, ?123 and the like leave the field as it is: no report follows.
         if (key.text !== "" || key.key === Qt.Key_Backspace || key.key === Qt.Key_Return || key.key === Qt.Key_Paste)
@@ -618,9 +712,11 @@ InputHandler {
         if (key.key === Qt.Key_Space)
             return _space(last.spaceTime)
         if (key.key === Qt.Key_Return)
-            return _return()
+            return translating ? _translateReturn() : _return()
         if (key.key === Qt.Key_Backspace)
-            return _backspace(last, fieldReported)
+            return _backspace(last, fieldReported) || _stripBackspace()
+        if (key.key === Qt.Key_Paste && translating)
+            return _stripPaste()
         if (key.text === "")
             return false
         var text = key.text   // now: Shift can change with the commit
@@ -762,16 +858,23 @@ InputHandler {
         return true
     }
 
+    // The text editing panel is open: its Backspace only deletes. A word
+    // reopened as preedit would sit under the panel's next arrow, which a
+    // TextEdit doesn't commit (the text would jump).
+    function _editPanelOpen() {
+        return !!keyboard.layout && keyboard.layout.editView === true
+    }
+
     // Backspace right after an undo: back into the word as it was typed.
     function _reopenUndone(undone) {
-        if (undone === null || !FieldText.readable(MInputMethodQuick))
+        if (undone === null || _editPanelOpen() || !FieldText.readable(field))
             return false
-        var now = FieldText.before(MInputMethodQuick)
+        var now = FieldText.before(field)
         var corrected = undone.corrected + undone.suffix
         var typed = undone.typed + undone.suffix
         // An Android app may not show the undo yet, or only its deletion.
         // Once it did, the same text means that the cursor moved.
-        var late = FieldText.android(MInputMethodQuick) && !undone.shown
+        var late = FieldText.android(field) && !undone.shown
         if (!FieldText.sameEnd(now, undone.before + typed)
                 && !(late && (FieldText.sameEnd(now, undone.before + corrected) || FieldText.sameEnd(now, undone.before))))
             return false
@@ -781,9 +884,9 @@ InputHandler {
 
     // Backspace right after a word: the character goes, the word is typed again.
     function _reopenWordBehind(fieldReported) {
-        if (!fieldReported || !FieldText.readable(MInputMethodQuick))
+        if (!fieldReported || _editPanelOpen() || !FieldText.readable(field))
             return false
-        return _reopenBefore(MInputMethodQuick.surroundingText, MInputMethodQuick.cursorPosition - 1, [])
+        return _reopenBefore(field.surroundingText, field.cursorPosition - 1, [])
     }
 
     // The character at `end` of the field's `text` goes, the word before it
@@ -796,7 +899,7 @@ InputHandler {
         var deleted = text.charAt(end)
         _reopened = { "word": word + (isInputCharacter(deleted) ? deleted : "") }
         _takeBack(text, start, word, function() {
-            fieldWriter.reopenAfterBackspace(word, FieldText.android(MInputMethodQuick), late.concat([word + deleted]))
+            fieldWriter.reopenAfterBackspace(word, FieldText.android(field), late.concat([word + deleted]))
             _awaitingReport = false
             predictionEngine.dropKept()   // being typed again
         })
@@ -810,15 +913,15 @@ InputHandler {
             resumed = before.length
             if (resumed > 0) {
                 predictionEngine.dropKept()   // the word goes on
-                if (FieldText.android(MInputMethodQuick)) {
+                if (FieldText.android(field)) {
                     // No text after the cursor there: the word is the interrupted one.
                     _adoptInterrupted()
                 } else {
                     _interrupted = ""
-                    _takeBack(MInputMethodQuick.surroundingText, MInputMethodQuick.cursorPosition - resumed, before)
+                    _takeBack(field.surroundingText, field.cursorPosition - resumed, before)
                 }
             } else {
-                _afterDigit = _committedDigit || _isDigit(FieldText.before(MInputMethodQuick).slice(-1))
+                _afterDigit = _committedDigit || _isDigit(FieldText.before(field).slice(-1))
                 fieldWriter.beginWord()
             }
         }
@@ -914,8 +1017,8 @@ InputHandler {
         }
         var afterSign = _autoSpacedSign
         if (autoSpaced !== "" && !fieldWriter.maybeTerminal() && (afterSign ? ".?!" : ",.;:?!").indexOf(sign) >= 0
-                && (_endsTextBefore(autoSpaced) || FieldText.before(MInputMethodQuick) === _autoSpacedBefore)) {
-            var reported = FieldText.before(MInputMethodQuick)   // as at a pick: unchanged if the app is late
+                && (_endsTextBefore(autoSpaced) || FieldText.before(field) === _autoSpacedBefore)) {
+            var reported = FieldText.before(field)   // as at a pick: unchanged if the app is late
             commit(sign + " ", afterSign || !_spaceBefore(sign) ? " " : "")
             if (".?!".indexOf(sign) >= 0) {
                 _autoSpaced = sign + " "
@@ -930,9 +1033,9 @@ InputHandler {
 
     // An emoji of several code points: all of them (see _emojiDeleting).
     function _deleteEmoji() {
-        if (!FieldText.readable(MInputMethodQuick))
+        if (!FieldText.readable(field))
             return false
-        var before = FieldText.before(MInputMethodQuick)
+        var before = FieldText.before(field)
         var emoji = EmojiUtil.emojiAtEnd(before)
         if (emoji === "")
             return false
@@ -947,7 +1050,7 @@ InputHandler {
         var deleting = _emojiDeleting
         if (deleting === null)
             return
-        var now = FieldText.before(MInputMethodQuick)
+        var now = FieldText.before(field)
         var expected = deleting.before
         if (!FieldText.sameEnd(now, expected))
             return   // not yet, or the app did something else: stop at the timeout
@@ -979,10 +1082,10 @@ InputHandler {
     // "". Android apps report only the text before the cursor, so there only
     // the word interrupted when the keyboard closed is taken back.
     function _wordAtCursor() {
-        if (!FieldText.readable(MInputMethodQuick))
+        if (!FieldText.readable(field))
             return ""
-        var text = MInputMethodQuick.surroundingText
-        var cursor = MInputMethodQuick.cursorPosition
+        var text = field.surroundingText
+        var cursor = field.cursorPosition
         if (cursor >= text.length) {
             var interrupted = _interrupted
             if (interrupted === "" || text.substr(cursor - interrupted.length, interrupted.length) !== interrupted
@@ -1026,10 +1129,10 @@ InputHandler {
     // The cursor is right after the whole word _interrupted.
     function _interruptedBefore() {
         var word = _interrupted
-        if (word === "" || !FieldText.readable(MInputMethodQuick))
+        if (word === "" || !FieldText.readable(field))
             return false
-        var text = MInputMethodQuick.surroundingText
-        var start = MInputMethodQuick.cursorPosition - word.length
+        var text = field.surroundingText
+        var start = field.cursorPosition - word.length
         return start >= 0 && text.substr(start, word.length) === word && !_inputAt(text, start - 1)
     }
 
@@ -1046,16 +1149,16 @@ InputHandler {
     function _adoptInterrupted() {
         var word = _interrupted
         // Sailfish Browser on 5.2 resets after every preedit: a replacing one loses letters.
-        var plain = _interruptedCommitted && !FieldText.android(MInputMethodQuick)
+        var plain = _interruptedCommitted && !FieldText.android(field)
         _interrupted = ""
         _resetKept = false
         _interruptedCommitted = false
         predictionEngine.log("word after a reset taken back: " + word.length + " letters")
-        _takeBack(MInputMethodQuick.surroundingText, MInputMethodQuick.cursorPosition - word.length, word, function() {
+        _takeBack(field.surroundingText, field.cursorPosition - word.length, word, function() {
             if (plain)
                 fieldWriter.reopen(word, true)
             else
-                fieldWriter.takeBack(word, FieldText.android(MInputMethodQuick))
+                fieldWriter.takeBack(word, FieldText.android(field))
         })
     }
 
@@ -1063,15 +1166,16 @@ InputHandler {
     // the word is taken back as preedit, for the bar's corrections.
     function _takeBackAtCursor() {
         if (!active || preedit !== "" || Voice.state !== "off" || _emojiDeleting !== null || deleteDrag.dragging
-                || _cursorSliding || Clock.now() - _ownChangeTime < 500 || !FieldText.readable(MInputMethodQuick)
-                || (keyboard.layout && keyboard.layout.emojiView === true))
+                || _cursorSliding || Clock.now() - _ownChangeTime < 500 || !FieldText.readable(field)
+                || (keyboard.layout && (keyboard.layout.emojiView === true || keyboard.layout.clipboardView === true
+                                    || keyboard.layout.editView === true)))
             return
         if (_resetKept && _interruptedBefore()) {
             _adoptInterrupted()
             return
         }
-        var text = MInputMethodQuick.surroundingText
-        var cursor = MInputMethodQuick.cursorPosition
+        var text = field.surroundingText
+        var cursor = field.cursorPosition
         var word = _wordBefore(text, cursor)
         if (word === "")
             return
@@ -1080,7 +1184,7 @@ InputHandler {
         predictionEngine.dropKept(word)   // only if it is the last word committed
         predictionEngine.log("take back: " + word.length + " letters, field " + text.length + ", cursor " + cursor
                              + (cursor >= text.length ? ", end unknown" : ""))
-        _takeBack(text, cursor - word.length, word, function() { fieldWriter.reopen(word, FieldText.android(MInputMethodQuick)) })
+        _takeBack(text, cursor - word.length, word, function() { fieldWriter.reopen(word, FieldText.android(field)) })
         _tappedBack = { "word": word, "next": text.charAt(cursor), "nextInWord": _inputAt(text, cursor) }
     }
 
@@ -1111,7 +1215,7 @@ InputHandler {
     }
 
     function startVoice() {
-        if (Voice.state !== "off" || !Voice.available)
+        if (Voice.state !== "off" || !Voice.available || translating)
             return
         if (preedit !== "")
             commit(preedit)
@@ -1132,7 +1236,8 @@ InputHandler {
             return
         var sent = _voicePrefix + text
         _ownChange()
-        MInputMethodQuick.sendCommit(sent)
+        _noteSent(sent)
+        field.sendCommit(sent)
         _committedOutside(_voiceBefore + sent, "voice")
     }
 
@@ -1160,6 +1265,7 @@ InputHandler {
             if (inputHandler.active)
                 predictionEngine.log("keyboard " + (MInputMethodQuick.active ? "shown" : "hidden"))
             if (!MInputMethodQuick.active) {
+                inputHandler._sentUnreported = false
                 Voice.pause()
                 return
             }
@@ -1192,6 +1298,75 @@ InputHandler {
         takeBackCheck.restart()
     }
 
+    // The translation strip (TranslateSession) opens: the word being typed
+    // goes to the app as typed, as for a cursor slide.
+    function translateBegin() {
+        deleteDrag.stop()
+        if (preedit !== "") {
+            _ownChange()
+            commit(preedit)
+        }
+        _correctionKept(_correction)
+        _forgetRecent()
+        _resetKept = false
+        _committedDigit = false
+    }
+
+    // OK in the strip: the word being typed is part of the text translated.
+    function translateFlush() {
+        if (preedit !== "")
+            commit(preedit)
+    }
+
+    // The strip closes: its word and one-shots go (the strip empties).
+    function translateEnd() {
+        deleteDrag.stop()
+        fieldWriter.reset()
+        preedit = ""
+        _forgetRecent()
+        _correction = null
+        _resetKept = false
+        _committedDigit = false
+        _ownChange()   // no take-back of the app's last word right away
+    }
+
+    // The field switched: the strip's text (empty) or the app's is the
+    // context; the app's once it reports, as the translation may not be in
+    // its text yet.
+    onTranslatingChanged: {
+        _sentUnreported = false
+        if (translating) {
+            _awaitingReport = false
+            _setContext(FieldText.before(field), "translate")
+        } else {
+            _committedOutside(FieldText.before(field), "translate")
+        }
+    }
+
+    // Enter in the strip: OK, unless the strip is empty (then the app's).
+    function _translateReturn() {
+        translateFlush()
+        return keyboard.layout.translateSession.accept()
+    }
+
+    // In the strip, the Backspace Jolla's keyboard would send to the app.
+    function _stripBackspace() {
+        if (!translating)
+            return false
+        field.sendKey(Qt.Key_Backspace, 0, "\b", Maliit.KeyClick)
+        return true
+    }
+
+    // In the strip, the paste Jolla's keyboard would send to the app.
+    function _stripPaste() {
+        if (preedit !== "")
+            commit(preedit)
+        _noteSent(Clipboard.text)
+        field.sendCommit(Clipboard.text)
+        _awaitingReport = false
+        return true
+    }
+
     // A plain word stays in the field as it is; another field gets none of it.
     function _leaveField() {
         _undone = null
@@ -1200,6 +1375,8 @@ InputHandler {
     }
 
     function reset() {
+        if (translating)
+            return   // the app's reset: the strip's word stays
         deleteDrag.stop(true)
         fieldWriter.reset()
         if (preedit !== "") {
@@ -1228,13 +1405,14 @@ InputHandler {
         if (back === null || preedit !== back.word || text.substr(0, preedit.length) !== preedit)
             predictionEngine.committed(base, text)   // learned once kept (not again if taken back unchanged)
         _awaitingReport = true
+        _noteSent(text)
         // A word taken back before a space: a space typed after it replaces that one.
         if (hadWord)
             fieldWriter.commitWord(text, back !== null && back.next === " " && text.slice(-1) === " ", replaced)
         else if (replaced !== "")
             fieldWriter.replace(replaced, text)
         else
-            MInputMethodQuick.sendCommit(text)
+            field.sendCommit(text)
         _committedDigit = _isDigit(text.slice(-1))
         preedit = ""
         _committing = false
@@ -1346,9 +1524,9 @@ InputHandler {
 
     // Whether the text right before the cursor is `text`; true if unknown.
     function _endsTextBefore(text) {
-        if (!MInputMethodQuick.surroundingTextValid)
+        if (!field.surroundingTextValid)
             return true
-        var before = FieldText.before(MInputMethodQuick)
+        var before = FieldText.before(field)
         return before.length >= text.length
                 && before.substr(before.length - text.length) === text
     }
@@ -1387,7 +1565,7 @@ InputHandler {
 
     function _contextChanged(why) {
         if (active && preedit.length === 0)
-            _setContext(FieldText.before(MInputMethodQuick), why)
+            _setContext(FieldText.before(field), why)
     }
 
     // `why`: what changed (debug log only).
@@ -1400,8 +1578,8 @@ InputHandler {
                 ++same
             predictionEngine.log("context from " + why + ": " + text.length + " characters"
                                  + (text === last ? ", unchanged" : ", was " + last.length + ", first " + same + " the same")
-                                 + "; field " + (MInputMethodQuick.surroundingTextValid ? MInputMethodQuick.surroundingText.length : -1)
-                                 + ", cursor " + MInputMethodQuick.cursorPosition)
+                                 + "; field " + (field.surroundingTextValid ? field.surroundingText.length : -1)
+                                 + ", cursor " + field.cursorPosition)
             _loggedContext = text
         }
         predictionEngine.rememberedLanguage = lastLanguageConfig.value
@@ -1411,7 +1589,7 @@ InputHandler {
     // The text before the cursor, or what it will be once the app reports
     // the last commit.
     function _currentTextBefore() {
-        return _awaitingReport ? _committedContext : FieldText.before(MInputMethodQuick)
+        return _awaitingReport ? _committedContext : FieldText.before(field)
     }
 
     // The keys words are typed with: letters, the number row's digits and
@@ -1528,7 +1706,7 @@ InputHandler {
         var label = typeof keyboard.layout.arrangementName === "string"
                 ? keyboard.layout.arrangementName : keyboard.layout.languageCode
         if (lead !== "") {
-            lead = lead.split("_")[0]   // pt_BR: pt
+            lead = _escape(lead.split("_")[0])   // pt_BR: pt; the label is styled text
             label = unsure && _spacebarLabel ? "<i>" + lead + "</i>" : lead
         }
         if (_spacebar.languageLabel !== label)
@@ -1537,18 +1715,23 @@ InputHandler {
 
     topItem: Component {
         TopItem {
-            // The emoji button, above the suggestions (z), which are clipped at its edge.
-            EmojiBarButton {
-                id: emojiButton
-
+            // The smart bar (ToolsBar): the tools at the end, above the
+            // suggestions (z), which end at them (reserved) and fade out
+            // under the tool line (typingOpacity).
+            ToolsBar {
+                id: toolsBar
+                objectName: "toolsBar"
+                anchors.fill: parent
                 z: 1
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
                 layout: keyboard.layout
-                allowed: !inputHandler.voiceActive
-                // The emoji for the emoticon before the cursor, or "".
-                offer: !open && inputHandler.emoticonBefore ? inputHandler.emoticonBefore.emoji : ""
-                onOfferTaken: inputHandler.replaceEmoticon()
-                onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
+                handler: inputHandler
+                emptyField: inputHandler.fieldEmpty
+                pasteEnabled: keyboard.pasteEnabled === true
+                predicts: true
+                appSuggestions: inputHandler.showApplicationSuggestions
+                hint: hintArea.visible
+                deleting: deleteBar.covering
+                offer: inputHandler._barOffer
             }
 
             Item {
@@ -1579,7 +1762,9 @@ InputHandler {
             // A drag from Backspace, or the hint, over the suggestions.
             DeleteBar {
                 id: deleteBar
-                anchors { left: parent.left; right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1589,10 +1774,14 @@ InputHandler {
             // empty bar. Centred with an icon, unlike a suggestion.
             BarHint {
                 id: hintArea
-                anchors { left: parent.left; right: emojiButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || predictionList.count === 0)
                          && !deleteBar.covering
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 warning: predictionEngine.dictionaryProblem === "unusable"
                 text: inputHandler._dictionaryHint
             }
@@ -1603,7 +1792,11 @@ InputHandler {
                 visible: !inputHandler.voiceActive && !deleteBar.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: emojiButton.left }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 clip: true
                 handler: inputHandler
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine
@@ -1636,19 +1829,32 @@ InputHandler {
         MiddleColumn {
             id: verticalContainer
             layout: keyboard.layout
+            // The tool line's facts, as the bar's ToolsBar.
+            handler: inputHandler
+            emptyField: inputHandler.fieldEmpty
+            pasteEnabled: keyboard.pasteEnabled === true
+            predicts: true
+            appSuggestions: inputHandler.showApplicationSuggestions
+            hint: columnHint.visible
+            deleting: deleteColumn.covering
 
             property int inactivePadding: Theme.paddingMedium
 
             DeleteColumn {
                 id: deleteColumn
-                anchors.fill: parent
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top
+                          topMargin: verticalContainer.stripSpace }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
             }
 
             BarHint {
-                anchors.fill: parent
+                id: columnHint
+                anchors { fill: parent; topMargin: verticalContainer.stripSpace
+                          bottomMargin: verticalContainer.reserved }
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || verticalList.count === 0)
                          && !deleteColumn.covering
@@ -1657,9 +1863,38 @@ InputHandler {
                 text: inputHandler._dictionaryHint
             }
 
+            // At the foot of the column (above the toggle, if it is there):
+            // split landscape has no bar. Not while the tool line shows (it
+            // has the tool).
+            ClipboardBarButton {
+                id: clipboardColumnButton
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+                          bottomMargin: verticalContainer.reserved }
+                height: available ? geometry.keyHeightLandscape : 0
+                layout: keyboard.layout
+                allowed: inputHandler.clipboardHistoryOn && !inputHandler.voiceActive
+                         && !verticalContainer.toolsShown
+                onToggleRequested: keyboard.layout.clipboardView = !keyboard.layout.clipboardView
+            }
+
+            // Above it, the text editing panel's.
+            EditBarButton {
+                id: editColumnButton
+                anchors { left: parent.left; right: parent.right; bottom: clipboardColumnButton.top }
+                height: available ? geometry.keyHeightLandscape : 0
+                layout: keyboard.layout
+                allowed: !inputHandler.voiceActive && !verticalContainer.toolsShown
+                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+            }
+
             VerticalPredictionListView {
                 id: verticalList
 
+                anchors.fill: undefined
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top
+                          topMargin: verticalContainer.stripSpace }
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 visible: !deleteColumn.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 handler: inputHandler

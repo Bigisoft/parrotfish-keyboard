@@ -68,7 +68,7 @@ Page {
                 font.pixelSize: Theme.fontSizeSmall
                 text: VoiceModel.ready
                       ? qsTr("Downloaded: %1 MB").arg(page.megabytes(VoiceModel.diskUsage))
-                      : qsTr("Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.")
+                      : qsTr("Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).")
                         .arg(page.megabytes(page.modelSize))
             }
 

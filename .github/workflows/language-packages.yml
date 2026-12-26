@@ -15,6 +15,7 @@ on:
 permissions:
   contents: write
   actions: read
+  attestations: read   # gh attestation verify
 
 jobs:
   attach:
@@ -24,10 +25,20 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+      # A real Release run, not a dry run ("Release (dry run)", whose
+      # packages are unsigned and named dry-run-rpm-*).
       - name: Get the packages of the Release run
         run: |
           run=$(gh run list --workflow release.yml --commit "$GITHUB_SHA" --status success \
-                  --limit 1 --json databaseId --jq '.[].databaseId')
+                  --limit 20 --json databaseId,displayTitle \
+                  --jq '[.[] | select(.displayTitle == "Release")][0].databaseId // empty')
           [ -n "$run" ] || { echo "::error::no successful Release run for $GITHUB_SHA"; exit 1; }
           gh run download "$run" --name rpm-aarch64 --dir rpms
+      # Each one signed by release.yml (its build provenance) before it's attached.
+      - name: Verify the packages' provenance
+        run: |
+          for f in rpms/*.rpm; do
+            gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          done
       - run: ci/language-packages.sh attach rpms

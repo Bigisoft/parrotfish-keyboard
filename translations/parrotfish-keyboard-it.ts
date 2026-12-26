@@ -721,6 +721,14 @@
             <numerusform>%n attivi</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Controlla aggiornamenti</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Una volta al giorno chiede a GitHub se è uscita una versione più recente di questa tastiera o degli altri componenti aggiuntivi dello stesso autore e mostra una notifica. Vale per tutti.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -925,8 +933,8 @@
         <translation>Scaricato: %1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>La dettatura vocale richiede un modello vocale, scaricato una sola volta da Hugging Face (%1 MB). Nient'altro usa la rete.</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>La dettatura vocale richiede un modello vocale, scaricato una sola volta da Hugging Face (%1 MB).</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

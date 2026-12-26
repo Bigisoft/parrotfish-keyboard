@@ -7,13 +7,19 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 Better typing for the Sailfish OS keyboard, in several languages at once.
 
+**This is a modified version** of
+[Parrotfish Keyboard](https://github.com/ccontino84/parrotfish-keyboard) by
+ccontino84, not the original project's release.
+
 **Why Parrotfish?** Writing in more than one language on Sailfish means
 switching keyboards again and again, often in the middle of a sentence.
 Parrotfish follows the language you are writing instead. And it stays just
-a keyboard: fully open source, it changes nothing in the system, never
-goes online by itself (the only network access is a download you start in
-the settings: a language, the Chinese data or the speech model), and leaves out everything
-that isn't about typing.
+a keyboard: fully open source, it changes nothing in the system, sends
+nothing you type, and leaves out everything that isn't about typing. It
+goes online for a download you start in the settings (a language, the
+Chinese data, the speech model or a translation pack), and once a day to
+ask GitHub whether there is a newer version, sending nothing about you; you
+can switch that off with *Check for updates* in the settings.
 
 What it adds to Jolla's keyboard:
 
@@ -28,10 +34,18 @@ What it adds to Jolla's keyboard:
 - **Swipe typing** (off by default): swipe over the letters of a word, and
   pick another word from the bar if needed; circle a key for a double
   letter.
-- **Emoji.** A button at the end of the suggestion bar opens an emoji
-  panel, with your recent emoji first, skin tones and gender forms on long
-  press, in colour. Type an emoticon such as `:-)` and the button offers
-  its emoji.
+- **Smart bar.** The suggestion bar ends with your quick tool and a ⋯
+  button, which shows all the tools (emoji, clipboard history, text
+  editing keys, voice typing, translation) in place of the suggestions. In
+  landscape with split keys, hold the emoji key for them; e-mail and
+  address fields have no emoji key there, but a ⋯ button in the middle.
+- **Emoji.** A tool in the bar opens an emoji panel, with your recent
+  emoji first, skin tones and gender forms on long press, in colour. Type
+  an emoticon such as `:-)` and the quick tool's button offers its emoji.
+- **Text editing keys.** A tool in the bar opens a panel with arrow
+  keys, line and text start and end, select, select all, copy, cut, paste
+  and delete. Android apps take no cursor keys: there only Backspace,
+  Delete, Paste, Enter and space work.
 - **Voice input,** recognised on the phone (aarch64): hold the spacebar and lift the finger on the microphone. The
   text appears as you speak, phrase by phrase, and is typed when you tap ✓.
   Tap or drag over words and say the replacement; undo takes back the last
@@ -87,7 +101,7 @@ the 32-bit build (armv7hl) is untested, reports are welcome.
 ## Install
 
 1. From the
-   [latest release](https://github.com/ccontino84/parrotfish-keyboard/releases/latest),
+   [latest release](https://github.com/Bigisoft/parrotfish-keyboard/releases/latest),
    download `parrotfish-keyboard-<version>` for your device: `aarch64` for
    most current devices (with voice input), `armv7hl` for 32-bit
    installations.
@@ -137,6 +151,19 @@ keyboard too; the languages then come from the settings. Since 1.5.2 the
 packages carry a signed build provenance, so its *Check build provenance*
 can be set to *Refuse unless verified*.
 
+## Update notices
+
+Once a day the phone asks GitHub whether a newer version of this fork
+(Bigisoft/parrotfish-keyboard) has been published. If there is one, you get
+a notification; tap it to open the release page, then install the new RPM as
+before. Nothing is downloaded or installed on its own, and the notice goes
+away once the update is installed. The languages releases are not versions
+of the keyboard and are never announced. Turn it off with *Check for
+updates* in the settings, or with `dconf write /apps/sfupdate/enabled
+false`: one switch for this keyboard and the other add-ons from the same
+author. Installing the original Parrotfish Keyboard, whose package has the
+same name, over this one removes the check with it.
+
 ## Uninstall
 
 From a terminal (Developer mode):
@@ -159,15 +186,22 @@ rm -r ~/.local/share/parrotfish-keyboard
 
 ## Safety and privacy
 
-- **Nothing leaves the phone.** The keyboard itself never connects to the
-  internet. The only access is a download you start in the settings:
+- **Nothing you type leaves the phone.** The keyboard itself never connects
+  to the internet. One access is not started by you: once a day a separate
+  program asks GitHub whether there is a newer version. It sends nothing
+  about you and needs no account; GitHub sees the request, as any request.
+  Switch it off with *Check for updates* in the settings (see *Update
+  notices*). Everything else is a download you start in the settings:
   languages from Parrotfish's GitHub releases, the speech model from
-  Hugging Face. A separate program downloads them, and accepts only the
-  files this version lists, checked by SHA-256. GitHub and Hugging Face
-  see the download, as for any download. Speech is recognised on the
+  Hugging Face, translation packs from Mozilla. A separate program
+  downloads them, and accepts only the files this version lists, checked
+  by SHA-256. GitHub, Hugging Face and Mozilla's file host (Google Cloud
+  Storage) see the download, as for any download. Speech is recognised on the
   phone, by a process that can't use the network; the audio is neither
-  sent nor saved. Pinyin is converted the same way, in a process of its
-  own that can't use the network.
+  sent nor saved. Translation runs on the phone too, in a process that
+  can't use the network, and nothing typed into its strip is stored.
+  Pinyin is converted the same way, in a process of its own that can't use
+  the network.
   Learned words are stored only on the phone. *Clear all learned data*, in
   the settings, removes them. Recent emoji are kept with the settings; a
   long press in the panel removes one.
@@ -175,8 +209,9 @@ rm -r ~/.local/share/parrotfish-keyboard
   and settings to the stock keyboard. Jolla's own layouts are left as they
   are.
 - **No root, no extra permissions.** It installs like any app and runs
-  entirely as your user, inside Jolla's keyboard: no system services, no
-  programs that run as root, no added permission rules.
+  entirely as your user, inside Jolla's keyboard, plus a user timer for the
+  update check: no system services, no programs that run as root (the
+  package's install scripts apart), no added permission rules.
 - **Bug reports:** double-tap the version in Parrotfish's settings, then
   *Report a bug*. It opens a GitHub issue and fills in diagnostics: the versions, the keyboards and settings in use, and
   counts of learned data. They contain no words you typed. You see the

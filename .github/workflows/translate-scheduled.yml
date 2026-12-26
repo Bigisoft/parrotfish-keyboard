@@ -1,0 +1,153 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# Weekly, and by hand: builds the translation engine (Mozilla's Bergamot)
+# from its pinned sources on x86 and translates with real packs from the
+# catalog (data/translate.json), and checks that every file the catalog pins
+# is still there, so that a broken pin or a moved model shows up before a
+# release, not on the phone.
+name: Translation check
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+  # main is protected and can't hold this file before a merge, and GitHub
+  # starts workflow_dispatch only for files on main: so pushes run it too.
+  push:
+    branches-ignore: [main]
+    paths:
+      - "translate/**"
+      - ".github/workflows/translate-scheduled.yml"
+      - "data/translate.json"
+      - "tools/translate-catalog.py"
+
+# It reads the repository and uses the cache and artifacts only.
+permissions:
+  contents: read
+
+jobs:
+  engine-smoke:
+    runs-on: ubuntu-24.04
+    env:
+      ENGINE_PREFIX: ${{ github.workspace }}/../engine-prefix
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build g++ libpcre2-dev python3 curl
+      - name: Fetch the engine's sources
+        run: translate/fetch-deps.sh
+      # Not on the weekly run: that one builds from the archives every time.
+      - name: Restore the built engine
+        id: engine
+        if: github.event_name != 'schedule'
+        uses: actions/cache/restore@v6
+        with:
+          path: build-translate/prefix
+          key: translate-engine-x86-64-${{ hashFiles('translate/fetch-deps.sh', 'translate/build-deps.sh', 'translate/patches/**') }}
+      - name: Build the engine
+        if: steps.engine.outputs.cache-hit != 'true'
+        run: ENGINE_ARCH=x86-64 translate/build-deps.sh build-translate
+      # Saved now, so that a failure further on doesn't build it again.
+      - name: Save the built engine
+        if: github.event_name != 'schedule' && steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: build-translate/prefix
+          key: ${{ steps.engine.outputs.cache-primary-key }}
+      # From a copy elsewhere, with the engine's build gone: the prefix must
+      # work wherever it is put (the RPM build uses a cached one).
+      - name: Build the helper
+        run: |
+          mv build-translate/prefix "$ENGINE_PREFIX"
+          rm -rf build-translate
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DPARROTFISH_PLUGIN=OFF -DPARROTFISH_TESTS=OFF \
+            -DPARROTFISH_TRANSLATE=ON -DPARROTFISH_TRANSLATE_PREFIX="$ENGINE_PREFIX"
+          ninja -C build parrotfish-translate
+      # As parrotfish-download will: the files the catalog lists, checked
+      # before and after unpacking, and the pack's marker.
+      - name: Download the packs
+        run: |
+          python3 -I - <<'EOF'
+          import gzip, hashlib, json, os, urllib.request
+
+          with open("data/translate.json", encoding="utf-8") as f:
+              catalog = json.load(f)
+          pairs = {f"{p['from']}-{p['to']}": p for l in catalog["languages"] for p in l["pairs"]}
+          # en-zh-Hans: two vocabularies, and the catalog's one reviewed shortlist.
+          for name in ("en-de", "en-zh-Hans"):
+              os.makedirs(f"packs/{name}")
+              marker = [f"catalog {catalog['catalog']}", f"model {pairs[name]['version']}"]
+              for file in pairs[name]["files"]:
+                  url = f"{catalog['base']}/{file['path']}"
+                  request = urllib.request.Request(url, headers={"User-Agent": "parrotfish-download"})
+                  with urllib.request.urlopen(request, timeout=300) as response:
+                      packed = response.read()
+                  assert hashlib.sha256(packed).hexdigest() == file["gzSha256"], url
+                  data = gzip.decompress(packed)
+                  assert hashlib.sha256(data).hexdigest() == file["sha256"], url
+                  with open(f"packs/{name}/{file['name']}", "wb") as out:
+                      out.write(data)
+                  marker.append(f"{file['name']} {file['role']} {file['size']}")
+              with open(f"packs/{name}/version", "w") as out:
+                  out.write("\n".join(marker) + "\n")
+          EOF
+      - name: Translate
+        id: translate
+        run: |
+          printf 'Thanks, see you tomorrow.\nI will be there in ten minutes.\nWhere is the station?\n' > in.txt
+          build/translate/parrotfish-translate --once packs en de < in.txt > out.txt
+          cat out.txt
+          test "$(wc -l < out.txt)" = 3 && grep -q 'Danke' out.txt && grep -q 'Minuten' out.txt
+      - name: Translate with two vocabularies
+        run: |
+          echo 'Where is the station?' | build/translate/parrotfish-translate --once packs en zh-Hans > zh.txt
+          cat zh.txt
+          grep -q '站' zh.txt
+      # The protocol, with a forget (a new engine service) between two requests.
+      - name: Translate, forget, translate
+        id: serve
+        run: |
+          printf '1\t1\ttranslate\ten\tde\tWhere is the station?\n1\t2\tforget\n1\t3\ttranslate\ten\tde\tWhere is the station?\n' > serve-in.txt
+          timeout 120 build/translate/parrotfish-translate packs < serve-in.txt > serve.txt
+          cat serve.txt
+          test "$(grep -c -P '^1\t[13]\tok\tWo ist' serve.txt)" = 2
+      # A model file of the right size but not a model: refused when loading.
+      - name: Damaged model
+        run: |
+          cp -r packs damaged
+          f=damaged/en-de/model.ende.intgemm.alphas.bin
+          head -c "$(stat -c %s "$f")" /dev/zero | tr '\0' x > "$f.new"
+          mv "$f.new" "$f"
+          set +e
+          echo 'Where is the station?' | build/translate/parrotfish-translate --once damaged en de > damaged.txt 2> damaged.err
+          code=$?
+          set -e
+          cat damaged.err
+          test "$code" = 1 && grep -q '^damaged' damaged.err && test ! -s damaged.txt
+      - name: Backtrace
+        if: failure() && (steps.translate.outcome == 'failure' || steps.serve.outcome == 'failure')
+        run: |
+          sudo apt-get install -y --no-install-recommends gdb
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DPARROTFISH_PLUGIN=OFF -DPARROTFISH_TESTS=OFF -DPARROTFISH_TRANSLATE_STRIP=OFF \
+            -DPARROTFISH_TRANSLATE=ON -DPARROTFISH_TRANSLATE_PREFIX="$ENGINE_PREFIX"
+          ninja -C build-debug parrotfish-translate
+          gdb -batch -ex 'catch throw' -ex 'run --once packs en de < in.txt' -ex 'thread apply all bt 30' \
+            -ex 'continue' -ex 'thread apply all bt 30' build-debug/translate/parrotfish-translate
+          build-debug/translate/parrotfish-translate packs < serve-in.txt > serve-debug.txt 2>&1 &
+          sleep 30
+          cat serve-debug.txt
+          sudo gdb -batch -p $! -ex 'thread apply all bt 30' || true
+          kill $! || true
+
+  catalog-head:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every pinned file is still there
+        run: python3 -I tools/translate-catalog.py head data/translate.json

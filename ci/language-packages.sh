@@ -4,7 +4,9 @@
 #
 # The language packages are on the dictionaries' releases, not on the
 # keyboard's: the newest languages-N of data/dictionaries.json, and the
-# chinese-N of data/chinese.json for the Chinese one.
+# chinese-N of data/chinese.json for the Chinese one. Both are in the
+# repository those files pin their downloads to: in a fork, maybe the
+# original project's, which the links name and nothing is attached to.
 #
 #   ci/language-packages.sh links         their links, for the release text
 #   ci/language-packages.sh attach DIR    uploads DIR's *.noarch.rpm, each
@@ -23,12 +25,18 @@ esac
 cd "$(dirname "$0")/.."
 languages=$(python3 -I tools/data/languages-release.py tag data/dictionaries.json)
 chinese=$(python3 -I tools/data/chinese-release.py tag data/chinese.json)
+# https://github.com/OWNER/NAME/releases of a pin file's downloads.
+releases() {
+    python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["base"].rsplit("/", 1)[0])' "$1"
+}
+languages_releases=$(releases data/dictionaries.json)
+chinese_releases=$(releases data/chinese.json)
 
 case $1 in
 links)
-    url=https://github.com/$GITHUB_REPOSITORY/releases/tag
     echo "Languages are downloaded in the keyboard's settings. As packages:" \
-        "[$languages]($url/$languages), Chinese: [$chinese]($url/$chinese)."
+        "[$languages]($languages_releases/tag/$languages)," \
+        "Chinese: [$chinese]($chinese_releases/tag/$chinese)."
     ;;
 attach)
     for rpm in "$dir"/*.noarch.rpm; do
@@ -36,9 +44,13 @@ attach)
         file=${rpm##*/}
         package=${file%-*-*}
         case $package in
-            *-languages-chinese) release=$chinese ;;
-            *) release=$languages ;;
+            *-languages-chinese) release=$chinese at=$chinese_releases ;;
+            *) release=$languages at=$languages_releases ;;
         esac
+        if [ "$at" != "https://github.com/$GITHUB_REPOSITORY/releases" ]; then
+            echo "$package not added: $release is at $at/tag/$release"
+            continue
+        fi
         assets=$(gh release view "$release" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
         if printf '%s\n' "$assets" | grep -q "^$package-[0-9].*\.rpm\$"; then
             echo "$release has $package"

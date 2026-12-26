@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
 Name:       parrotfish-keyboard
-Version:    1.6.2
+Version:    1.6.2.6
 Release:    1
 Summary:    Better suggestions and autocorrect for the Sailfish OS keyboard
 URL:        https://github.com/ccontino84/parrotfish-keyboard
@@ -25,7 +25,7 @@ Source0:    %{name}-%{version}.tar.bz2
 %endif
 %endif
 %if %{voice}
-%global voicelicense AND LGPL-3.0-or-later AND MIT
+%global voicelicense AND LGPL-3.0-or-later
 %endif
 # Chinese input: aarch64 only, libime and fcitx5-utils built from the
 # sources cjk/fetch-deps.sh downloads before the build; left out of Chum's
@@ -38,21 +38,39 @@ Source0:    %{name}-%{version}.tar.bz2
 %endif
 %if %{cjk}
 # libime's Boost headers, kenlm's MIT parts (THIRD-PARTY.md).
-%global cjklicense AND BSL-1.0%{!?voicelicense: AND MIT}
+%global cjklicense AND BSL-1.0
+%endif
+# Offline translation: aarch64 only, the helper linked with the engine
+# ci/build-translate-engine.sh built into translate/prebuilt before the
+# build; left out of Chum's builds, as voice.
+%global translate 0
+%ifarch aarch64
+%if 0%{!?_chum:1}
+%global translate 1
+%endif
+%endif
+%if %{translate}
+# Bergamot's MPL-2.0, Marian's bundled zlib; LGPL-3.0-or-later for the
+# helper when voice hasn't named it (THIRD-PARTY.md).
+%global translatelicense AND MPL-2.0 AND Zlib%{!?voicelicense: AND LGPL-3.0-or-later}
 %endif
 # The emulator (i486, never released; not Chum's i486 builds): the layout
 # with a stand-in helper that speaks the protocol (cjk/helper/fakesession.cpp),
-# and voice input's stand-in (voice/helper/standin.cpp).
+# voice input's stand-in (voice/helper/standin.cpp) and translation's
+# (translate/helper/engine-standin.cpp).
 %global cjkui %{cjk}
 %global voiceui %{voice}
+%global translateui %{translate}
 %ifarch %{ix86}
 %if 0%{!?_chum:1}
 %global cjkui 1
 %global voiceui 1
+%global translateui 1
 %endif
 %endif
-# After voicelicense: tags are read where they stand.
-License:    LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR%{?voicelicense: %{voicelicense}}%{?cjklicense: %{cjklicense}}
+# After voicelicense: tags are read where they stand. MIT: the update check
+# (update/), and parts of the voice, Chinese and translation libraries.
+License:    LGPL-2.1-or-later AND MIT AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND CC0-1.0 AND LicenseRef-CC-BY-2.0-FR%{?voicelicense: %{voicelicense}}%{?cjklicense: %{cjklicense}}%{?translatelicense: %{translatelicense}}
 # The private libraries of voice (sherpa-onnx, onnxruntime) and Chinese
 # input (libime, fcitx5-utils) are neither provided to nor required from
 # other packages.
@@ -87,8 +105,17 @@ BuildRequires:  bzip2-devel
 BuildRequires:  libzstd-devel
 BuildRequires:  gettext
 %endif
+%if %{translate}
+# The translation engine's sentence splitter (ssplit), linked dynamically.
+BuildRequires:  pkgconfig(libpcre2-8)
+%endif
 Requires:   jolla-keyboard
 Requires:   qt5-qtdeclarative
+# The daily check for a newer release (update/sfupdate-check): Python,
+# dconf and gdbus.
+Requires:   python3-base
+Requires:   dconf
+Requires:   glib2
 # No Requires on a language package: each would wait for the other when
 # installed one file at a time (from the Files app). Without one, the
 # keyboard types without suggestions, and the settings say so.
@@ -291,6 +318,10 @@ cmake -S . -B build-rpm \
     -DPARROTFISH_CJK_UI=%{cjkui} \
     -DPARROTFISH_CJK_PACKAGE_DATA=%{cjk} \
     -DPARROTFISH_CJK_PREFIX=$PWD/build-cjk/prefix \
+    -DPARROTFISH_TRANSLATE=%{translate} \
+    -DPARROTFISH_TRANSLATE_UI=%{translateui} \
+    -DPARROTFISH_TRANSLATE_PREFIX=$PWD/translate/prebuilt/prefix \
+    $(test -f translate/prebuilt/bin/parrotfish-translate && echo -DPARROTFISH_TRANSLATE_PREBUILT_HELPER=$PWD/translate/prebuilt/bin/parrotfish-translate) \
     -DPARROTFISH_VERSION=%{version}
 cmake --build build-rpm -- %{?_smp_mflags}
 
@@ -298,6 +329,12 @@ cmake --build build-rpm -- %{?_smp_mflags}
 DESTDIR=%{buildroot} cmake --install build-rpm
 # The dictionaries go to the language packages.
 python3 -I tools/split-languages.py %{buildroot}%{_datadir}/%{name} %{_datadir}/%{name}
+# The daily check for a newer release, as in the author's other add-ons: each
+# ships its own copy of the script and one line in sfupdate/repos.d.
+install -D -m 755 update/sfupdate-check %{buildroot}%{_libexecdir}/%{name}/sfupdate-check
+install -D -m 644 update/%{name}-update.service %{buildroot}%{_prefix}/lib/systemd/user/%{name}-update.service
+install -D -m 644 update/%{name}-update.timer %{buildroot}%{_prefix}/lib/systemd/user/%{name}-update.timer
+install -D -m 644 update/%{name}.repo %{buildroot}%{_datadir}/sfupdate/repos.d/%{name}
 
 # Restart the keyboard (a systemd user service) so that it loads the new
 # files: systemctl-user (Sailfish's systemd package) runs systemctl --user for
@@ -305,9 +342,42 @@ python3 -I tools/split-languages.py %{buildroot}%{_datadir}/%{name} %{_datadir}/
 %posttrans
 systemctl-user try-restart maliit-server.service || :
 
+# The update check: its timer enabled for every user and started in the
+# running session (the check also withdraws the notice of the version just
+# installed).
+%post
+systemctl --global enable %{name}-update.timer >/dev/null 2>&1 || :
+if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+    systemctl-user daemon-reload >/dev/null 2>&1 || :
+    systemctl-user start %{name}-update.timer >/dev/null 2>&1 || :
+    systemctl-user start --no-block %{name}-update.service >/dev/null 2>&1 || :
+fi
+
+%preun
+if [ $1 -eq 0 ]; then
+    if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+        systemctl-user stop %{name}-update.timer %{name}-update.service >/dev/null 2>&1 || :
+    fi
+    systemctl --global disable %{name}-update.timer >/dev/null 2>&1 || :
+fi
+
 %postun
 if [ $1 -eq 0 ]; then
     systemctl-user try-restart maliit-server.service || :
+fi
+# The original project's package has the same name: installed over this one
+# it takes the update check's files away, and %preun above sees an update.
+# The timer must go too.
+if [ $1 -ne 0 ] && [ ! -e /usr/lib/systemd/user/%{name}-update.timer ]; then
+    if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+        systemctl-user stop %{name}-update.timer %{name}-update.service >/dev/null 2>&1 || :
+    fi
+    systemctl --global disable %{name}-update.timer >/dev/null 2>&1 || :
+    # systemd may refuse to disable a unit whose file is gone.
+    rm -f /etc/systemd/user/user-session.target.wants/%{name}-update.timer
+    if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+        systemctl-user daemon-reload >/dev/null 2>&1 || :
+    fi
 fi
 
 %posttrans languages-latin
@@ -365,8 +435,15 @@ fi
 %{_bindir}/parrotfish
 %{_datadir}/translations/parrotfish-keyboard-*.qm
 %{_datadir}/%{name}
-# parrotfish-download; with devtools also pf-query and the benchmarks.
+# parrotfish-download, the update check; with devtools also pf-query and the
+# benchmarks.
 %{_libexecdir}/%{name}
+%{_prefix}/lib/systemd/user/%{name}-update.service
+%{_prefix}/lib/systemd/user/%{name}-update.timer
+# Shared with the author's other add-ons: the same directories in each.
+%dir %{_datadir}/sfupdate
+%dir %{_datadir}/sfupdate/repos.d
+%{_datadir}/sfupdate/repos.d/%{name}
 %if %{voiceui}
 %{_libexecdir}/%{name}-voice
 %endif
@@ -374,6 +451,16 @@ fi
 %license voice/licenses/*
 %{_libdir}/%{name}-voice
 %{_datadir}/%{name}-voice
+%endif
+%if %{translateui}
+%{_libexecdir}/%{name}-translate
+%endif
+%if %{translate}
+%license translate/prebuilt/licenses/*
+%if !%{voice}
+# The same LGPL-3.0 and GPL-3.0 texts as voice's: listed once.
+%license translate/licenses/*
+%endif
 %endif
 %if %{cjk}
 %license build-cjk/licenses/* cjk/licenses/*

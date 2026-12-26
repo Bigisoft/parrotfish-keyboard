@@ -86,6 +86,29 @@ if(PARROTFISH_PLUGIN)
     target_link_libraries(languages-test PRIVATE Qt5::Core)
     add_test(NAME languages COMMAND languages-test)
 endif()
+# Translation language packs (plugin/src/translatestore.cpp, translatepacks.cpp).
+if(PARROTFISH_PLUGIN)
+    find_package(Qt5 REQUIRED COMPONENTS Core)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(DCONF REQUIRED IMPORTED_TARGET dconf)
+    add_executable(translatestore-test unit/translatestore-test.cpp
+                   ${PROJECT_SOURCE_DIR}/plugin/src/translatestore.cpp)
+    target_include_directories(translatestore-test PRIVATE ${PROJECT_SOURCE_DIR}/plugin/src)
+    target_compile_definitions(translatestore-test PRIVATE QT_NO_CAST_FROM_ASCII)
+    target_link_libraries(translatestore-test PRIVATE Qt5::Core)
+    add_test(NAME translatestore COMMAND translatestore-test ${PROJECT_SOURCE_DIR})
+
+    add_executable(translatepacks-test unit/translatepacks-test.cpp
+                   ${PROJECT_SOURCE_DIR}/plugin/src/translatepacks.cpp ${PROJECT_SOURCE_DIR}/plugin/src/translatepacks.h
+                   ${PROJECT_SOURCE_DIR}/plugin/src/translatestore.cpp
+                   ${PROJECT_SOURCE_DIR}/plugin/src/downloadjob.cpp ${PROJECT_SOURCE_DIR}/plugin/src/downloadjob.h)
+    set_target_properties(translatepacks-test PROPERTIES AUTOMOC ON)
+    target_include_directories(translatepacks-test PRIVATE ${PROJECT_SOURCE_DIR}/plugin/src)
+    target_compile_definitions(translatepacks-test PRIVATE QT_NO_CAST_FROM_ASCII PARROTFISH_DATA_DIR="/nonexistent"
+                               PARROTFISH_LIBEXEC_DIR="/nonexistent" PARROTFISH_TRANSLATE_LIBEXEC_DIR="/nonexistent")
+    target_link_libraries(translatepacks-test PRIVATE Qt5::Core PkgConfig::DCONF)
+    add_test(NAME translatepacks COMMAND translatepacks-test)
+endif()
 # learning.db (plugin/src/learningstore.cpp).
 if(PARROTFISH_PLUGIN)
     find_package(PkgConfig REQUIRED)
@@ -122,6 +145,25 @@ if(TARGET parrotfish-voice-standin)
     target_link_libraries(voiceinput-test PRIVATE parrotfish-helper-common Qt5::Core)
     add_test(NAME voiceinput COMMAND voiceinput-test $<TARGET_FILE:parrotfish-voice-standin>)
 endif()
+# The translation helper's protocol, routes and sandbox, with its stand-in.
+if(TARGET parrotfish-translate-standin)
+    add_test(NAME translate-helper COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/translate/test-helper.py
+                                           $<TARGET_FILE:parrotfish-translate-standin>)
+    # Translator on HelperProcess, with the stand-in.
+    if(PARROTFISH_PLUGIN)
+        add_executable(translator-test unit/translator-test.cpp
+                       ${PROJECT_SOURCE_DIR}/plugin/src/translator.cpp ${PROJECT_SOURCE_DIR}/plugin/src/translator.h
+                       ${PROJECT_SOURCE_DIR}/plugin/src/translatestore.cpp
+                       ${PROJECT_SOURCE_DIR}/plugin/src/helperprocess.cpp ${PROJECT_SOURCE_DIR}/plugin/src/helperprocess.h)
+        set_target_properties(translator-test PROPERTIES AUTOMOC ON)
+        target_include_directories(translator-test PRIVATE ${PROJECT_SOURCE_DIR}/plugin/src)
+        target_compile_definitions(translator-test PRIVATE QT_NO_CAST_FROM_ASCII
+                                   PARROTFISH_TRANSLATE_LIBEXEC_DIR="/nonexistent" PARROTFISH_DATA_DIR="/nonexistent")
+        target_link_libraries(translator-test PRIVATE parrotfish-helper-common Qt5::Core)
+        add_test(NAME translator COMMAND translator-test $<TARGET_FILE:parrotfish-translate-standin>
+                                         ${PROJECT_SOURCE_DIR}/data)
+    endif()
+endif()
 # The Chinese helper with the real pinyin data, when a PC build has both
 # (cjk/build-deps.sh, tools/data/build-chinese.sh).
 set(PARROTFISH_CJK_TEST_DATA "" CACHE PATH "Chinese data for the cjk-helper test")
@@ -146,7 +188,8 @@ if(PARROTFISH_PLUGIN)
                                      $<TARGET_FILE:parrotfish-download>)
 endif()
 
-# The keyboard itself has no network access (only parrotfish-download).
+# The keyboard itself has no network access (parrotfish-download and the
+# update check are programs of their own).
 if(PARROTFISH_PLUGIN)
     add_test(NAME no-network COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no-network.py
                                      $<TARGET_FILE:parrotfishkeyboard> ${PROJECT_SOURCE_DIR})
@@ -162,9 +205,33 @@ endif()
 add_test(NAME language-packages COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test-language-packages.py
          ${PROJECT_SOURCE_DIR})
 
+# A Release dry run's packages never reach a release (release.yml,
+# language-packages.yml).
+add_test(NAME release-workflows COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test-release-workflows.py
+         ${PROJECT_SOURCE_DIR})
+
+# An update applies with only the keyboard's service restarting (the spec's
+# %posttrans).
+add_test(NAME keyboard-restart COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test-keyboard-restart.py
+         ${PROJECT_SOURCE_DIR})
+
+# The daily check for a newer release (update/sfupdate-check), and the
+# package's side of it.
+foreach(name update-check update-package)
+    add_test(NAME ${name} COMMAND ${Python3_EXECUTABLE} -I
+             ${CMAKE_CURRENT_SOURCE_DIR}/update/test-${name}.py ${PROJECT_SOURCE_DIR})
+endforeach()
+
 # The corpus tools (tools/data/corpus-ngrams.py, corpus-forms.py) on made-up archives.
 add_test(NAME corpus-tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test-corpus-tools.py
          ${PROJECT_SOURCE_DIR})
+
+# tools/translate-catalog.py on a trimmed copy of Mozilla's records, and the
+# translation catalog it wrote (data/translate.json).
+add_test(NAME translate-catalog-tool COMMAND ${Python3_EXECUTABLE} -I
+         ${CMAKE_CURRENT_SOURCE_DIR}/tools/test-translate-catalog.py ${PROJECT_SOURCE_DIR})
+add_test(NAME translate-pinned COMMAND ${Python3_EXECUTABLE} -I
+         ${PROJECT_SOURCE_DIR}/tools/translate-catalog.py check ${PROJECT_SOURCE_DIR}/data/translate.json)
 
 # The built dictionaries are the published ones (data/dictionaries.json).
 add_test(NAME dictionaries-pinned COMMAND ${Python3_EXECUTABLE} -I
@@ -185,11 +252,28 @@ if(PARROTFISH_PLUGIN AND QMLTESTRUNNER)
     set_tests_properties(qml PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
 endif()
 
-# The layout's pure parts (arrangements, handler choice): no plugin needed.
+# The layout: its pure parts (arrangements, handler choice) need no plugin;
+# with it, also the translation strip in the real layout.
 if(QMLTESTRUNNER)
-    add_test(NAME qml-layout COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-layout.sh)
+    set(layout_build)
+    if(PARROTFISH_PLUGIN AND TARGET parrotfish-translate-standin)
+        set(layout_build ${PROJECT_BINARY_DIR})
+    endif()
+    add_test(NAME qml-layout COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-layout.sh ${layout_build})
     set_tests_properties(qml-layout PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
+    # The translation strip's text model: no plugin needed either.
+    add_test(NAME qml-stripfield COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-stripfield.sh)
+    set_tests_properties(qml-stripfield PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
 endif()
+
+# The layout's panels (tests/qml/tst_panels.qml): with the plugin, Jolla's keys stood in for.
+if(PARROTFISH_PLUGIN AND QMLTESTRUNNER)
+    add_test(NAME qml-panels COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-panels.sh ${PROJECT_BINARY_DIR})
+    set_tests_properties(qml-panels PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
+endif()
+
+# The field seam: the handlers reach the field only through their field property.
+add_test(NAME qml-seam COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/seam-scan.sh ${PROJECT_SOURCE_DIR})
 
 # The settings pages (tests/settings), in a private D-Bus session with dconf.
 find_program(DBUS_RUN_SESSION dbus-run-session)

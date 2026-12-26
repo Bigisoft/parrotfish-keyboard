@@ -20,6 +20,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 | Common Voice sentences (commonvoice.mozilla.org) | CC0-1.0 | word and word-pair counts; random samples as test sentences (`tests/data/`) |
 | Tatoeba sentences (tatoeba.org) | CC BY 2.0 FR | word and word-pair counts; random samples as test sentences (`tests/data/`) |
 | Data derived from both (`data/pairs/`, `data/rules/*.boost`, `*.supplement`, `*.respellings`), built into the dictionaries | CC BY 2.0 FR and CC0-1.0 | generated word pairs, frequencies and word lists |
+| The update check of the sf add-ons for Sailfish OS (`sfupdate-check` and its user units, github.com/Bigisoft/sfvolume), Copyright (c) 2026 Nikola K | MIT | in `update/`: renamed for this package; a latest release that is not a version, or none, is not a failed check; MIT notice kept in the script |
 | Jolla keyboard 0.10.4 (`PreeditHandler.qml`, `PasteInputHandler.qml`, `HorizontalPredictionListView.qml` and `VerticalPredictionListView.qml` as on Sailfish OS 5.1, layouts `en`, `de`, `fr`, `fi`, `el`, `ru` (as on Sailfish OS 5.1) and accents of `da`, `pt`, `ro`), Jolla Ltd. | BSD-3-Clause | adapted in `handler/ParrotfishHandler.qml`, `handler/ParrotfishPlainHandler.qml`, `layouts/parrotfish/arrangements.js` and the suggestion delegates `plugin/qml/Prediction*.qml` (our engine, autocorrect and undo; the emoji button in the plain handler's bar; an apostrophe key and accents per language; the sticky key in the bottom row of `ru` and `el`; a divider between suggestions and the Chinese candidates' look); Jolla's notice kept in the files |
 | Jolla keyboard's Ukrainian layout `uk.qml`, Oleksii Serdiuk and Jolla Ltd. | BSD-3-Clause | its rows in `layouts/parrotfish/arrangements.js`, shown on the Cyrillic layout while typing Ukrainian; the notice kept in the file |
 | Jolla keyboard's Bulgarian layout `bg.qml` (phonetic), Kamen Bundev and Vladislav Evgeniev | BSD-2-Clause | its rows in `layouts/parrotfish/arrangements.js` as the Cyrillic layout's Bulgarian rows, ЯВЕРТЪ (ѝ also on и's long press, Ь on ь's); the notice kept in the file |
@@ -72,6 +73,32 @@ LGPL only, so the helper binary is distributed under LGPL-3.0-or-later, as
 the "or later" permits (`voice/licenses/LGPL-3.0.txt` and `GPL-3.0.txt`,
 beside ONNX Runtime's and Silero VAD's notices). The downloader
 `parrotfish-download` uses only Qt and the system's zlib.
+
+## Offline translation (aarch64 builds)
+
+| What | Licence | Our changes |
+|---|---|---|
+| Bergamot translator, from mozilla/translations `inference/` (commit 69c16b7, github.com/mozilla/translations), Mozilla Foundation and the Bergamot contributors | MPL-2.0 | `translate/patches/translations-arm.patch`: build fixes (ARM definitions, no git in Marian's CMake, a clang warning); built from source and linked statically into the helper `parrotfish-translate` |
+| Marian, Bergamot's fork (inside mozilla/translations), Marian contributors, Microsoft Corporation | MIT | the same patch (build files and one pragma) |
+| sentencepiece (browsermt fork, commit ae41b77), Google, with its bundled absl (Apache-2.0), darts-clone (BSD-3-Clause), esaxx (MIT) and protobuf-lite (BSD-3-Clause) | Apache-2.0 | none |
+| ruy (commit 2d950b3, github.com/google/ruy), Google | Apache-2.0 | none |
+| cpuinfo (commit 5916273, inside ruy; github.com/pytorch/cpuinfo), Facebook, Google, Georgia Institute of Technology, Marat Dukhan | BSD-2-Clause | none |
+| simd_utils (commit d0793d8, github.com/browsermt/simd_utils), JishinMaster | BSD-2-Clause | none |
+| ssplit-cpp (commit a311f98, github.com/browsermt/ssplit-cpp), University of Edinburgh | Apache-2.0 | none |
+| Marian's bundled libraries: CLI11 and half_float (BSD-3-Clause), cnpy, faiss (parts), mio, phf, spdlog, yaml-cpp, zstr (MIT), pathie-cpp (BSD-2-Clause), zlib (Zlib) | as named | none |
+| PCRE2 (the system's `libpcre2-8`), University of Cambridge | BSD-3-Clause | none; linked dynamically (statically, with its notice, in the zig fallback build) |
+| Firefox Translations models by Mozilla (github.com/mozilla/firefox-translations-models), downloaded by the user from the settings, not shipped | MPL-2.0 | none |
+
+The helper `parrotfish-translate` is our code (LGPL-2.1-or-later) linked
+statically with the engine above, which includes Apache-2.0 code
+(sentencepiece, ruy, ssplit-cpp); Apache-2.0 is compatible with version 3
+of the LGPL only, so the helper binary is distributed under
+LGPL-3.0-or-later, as the "or later" permits (`translate/licenses/`, the
+same texts as voice's), with the notices of every library it links
+(installed from `translate/prebuilt/licenses/`, which
+`translate/build-deps.sh` collects). Bergamot's files stay under the
+MPL-2.0. The engine's exact sources are pinned in `translate/fetch-deps.sh`
+and attached, with `translate/patches/`, to each release.
 
 ## Chinese input (aarch64 builds)
 

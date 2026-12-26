@@ -5,6 +5,86 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.2.6 (2026-12-26)
+
+A test build of a fork, not a Parrotfish release: 1.6.2.5 with update
+notices.
+
+- **Update notices:** once a day the phone asks GitHub whether a newer
+  release of this fork has been published, and shows one notification per
+  version; tap it to open the release page. Nothing is downloaded or
+  installed. Turn it off with *Check for updates* in the settings (one
+  switch for this keyboard and the other add-ons from the same author).
+- The voice page no longer says that nothing else uses the network.
+- The language packages' links in the release text point to the original
+  project's releases, which have them.
+
+## 1.6.2.5 (2026-12-25)
+
+A test build of a fork, not a Parrotfish release: 1.6.2.4 with a lower
+translation strip.
+
+- The open translation strip takes two rows in portrait instead of three,
+  so the keys move up less: your text with OK, and under it the language
+  codes, the translation and X. Copy, Cut, Paste and Select all take the
+  lower row while something is selected. Landscape keeps its one row.
+- The strip also closes, sending nothing more, when an app marks the field
+  as a password only by its input hint.
+- Split landscape: e-mail and address fields, which have no emoji key, get
+  the tools button at the foot of the middle column.
+- Split landscape: the middle column's suggestions and Paste button no
+  longer cover the open translation strip, its list of languages or the
+  microphone button of voice typing.
+
+## 1.6.2.4 (2026-12-25)
+
+A test build of a fork, not a Parrotfish release: 1.6.2.3 with the tools
+in the suggestion bar.
+
+- **Smart bar:** the suggestion bar ends with your quick tool and a ⋯
+  button. ⋯ shows all the tools in place of the suggestions, and the next
+  letter brings the words back. The tools also show by themselves in an
+  empty field and in fields without suggestions, until you close them with
+  the keyboard button; Paste comes first there while the clipboard has
+  text. The bar keeps its height and the keys don't move.
+- The tool row is gone, with its setting. Choose the tool that is always
+  in the bar with *Quick tool* (*Layout*). A tool missing from a custom
+  `tools` value no longer shows in the bar; choosing it as *Quick tool*
+  brings it back.
+- Split landscape: a tap on the emoji key opens the emoji as before; hold
+  it for the tools in the middle column.
+
+## 1.6.2.3 (2026-12-25)
+
+A test build of a fork, not a Parrotfish release: 1.6.2.2 with editing
+in the translation strip.
+
+- The text in the translation strip is edited as in a text field: tap to
+  place the cursor, drag its handle, double tap or hold to select a word
+  and drag the selection's ends; Copy, Cut, Paste and Select all show in
+  place of the languages while something is selected (hold the cursor's
+  handle for Paste and Select all).
+
+## 1.6.2.2 (2026-12-25)
+
+A test build of a fork, not a Parrotfish release: 1.6.2.1 with offline
+translation.
+
+- **Offline translation while typing** (64-bit phones): download a language
+  in the settings, then the bar has a translate button. It opens a strip
+  above the keys: type in one language and the translation appears in the
+  app's field. Nothing typed leaves the phone.
+- With the tool row on, translation keeps its button in the bar, or gets a
+  key in the row when it is added to the tools. The strip, the clipboard
+  history and the text editing keys take turns: opening one closes the
+  other. In landscape the keys get lower to make room for the strip and
+  the tool row together.
+
+## 1.6.2.1 (2026-12-24)
+
+A test build of a fork, not a Parrotfish release: Parrotfish 1.6.2 with
+the changes of the 1.6.1.x test builds below.
+
 ## 1.6.2 (2026-12-24)
 
 ### Fixed
@@ -17,6 +97,115 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 - Terminals in Android apps (Termux, Termius): the letters show as you type,
   Backspace works on them, and nothing is autocorrected or learned (based
   on DaDosDude's patch, issue #3).
+
+## 1.6.1.9 (2026-12-24)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.8 with fixes to
+the two-taps fix.
+
+- A slide during a short freeze is no longer typed as two letters.
+- The keyboard no longer keeps a timer running after a swipe to another
+  keyboard.
+
+## 1.6.1.8 (2026-12-24)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.6 with a fix for
+fast typing.
+
+- Two quick taps no longer lose a letter. When the screen reports two
+  fast taps as one finger jumping from one key to another, both keys are
+  typed, in order.
+
+## 1.6.1.6 (2026-12-24)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.5 with a fix for
+fast typing.
+
+- Typing fast no longer slides to another keyboard. A swipe between
+  keyboards now needs a short pause after typing, and one finger that
+  goes about a key sideways. A tap that skids, two keys in a row or the
+  next key before the last one lifts type their letters.
+
+## 1.6.1.5 (2026-12-23)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.4 with fixes to
+the text editing panel.
+
+- Backspace on the panel only deletes: it no longer brings back the word
+  behind the cursor, which made the text jump when an arrow was tapped
+  next (Notes, Messages).
+- Start and end of the text now also work in one-line fields, such as a
+  search field or the address bar.
+- The panel decides once, as it opens or when you switch to another
+  field, whether the app is an Android app, so keys no longer dim or move
+  under the finger while you use it.
+- Copy and Cut stay off in a password field also when its text is shown.
+- A key held as the panel closes types nothing, a long press on the
+  panel's space opens no menu, and a held arrow no longer swipes to
+  another layout.
+- The setting's text now says that in Android apps Backspace, Delete,
+  Paste, Enter and space work.
+
+## 1.6.1.4 (2026-12-23)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.3 with one more
+change.
+
+- *Text editing keys* (*Layout*, on by default): a new button in the bar,
+  next to the clipboard button, opens a panel to move the cursor and edit
+  text: arrows, start and end of the line and of the text, Select (the
+  arrows then select), Select all, Copy, Cut, Paste, Delete, Backspace,
+  Enter and space. The button is hidden while voice typing runs and while
+  Chinese letters are being turned into characters. In Android apps only
+  Delete, Paste, Backspace, Enter and space work, as those apps take no
+  cursor keys: the other keys are dimmed and a line says so.
+
+## 1.6.1.3 (2026-12-23)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.2 with one more
+change proposed upstream.
+
+- *Tool row* (*Layout*, off by default): emoji, clipboard history and
+  voice typing on a row of keys above the suggestions; the bar then shows
+  only suggestions. In landscape the keys get lower when needed, so the
+  keyboard stays within three quarters of the screen.
+- Tool row keys: one panel at a time (voice closes the emoji or clipboard
+  panel); a key acts only for a touch that started on it; a long press
+  lasts until the finger lifts and a refused one is not felt; while voice
+  runs its key keeps the microphone icon.
+
+## 1.6.1.2 (2026-12-23)
+
+A test build of a fork, not a Parrotfish release: 1.6.1.1 with more
+changes proposed upstream.
+
+- Clipboard history: select texts and delete only those. A long press on
+  a text, or the Select key, starts selecting; taps tick texts, All ticks
+  every one, Delete removes the ticked ones, Cancel goes back. After a
+  long press, sliding onto another text or key does nothing.
+- A long press on a clipboard text clicks as well as vibrates.
+- The clipboard panel, left open, refreshes every minute: texts past
+  their hour go and the ages move on.
+- Copied texts, Chinese candidates, recognised speech and, in the
+  settings, learned words, language names and diagnostics are shown as
+  plain text: text that looks like web page code is not formatted and
+  loads nothing.
+- No layout swipe while two fingers are down, so typing fast with two
+  thumbs doesn't switch the layout.
+
+## 1.6.1.1 (2026-12-23)
+
+A test build of a fork, not a Parrotfish release: 1.6.1 with four
+changes proposed upstream.
+
+- *Number row in landscape* (*Layout*): off, the number row shows in
+  portrait only.
+- Key heights up to 130%; in landscape the keyboard stays within three
+  quarters of the screen.
+- *Clipboard history* (*Layout*, off by default): the last 10 texts
+  copied on the phone, for an hour, only in memory, behind a button in
+  the bar.
+- *Restart keyboard* and *Back to Jolla's keyboards* in the settings.
 
 ## 1.6.1 (2026-12-22)
 

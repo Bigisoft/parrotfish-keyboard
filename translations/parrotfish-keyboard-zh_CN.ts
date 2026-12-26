@@ -720,6 +720,14 @@
             <numerusform>已开启 %n 项</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>检查更新</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>每天向 GitHub 查询一次本键盘或同一作者的其他附加组件是否有新版本，并显示通知。对它们全部生效。</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
@@ -921,8 +929,8 @@
         <translation>已下载：%1 MB</translation>
     </message>
     <message>
-        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB). Nothing else uses the network.</source>
-        <translation>语音输入需要一个语音模型，只需从 Hugging Face 下载一次（%1 MB）。其他功能均不使用网络。</translation>
+        <source>Voice input needs a speech model, downloaded once from Hugging Face (%1 MB).</source>
+        <translation>语音输入需要一个语音模型，只需从 Hugging Face 下载一次（%1 MB）。</translation>
     </message>
     <message>
         <source>Try again: it continues where it stopped.</source>

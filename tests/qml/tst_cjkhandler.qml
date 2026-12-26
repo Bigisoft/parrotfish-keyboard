@@ -31,11 +31,29 @@ Item {
         height: 400
         property Item layout: Item {
             property bool emojiView: false
+            property bool editView: false
             property bool useTopItem: true
             property string used: ""
             function emojiUsed(emoji) { used = emoji }
+            // The smart bar's state, as ParrotfishKeyboard.qml's.
+            property var toolsLine: ["emoji", "edit"]
+            readonly property string openTool: emojiView ? "emoji" : editView ? "edit" : ""
+            readonly property bool toolsBlocked: handler.toolsBlocked
+            property bool toolsLatched: false
+            property bool toolsDismissed: false
+            property bool splitEmojiKey: true
+            property double lastCharacterPress: 0
+            property int longPressDelay: 500
+            function runTool(tool, held) {
+                if (tool === "emoji")
+                    emojiView = !emojiView
+                else if (tool === "edit")
+                    editView = !editView
+            }
         }
         property bool chineseOverrideForEnter: false
+        property bool pasteEnabled: false
+        property bool expandedPaste: false
         readonly property real currentLayoutHeight: 360
         property bool portraitMode: true
         ParrotfishCjkHandler { id: handler; active: true }
@@ -206,6 +224,23 @@ Item {
             verify(!findEngine().composing, "not while the finger is down")
             handler.cursorSlideEnd()
             tryVerify(function() { return findEngine().composing }, 3000)
+        }
+
+        // The edit panel moves the cursor: no take-back while it is open;
+        // closing it (cursorSlideEnd) checks again.
+        function test_noTakeBackWhileEditing() {
+            handler.reset()
+            waitIdle()
+            keyboard.layout.editView = true
+            Clock.advance(600)
+            setField("nihao", 5)
+            wait(700)
+            verify(!findEngine().composing, "not while the panel is open")
+            keyboard.layout.editView = false
+            handler.cursorSlideEnd()
+            tryVerify(function() { return findEngine().composing }, 3000)
+            handler.reset()
+            waitIdle()
         }
 
         // A new download (its version file, then the settings' stamp): the
@@ -434,6 +469,201 @@ Item {
             tryCompare(MInputMethodQuick, "committedText", "你好", 3000)
             verify(!handler.gridOpen)
             compare(findGrid(), null)
+        }
+
+        // Where the layout says its bar ends (barBottom): split landscape
+        // has none, the grid starts at the layout's top, closed from the
+        // middle column. The stand-in says useTopItem: barBottom wins over
+        // the fallback, which would put the grid Theme.itemSizeSmall lower.
+        function test_gridUnderTheBar() {
+            typeLetters("nihao")
+            tryVerify(function() { return findEngine().rowCount() > 1 }, 3000)
+            var own = keyboard.layout
+            keyboard.layout = Qt.createQmlObject('import QtQuick 2.15; Item { property bool emojiView: false;'
+                + ' property bool useTopItem: true; property bool splitActive: true; property int barBottom: 0 }',
+                root)
+            handler.gridOpen = true
+            verify(findGrid() !== null)
+            compare(findGrid().y, keyboard.height - keyboard.currentLayoutHeight, "no bar: at the layout's top")
+            compare(findGrid().closeRowHeight, geometry.keyHeightLandscape, "the middle column's row")
+            handler.gridOpen = false
+            var other = keyboard.layout
+            keyboard.layout = own
+            other.destroy()
+            handler.gridOpen = true
+            compare(findGrid().y, keyboard.height - keyboard.currentLayoutHeight + Theme.itemSizeSmall, "as before")
+            handler.gridOpen = false
+        }
+
+        // The smart bar's tools are off while pinyin is pending.
+        function test_toolsBlockedWhileComposing() {
+            compare(handler.toolsBlocked, false, "nothing pending")
+            typeLetters("ni")
+            tryVerify(function() { return findEngine().composing }, 3000)
+            compare(handler.toolsBlocked, true)
+            tap(space)
+            tryVerify(function() { return !findEngine().composing }, 3000)
+            compare(handler.toolsBlocked, false, "committed")
+        }
+
+        // The bar (TopItem) with its ToolsBar, and the parts beside it.
+        function findNamed(item, name) {
+            if (item.objectName === name)
+                return item
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = findNamed(item.children[i], name)
+                if (found)
+                    return found
+            }
+            return null
+        }
+        function findCandidates(item) {
+            for (var i = 0; i < item.children.length; ++i) {
+                var child = item.children[i]
+                if (child.highlightRangeMode !== undefined && child.handler === handler)
+                    return child
+            }
+            return null
+        }
+
+        // The smart bar in the candidates' bar: the tools at its end, the
+        // candidates beside them; the automatic tool line in an empty
+        // field. While pinyin is pending the bar is the candidates' alone
+        // (blocked): no quick slot, no toggle, the grid button at the end.
+        function test_barBlockedWhileComposing() {
+            MInputMethodQuick.surroundingTextValid = true
+            var bar = handler.topItem.createObject(root, { "width": 480, "height": 60 })
+            try {
+                var tools = findNamed(bar, "toolsBar")
+                verify(tools !== null, "a ToolsBar in the bar")
+                compare(tools.layout, keyboard.layout)
+                compare(tools.width, 480, "fills the bar")
+                compare(tools.z, 1)
+                compare(tools.predicts, true)
+                compare(tools.emptyField, true, "an empty field")
+                compare(tools.mode, "tools", "the automatic line")
+                compare(tools.reserved, 120, "quick slot and toggle")
+                var list = findCandidates(bar)
+                verify(list !== null, "the candidates")
+                compare(list.x + list.width, 480 - tools.reserved, "the candidates end at the tools")
+                typeLetters("nihao")
+                tryVerify(function() { return findEngine().composing && findEngine().candidateCount > 1 }, 3000)
+                compare(tools.emptyField, false, "composing")
+                compare(keyboard.layout.toolsBlocked, true)
+                compare(tools.mode, "typing")
+                compare(tools.reserved, 0, "blocked: no tools")
+                var grid = findNamed(bar, "gridButton")
+                verify(grid !== null && grid.visible, "the grid button")
+                compare(grid.x + grid.width, 480, "at the end")
+                compare(list.x + list.width, grid.x, "the candidates end at it")
+                keyboard.layout.toolsLatched = true
+                compare(tools.mode, "typing", "the latch waits")
+                keyboard.layout.toolsLatched = false
+                tap(space)
+                tryVerify(function() { return !findEngine().composing }, 3000)
+                compare(tools.reserved, 120, "committed: the tools again")
+                compare(tools.emptyField, false, "sent, not reported")
+                compare(tools.mode, "typing", "the next words")
+                MInputMethodQuick.surroundingText = "\u4F60\u597D"
+                MInputMethodQuick.surroundingText = ""
+                compare(tools.emptyField, true, "reported empty (a message sent)")
+                compare(handler.fieldEmpty, true, "the layout's fact")
+                MInputMethodQuick.surroundingTextValid = false
+                MInputMethodQuick.surroundingText = ""
+                compare(tools.emptyField, false, "a field that reports no text")
+            } finally {
+                keyboard.layout.toolsLatched = false
+                MInputMethodQuick.surroundingTextValid = true
+                bar.destroy()
+            }
+        }
+
+        // Split without the emoji key: the column's candidates and Backspace
+        // drag end above the toggle; composing, the grid button has the foot.
+        function test_columnEndsAboveTheToggle() {
+            keyboard.layout.splitEmojiKey = false
+            keyboard.layout.toolsDismissed = true
+            var column = handler.verticalItem.createObject(root, { "width": 120, "height": 360 })
+            try {
+                var end = findNamed(column, "endSlot"), list = findCandidates(column)
+                var deletes = null, grid = null
+                for (var i = 0; i < column.children.length; ++i) {
+                    var child = column.children[i]
+                    if (child.covering !== undefined && child.drag !== undefined)
+                        deletes = child
+                    if (String(child).indexOf("GridButton") === 0)
+                        grid = child
+                }
+                verify(end !== null && list !== null && deletes !== null && grid !== null, "the column's parts")
+                verify(end.visible, "the toggle")
+                compare(end.y + end.height, 360, "at the foot")
+                compare(list.y + list.height, end.y, "the candidates above it")
+                compare(deletes.y + deletes.height, end.y, "a Backspace drag's steps too")
+                typeLetters("nihao")
+                tryVerify(function() { return findEngine().composing && findEngine().candidateCount > 1 }, 3000)
+                verify(!end.visible, "composing: no toggle")
+                verify(grid.visible)
+                compare(grid.y + grid.height, 360, "the grid button at the foot")
+                compare(list.y + list.height, grid.y)
+            } finally {
+                keyboard.layout.splitEmojiKey = true
+                keyboard.layout.toolsDismissed = false
+                column.destroy()
+            }
+        }
+
+        // Every way text is sent counts until the app reports or the field
+        // changes: Enter with the letters, a paste, a key left to Jolla.
+        function test_fieldEmptyWaitsForTheReport() {
+            MInputMethodQuick.surroundingTextValid = true
+            compare(handler.fieldEmpty, true)
+            var emptied = 0
+            var count = function() { if (handler.fieldEmpty) ++emptied }
+            handler.fieldEmptyChanged.connect(count)
+            typeLetters("ni")
+            tap(enter)
+            tryVerify(function() { return !findEngine().composing }, 3000)
+            waitIdle()
+            compare(handler.fieldEmpty, false, "the letters")
+            compare(emptied, 0, "not even for a moment")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(handler.fieldEmpty, true, "another field")
+            handler.paste("text")
+            compare(handler.fieldEmpty, false, "a paste")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(tap("5"), false, "Jolla's to send")
+            compare(handler.fieldEmpty, false, "a digit")
+            handler.fieldEmptyChanged.disconnect(count)
+        }
+
+        // The tool line starts with Paste, as in the other handlers.
+        function test_barPasteReachable() {
+            MInputMethodQuick.surroundingTextValid = true
+            Clipboard.text = "text"
+            keyboard.pasteEnabled = true
+            var bar = handler.topItem.createObject(root, { "width": 480, "height": 60 })
+            try {
+                var tools = findNamed(bar, "toolsBar")
+                compare(tools.mode, "tools")
+                tryCompare(findNamed(tools, "toolLine"), "opacity", 1)
+                mouseClick(findNamed(tools, "pasteSlot"))
+                compare(MInputMethodQuick.committedText, "text")
+            } finally {
+                keyboard.pasteEnabled = false
+                bar.destroy()
+            }
+        }
+
+        // A tool tap is no typing: taken, nothing composed.
+        function test_toolKeyIdle() {
+            var tool = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
+                + ' property int keyType: KeyType.FunctionKey; property string text: ""; property int key: 0;'
+                + ' readonly property bool toolKey: true }', root)
+            compare(tap(tool), true, "taken")
+            waitIdle()
+            verify(!findEngine().composing)
+            compare(MInputMethodQuick.preedits, [], "no preedit")
+            tool.destroy()
         }
 
         function findLabel(item, text) {

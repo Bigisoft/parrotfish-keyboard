@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 ccontino84
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
-// parrotfish-download: Parrotfish's only program that uses the network,
-// started by the settings.
+// parrotfish-download: the program that downloads, started by the settings.
+// The only other one that uses the network is the daily update check
+// (update/sfupdate-check).
 //   parrotfish-download voice MODEL_DIR
 //     The speech model, from the sherpa-onnx project's Hugging Face
 //     repository at a pinned revision. MODEL_DIR/revision is written last:
@@ -17,11 +18,18 @@
 //     FILE.gz and FILE are checked by SHA-256, then the files replace the
 //     old ones and DATA_DIR/version is written last: the data is complete
 //     when it exists.
+//   parrotfish-download translate CODE PACKS_DIR
+//     Both directions of a translation language, as the installed
+//     translate.json lists them, into PACKS_DIR/CODE-en and PACKS_DIR/en-CODE:
+//     each FILE.gz and FILE are checked by SHA-256, then the files replace
+//     the old ones and each direction's marker "version" is written last
+//     (translate/helper/packs.h). Needs nothing else of Parrotfish.
 // A stopped download continues where it stopped (FILE.part). Writes one
 // line each to stdout:
 //   progress <bytes> <total> | verifying | done | error space <bytes needed>
 //   | error network <text> | error checksum <file> | error write <file>
-//   | error unavailable
+//   | error unavailable [<file>]   (not listed, or, translate only, gone
+//                                   from the server)
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -35,6 +43,8 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRegularExpression>
+#include <QSaveFile>
 #include <QStorageInfo>
 #include <QTimer>
 #include <QUrl>
@@ -71,6 +81,9 @@ public:
         , m_finish(finish)
     {
     }
+
+    // A file the server no longer has (404, 410) is reported as unavailable.
+    void goneIsUnavailable() { m_goneIsUnavailable = true; }
 
     void start()
     {
@@ -182,11 +195,17 @@ private:
         m_started = false;
         if (m_failed)
             return;
+        const Item &f = m_items.at(m_index);
         if (reply->error() != QNetworkReply::NoError) {
-            fail(QStringLiteral("error network ") + reply->errorString());
+            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            if (m_goneIsUnavailable && (status == 404 || status == 410)) {
+                m_file->remove();   // of no use any more
+                fail(QStringLiteral("error unavailable ") + f.name);
+            } else {
+                fail(QStringLiteral("error network ") + reply->errorString());
+            }
             return;
         }
-        const Item &f = m_items.at(m_index);
         m_file->flush();
         if (m_file->size() != f.size) {
             m_file->close();
@@ -244,6 +263,7 @@ private:
     int m_index = 0;
     bool m_started = false;
     bool m_failed = false;
+    bool m_goneIsUnavailable = false;
 };
 
 // The speech model.
@@ -431,21 +451,136 @@ Download *chinese(const QString &dir)
     });
 }
 
+// The translation language packs.
+
+struct Pack {
+    QString pair;   // "de-en"
+    QString dir;
+    QByteArray marker;
+    QList<QPair<QString, QByteArray>> files;   // name, SHA-256
+};
+
+// All files of both directions unpacked and checked, then each direction
+// replaced and its marker written. An error line, or "".
+QString installPacks(const QList<Pack> &packs)
+{
+    for (const Pack &pack : packs) {
+        for (const auto &f : pack.files) {
+            const QString path = pack.dir + QLatin1Char('/') + f.first;
+            const QString error = unpackChecked(path + QStringLiteral(".gz"), path + QStringLiteral(".part"), f.second,
+                                                pack.pair + QLatin1Char('/') + f.first);
+            if (!error.isEmpty())
+                return error;
+        }
+    }
+    for (const Pack &pack : packs) {
+        const QString marker = pack.dir + QStringLiteral("/version");
+        QFile::remove(marker);   // incomplete from here until written again
+        for (const auto &f : pack.files) {
+            const QString path = pack.dir + QLatin1Char('/') + f.first;
+            QFile::remove(path);
+            if (!QFile::rename(path + QStringLiteral(".part"), path))
+                return QStringLiteral("error write ") + path;
+        }
+        QSaveFile version(marker);   // whole or not at all
+        if (!version.open(QIODevice::WriteOnly) || version.write(pack.marker) < 0 || !version.commit())
+            return QStringLiteral("error write ") + marker;
+    }
+    return QString();
+}
+
+// nullptr unless the catalog lists both directions of `code` with English,
+// with names that stay inside their directory.
+Download *translate(const QString &code, const QString &packsDir)
+{
+    QFile file(dataDir() + QStringLiteral("/translate.json"));
+    if (!file.open(QIODevice::ReadOnly))
+        return nullptr;
+    const QJsonObject catalog = QJsonDocument::fromJson(file.readAll()).object();
+    const QString base = catalog.value(QStringLiteral("base")).toString();
+    const int format = catalog.value(QStringLiteral("catalog")).toInt();
+    const QRegularExpression codeForm(QStringLiteral("\\A[a-z]{2,3}(-[A-Z][a-z]{3})?\\z"));
+    const QRegularExpression nameForm(QStringLiteral("\\A[A-Za-z0-9_-][A-Za-z0-9._-]*\\z"));
+    if (format != 1 || base.isEmpty() || code == QLatin1String("en") || !codeForm.match(code).hasMatch())
+        return nullptr;
+    QJsonArray pairs;
+    for (const QJsonValue &v : catalog.value(QStringLiteral("languages")).toArray()) {
+        if (v.toObject().value(QStringLiteral("code")).toString() == code)
+            pairs = v.toObject().value(QStringLiteral("pairs")).toArray();
+    }
+    QStringList wanted{code + QStringLiteral("-en"), QStringLiteral("en-") + code};
+    if (pairs.size() != wanted.size())
+        return nullptr;
+    const QStringList roles{QStringLiteral("model"), QStringLiteral("lex"), QStringLiteral("vocab"),
+                            QStringLiteral("srcvocab"), QStringLiteral("trgvocab")};
+    QList<Item> items;
+    QList<Pack> packs;
+    qint64 unpackedSize = 0;
+    for (const QJsonValue &p : pairs) {
+        const QJsonObject pair = p.toObject();
+        Pack pack;
+        pack.pair = pair.value(QStringLiteral("from")).toString() + QLatin1Char('-')
+                + pair.value(QStringLiteral("to")).toString();
+        const QString version = pair.value(QStringLiteral("version")).toString();
+        const QJsonArray files = pair.value(QStringLiteral("files")).toArray();
+        if (!wanted.removeOne(pack.pair) || version.isEmpty() || version.contains(QLatin1Char('\n'))
+                || files.isEmpty())
+            return nullptr;
+        pack.dir = packsDir + QLatin1Char('/') + pack.pair;
+        pack.marker = "catalog " + QByteArray::number(format) + "\nmodel " + version.toUtf8() + '\n';
+        for (const QJsonValue &v : files) {
+            const QJsonObject f = v.toObject();
+            const QString name = f.value(QStringLiteral("name")).toString();
+            const QString role = f.value(QStringLiteral("role")).toString();
+            const QString path = f.value(QStringLiteral("path")).toString();
+            const QByteArray sha256 = f.value(QStringLiteral("sha256")).toString().toLatin1();
+            const QByteArray gzSha256 = f.value(QStringLiteral("gzSha256")).toString().toLatin1();
+            const qint64 size = static_cast<qint64>(f.value(QStringLiteral("size")).toDouble());
+            const qint64 gzSize = static_cast<qint64>(f.value(QStringLiteral("gzSize")).toDouble());
+            if (!nameForm.match(name).hasMatch() || name == QLatin1String("version") || !roles.contains(role)
+                    || path.isEmpty() || size <= 0 || gzSize <= 0 || sha256.size() != 64 || gzSha256.size() != 64)
+                return nullptr;
+            items << Item{pack.pair + QLatin1Char('/') + name + QStringLiteral(".gz"),
+                          QUrl(base + QLatin1Char('/') + path), gzSize, gzSha256};
+            pack.files << qMakePair(name, sha256);
+            pack.marker += name.toUtf8() + ' ' + role.toUtf8() + ' ' + QByteArray::number(size) + '\n';
+            unpackedSize += size;
+        }
+        packs << pack;
+    }
+    for (const Pack &pack : packs)
+        QDir().mkpath(pack.dir);   // if it can't, the download says so
+    Download *download = new Download(packsDir, items, unpackedSize + 5 * 1024 * 1024, [packs] {
+        const QString error = installPacks(packs);
+        for (const Pack &pack : packs) {   // none left after success
+            for (const auto &f : pack.files)
+                QFile::remove(pack.dir + QLatin1Char('/') + f.first + QStringLiteral(".part"));
+        }
+        return error;
+    });
+    download->goneIsUnavailable();
+    return download;
+}
+
 } // namespace
 
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     const QString mode = QString::fromLocal8Bit(argc > 1 ? argv[1] : "");
-    if (argc != 3 || (mode != QLatin1String("voice") && mode != QLatin1String("language")
-                      && mode != QLatin1String("chinese"))) {
-        std::fprintf(stderr, "usage: %s voice MODEL_DIR | language CODE | chinese DATA_DIR\n", argv[0]);
+    const bool one = mode == QLatin1String("voice") || mode == QLatin1String("language")
+            || mode == QLatin1String("chinese");
+    if (!(one && argc == 3) && !(mode == QLatin1String("translate") && argc == 4)) {
+        std::fprintf(stderr, "usage: %s voice MODEL_DIR | language CODE | chinese DATA_DIR"
+                             " | translate CODE PACKS_DIR\n", argv[0]);
         return 2;
     }
     const QString arg = QString::fromLocal8Bit(argv[2]);
     QScopedPointer<Download> download(mode == QLatin1String("voice")      ? voice(arg)
                                       : mode == QLatin1String("language") ? language(arg)
-                                                                          : chinese(arg));
+                                      : mode == QLatin1String("chinese")
+                                          ? chinese(arg)
+                                          : translate(arg, QString::fromLocal8Bit(argv[3])));
     if (!download) {
         say(QStringLiteral("error unavailable"));
         return 1;

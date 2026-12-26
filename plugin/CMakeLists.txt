@@ -27,6 +27,9 @@ add_library(parrotfishkeyboard MODULE
     src/predictionengine.cpp
     src/storewriter.cpp
     src/swipetrail.cpp
+    src/translatepacks.cpp
+    src/translatestore.cpp
+    src/translator.cpp
     src/voiceinput.cpp
     src/voicemodel.cpp
     src/chinesedata.cpp
@@ -42,10 +45,12 @@ target_compile_definitions(parrotfishkeyboard PRIVATE
     PARROTFISH_TRANSLATIONS_DIR="${CMAKE_INSTALL_FULL_DATADIR}/translations"
     PARROTFISH_LIBEXEC_DIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}/parrotfish-keyboard"
     PARROTFISH_VOICE_LIBEXEC_DIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}/parrotfish-keyboard-voice"
+    PARROTFISH_TRANSLATE_LIBEXEC_DIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}/parrotfish-keyboard-translate"
     QT_NO_CAST_FROM_ASCII)
 target_compile_options(parrotfishkeyboard PRIVATE -Wall -Wextra)
 
 install(TARGETS parrotfishkeyboard DESTINATION ${PARROTFISH_QML_DIR}/Parrotfish/Keyboard)
-install(FILES qmldir emoji/emojiutil.js emoji/emoticons.js qml/clock.js qml/fieldtext.js qml/keysettings.js qml/EmojiBarButton.qml qml/BarHint.qml qml/CandidateGrid.qml qml/GridButton.qml qml/FieldWriter.qml
-        qml/DeleteDrag.qml qml/DeleteBar.qml qml/DeleteColumn.qml qml/PredictionItem.qml qml/PredictionDelegate.qml qml/PredictionColumnDelegate.qml qml/MiddleColumn.qml
+install(FILES qmldir emoji/emojiutil.js emoji/emoticons.js qml/clock.js qml/fieldtext.js qml/keysettings.js qml/clipboardhistory.js qml/tools.js qml/ClipboardBarButton.qml qml/EditBarButton.qml qml/BarHint.qml qml/CandidateGrid.qml qml/GridButton.qml qml/FieldWriter.qml
+        qml/DeleteDrag.qml qml/DeleteBar.qml qml/DeleteColumn.qml qml/PredictionItem.qml qml/PredictionDelegate.qml qml/PredictionColumnDelegate.qml qml/MiddleColumn.qml qml/StripField.qml
+        qml/LiveOutput.qml qml/TranslateSession.qml qml/ToolSlot.qml qml/ToolsBar.qml
         DESTINATION ${PARROTFISH_QML_DIR}/Parrotfish/Keyboard)

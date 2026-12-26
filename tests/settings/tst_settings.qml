@@ -94,10 +94,22 @@ Item {
             })
         }
 
+        // A language's row in a section of the Translation page, shown.
+        function packRow(page, code, section) {
+            return find(page, function(i) {
+                return i.pack !== undefined && i.pack.code === code && i.section === section
+            })
+        }
+
         // The texts of the shown section headers, in order.
         function headers(page) {
             return findAll(page, function(i) { return i.toString().indexOf("SectionHeader") === 0 })
                    .map(function(i) { return i.text })
+        }
+
+        // The shown text item that shows `text`.
+        function labelOf(item, text) {
+            return find(item, function(i) { return i.textFormat !== undefined && i.text === text })
         }
 
         function init() {
@@ -201,6 +213,283 @@ Item {
             byLabel(p, "Typing languages").clicked(null)
             verify(pageStack.pushed[pageStack.pushed.length - 1].indexOf("ParrotfishLanguages.qml") >= 0)
             p.destroy()
+        }
+
+        // The row height: Jolla's times the setting; taller in landscape,
+        // within three quarters of the screen.
+        function test_keyHeight() {
+            compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4), 146)
+            compare(KeySettings.keyHeight(172, 130, true, 1032, 120, 5), 224, "portrait: no cap")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4), 124)
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4), 161, "under the cap")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75), 137,
+                    "a number row: the keyboard stays within 3/4 of the screen")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75), 161, "split: no bar above the keys")
+            compare(KeySettings.keyHeight(124, 130, false, 600, 120, 5), 124, "never below Jolla's for the cap")
+            compare(KeySettings.keyHeight(124, 100, false, 600, 120, 5), 124, "100%: Jolla's, whatever the cap")
+            compare(KeySettings.keyHeight(124, 105, false, 1032, 120, 4), 130, "above 100, under the cap")
+        }
+
+        // With the translation strip (120 px) under the bar: full-width
+        // landscape lowers the keys to stay within 3/4, never under 80% of
+        // Jolla's. The strip is the only row that counts besides the bar.
+        function test_keyHeightStrip() {
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 120), 112, "a number row: lower keys")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4, 120), 124, "room enough: Jolla's")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 120), 112)
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4, 120), 133, "taller, up to the cap")
+            compare(KeySettings.keyHeight(124, 80, false, 1032, 120, 4.75, 120), 99, "under the cap")
+            compare(KeySettings.keyHeight(124, 100, false, 600, 120, 5, 120), 99, "never under 80% of Jolla's")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 0, 4.75, 120), 124, "split: never lower")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75, 120), 137, "split: the strip in the cap")
+            compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4.75, 120), 146, "portrait: as set")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 0), 137, "no strip: as before")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 0), 124)
+
+            // Full-width landscape with the strip: within three quarters of
+            // the screen at every number row and key height the settings
+            // could hold (the number row rounded as the layout does it).
+            var limit = Math.floor(0.75 * 1032) + 1
+            for (var numbers = 40; numbers <= 100; ++numbers) {
+                for (var percent = 50; percent <= 130; ++percent) {
+                    var rows = 4 + numbers / 100
+                    var key = KeySettings.keyHeight(124, percent, false, 1032, 120, rows, 120)
+                    var total = 120 + 120 + Math.round(key * numbers / 100) + 4 * key
+                    verify(total <= limit, "number row " + numbers + "%, keys " + percent + "%: " + total)
+                }
+            }
+        }
+
+        function test_toolsTapCounts() {
+            verify(Tools.tapCounts(true, 500))
+            verify(!Tools.tapCounts(true, 199), "a character key just before")
+            verify(Tools.tapCounts(true, 200))
+            verify(!Tools.tapCounts(false, 500), "the touch started elsewhere")
+            verify(!Tools.tapCounts(false, 100000))
+            verify(Tools.tapCounts(true, -1), "no character key yet")
+            verify(Tools.tapCounts(true, undefined))
+            compare(Tools.tapQuietMs, 200)
+        }
+
+        function test_toolsOpenTool() {
+            compare(Tools.openTool(true, false, false), "emoji")
+            compare(Tools.openTool(false, true, false), "clipboard")
+            compare(Tools.openTool(false, false, true), "voice")
+            compare(Tools.openTool(false, false, false), "")
+            compare(Tools.openTool(true, false, true), "voice", "voice lights its key over a panel")
+            compare(Tools.openTool(false, true, true), "voice")
+            compare(Tools.openTool(false, false, false, true), "edit", "the text editing panel")
+            compare(Tools.openTool(false, false, true, true), "voice")
+            compare(Tools.openTool(false, false, false, false), "")
+        }
+
+        // One panel at a time: opening one closes the layout's others
+        // (voice is the handler's to end, never closed from here).
+        function test_toolsPanelsClosedBy() {
+            compare(Tools.panelsClosedBy("voice"), ["emoji", "clipboard", "edit"], "voice closes them all")
+            compare(Tools.panelsClosedBy("emoji"), ["clipboard", "edit"])
+            compare(Tools.panelsClosedBy("clipboard"), ["emoji", "edit", "translate"])
+            compare(Tools.panelsClosedBy("edit"), ["emoji", "clipboard", "translate"], "the text editing panel")
+            compare(Tools.panelsClosedBy(""), [])
+            compare(Tools.panelsClosedBy("nothing"), [])
+        }
+
+        // The translation strip as a tool: in the line by default and when
+        // set, gone without a pack, lit while the strip is open, one panel
+        // at a time with the clipboard and editing panels; the emoji panel
+        // and voice leave it open.
+        function test_toolsTranslate() {
+            verify(Tools.ids.indexOf("translate") >= 0, "a known tool")
+            verify(Tools.defaultOrder.indexOf("translate") >= 0, "in the line by default")
+            compare(Tools.defaultPinned, undefined, "the tool row's default is gone")
+            compare(Tools.icon("translate"), "icon-m-language-choice")
+            compare(Tools.line("", {"emoji": true, "translate": true}), ["emoji", "translate"], "by default")
+            compare(Tools.line("translate emoji", {"emoji": true, "translate": true}), ["translate", "emoji"], "set")
+            compare(Tools.line("translate emoji", {"emoji": true, "translate": false}), ["emoji"], "no pack: no slot")
+            compare(Tools.openTool(false, false, false, false, true), "translate")
+            compare(Tools.openTool(true, false, false, false, true), "emoji", "the emoji panel over the strip")
+            compare(Tools.openTool(false, false, false, false, false), "")
+            compare(Tools.panelsClosedBy("translate"), ["emoji", "clipboard", "edit"])
+            verify(Tools.panelsClosedBy("emoji").indexOf("translate") < 0, "emoji goes into the strip")
+            verify(Tools.panelsClosedBy("voice").indexOf("translate") < 0)
+        }
+
+        // The tool row's rules are gone with it.
+        function test_toolsRowRulesGone() {
+            compare(Tools.pinned, undefined)
+            compare(Tools.rowHeight, undefined)
+            compare(Tools.place, undefined)
+            compare(Tools.keyIcon, undefined, "a slot shows its own icon, lit or not")
+        }
+
+        function test_toolsIcon() {
+            compare(Tools.icon("clipboard"), "icon-m-clipboard")
+            compare(Tools.icon("edit"), "icon-m-text-input")
+            compare(Tools.icon("voice"), "icon-m-mic")
+            compare(Tools.icon("more"), "icon-m-menu")
+            compare(Tools.icon("emoji"), "", "drawn as an emoji")
+            compare(Tools.icon("nothing"), "")
+        }
+
+        // The smart bar's tool line: only the entries of `tools`, in order;
+        // unset: every tool.
+        function test_toolsLine() {
+            var all = {"emoji": true, "clipboard": true, "edit": true, "voice": true, "translate": true}
+            var full = ["emoji", "clipboard", "edit", "voice", "translate"]
+            compare(Tools.defaultOrder, "emoji clipboard edit voice translate")
+            compare(Tools.line("", all), full, "unset: every tool, translation included")
+            compare(Tools.line(undefined, all), full)
+            compare(Tools.line(null, all), full)
+            compare(Tools.line("  ", all), full, "blank is unset")
+            compare(Tools.line("voice emoji", all), ["voice", "emoji"], "set: only those, the order kept")
+            compare(Tools.line("emoji nothing emoji more voice", all), ["emoji", "voice"],
+                    "unknown, duplicate and the menu key dropped")
+            compare(Tools.line("translate edit", {"edit": true, "translate": "true"}), ["edit"],
+                    "available only when true")
+            compare(Tools.line("", {"edit": true}), ["edit"])
+            compare(Tools.line("", {}), [], "nothing available")
+            compare(Tools.line("", undefined), [])
+            compare(Tools.line("more nothing", all), [], "set, with no tool in it")
+        }
+
+        function test_toolsQuick() {
+            compare(Tools.quick(["clipboard", "emoji"]), "clipboard", "the first of the line")
+            compare(Tools.quick(Tools.line("emoji edit", {"edit": true})), "edit", "the first available")
+            compare(Tools.quick([]), "")
+        }
+
+        // The settings' Quick tool: the value with that tool first.
+        function test_toolsWithQuick() {
+            compare(Tools.withQuick("emoji clipboard voice", "voice"), "voice emoji clipboard",
+                    "the rest kept in order")
+            compare(Tools.withQuick("emoji clipboard", "edit"), "edit emoji clipboard", "a hidden tool joins")
+            compare(Tools.withQuick("emoji nothing more emoji voice", "voice"), "voice emoji",
+                    "unknown ids and duplicates dropped")
+            compare(Tools.withQuick("", "translate"), "translate emoji clipboard edit voice", "unset: all")
+            compare(Tools.withQuick(undefined, "emoji"), "emoji clipboard edit voice translate")
+            compare(Tools.withQuick("voice emoji", "nothing"), "voice emoji", "no such tool")
+            compare(Tools.withQuick("voice emoji", "more"), "voice emoji")
+            compare(Tools.withQuick("nothing more", "edit"), "edit", "set, with no tool in it: only the chosen")
+        }
+
+        // What ends the bar in Typing.
+        function test_toolsControls() {
+            compare(Tools.controls(["emoji", "edit"]), {"quick": "emoji", "end": "toggle"})
+            compare(Tools.controls(["voice", "emoji", "edit"]), {"quick": "voice", "end": "toggle"})
+            compare(Tools.controls(["edit"]), {"quick": "", "end": "edit"}, "one tool: no toggle")
+            compare(Tools.controls([]), {"quick": "", "end": ""}, "none: nothing")
+        }
+
+        // The bar's mode: the first rule that matches, in this order.
+        function test_toolsMode() {
+            var every = {"blocked": true, "deleting": true, "panelOpen": true, "latched": true,
+                         "appSuggestions": true, "hint": true, "dismissed": true, "stripOpen": true,
+                         "emptyField": true, "predicts": false, "toggle": true}
+            // The mode with everything that holds, the names in `off` flipped.
+            function mode(off) {
+                var s = {}
+                for (var key in every)
+                    s[key] = every[key]
+                for (var i = 0; i < off.length; ++i)
+                    s[off[i]] = !every[off[i]]
+                return Tools.mode(s)
+            }
+            compare(mode([]), "typing", "blocked over everything")
+            compare(mode(["deleting"]), "typing", "blocked alone")
+            compare(mode(["blocked"]), "typing", "a Backspace drag alone")
+            compare(mode(["blocked", "deleting"]), "panel", "a panel over the latch")
+            compare(mode(["blocked", "deleting", "panelOpen"]), "tools", "the latch over app suggestions")
+            compare(mode(["blocked", "deleting", "panelOpen", "latched"]), "typing", "app suggestions and hint")
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "hint"]), "typing", "app suggestions")
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions"]), "typing", "the hint")
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint"]), "typing",
+                    "the automatic line dismissed")
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed"]),
+                    "typing", "the translation strip open")
+            var auto = ["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed",
+                        "stripOpen"]
+            compare(mode(auto), "tools", "an empty field that never predicts")
+            compare(mode(auto.concat("predicts")), "tools", "an empty field")
+            compare(mode(auto.concat("emptyField")), "tools", "no prediction here")
+            compare(mode(auto.concat("emptyField", "predicts")), "typing")
+            compare(Tools.mode({}), "typing", "nothing said: predicts")
+
+            // No tool line without the toggle (one tool or none): never
+            // "tools"; a panel still shows its close control.
+            var tools = {"one": ["edit"], "none": []}
+            for (var name in tools) {
+                var toggle = Tools.controls(tools[name]).end === "toggle"
+                compare(Tools.mode({"toggle": toggle, "emptyField": true, "predicts": true}), "typing",
+                        name + ": an empty field")
+                compare(Tools.mode({"toggle": toggle, "predicts": false}), "typing", name + ": no prediction")
+                compare(Tools.mode({"toggle": toggle, "latched": true, "predicts": true}), "typing",
+                        name + ": the latch")
+                compare(Tools.mode({"toggle": toggle, "panelOpen": true}), "panel", name + ": a panel")
+            }
+        }
+
+        // The automatic line dismissed by its end control (ruling S4): Typing
+        // in the empty field or the field that never predicts, until the
+        // layout clears it; the latch, a panel and blocked still win.
+        function test_toolsModeDismissed() {
+            var auto = {"toggle": true, "emptyField": true, "predicts": true}
+            compare(Tools.mode(auto), "tools", "the automatic line")
+            auto.dismissed = true
+            compare(Tools.mode(auto), "typing", "dismissed")
+            compare(Tools.mode({"toggle": true, "predicts": false, "dismissed": true}), "typing",
+                    "a field that never predicts")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "latched": true}), "tools",
+                    "the toggle opens the line again")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "panelOpen": true}), "panel",
+                    "a panel still shows its line")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "latched": true,
+                                "blocked": true}), "typing", "blocked still wins")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": false}), "tools", "cleared")
+        }
+
+        // Ruling S5: while the translation strip is open the automatic line
+        // never shows (the bar stays for suggestions); the toggle, a panel
+        // and the rules before still work.
+        function test_toolsModeStripOpen() {
+            compare(Tools.mode({"toggle": true, "emptyField": true, "stripOpen": true}), "typing", "an empty strip")
+            compare(Tools.mode({"toggle": true, "predicts": false, "stripOpen": true}), "typing",
+                    "a handler that never predicts")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "stripOpen": true, "latched": true}), "tools",
+                    "the toggle still opens the line")
+            compare(Tools.mode({"toggle": true, "stripOpen": true, "panelOpen": true}), "panel", "a panel")
+            compare(Tools.mode({"toggle": true, "stripOpen": true, "latched": true, "blocked": true}), "typing",
+                    "blocked still wins")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "stripOpen": false}), "tools", "closed")
+        }
+
+        // The next character key returns to Typing; other keys don't.
+        function test_toolsLatchAfterKey() {
+            var character = 1, shift = 2, backspace = 3
+            compare(Tools.latchAfterKey(true, character, character), false)
+            compare(Tools.latchAfterKey(true, shift, character), true)
+            compare(Tools.latchAfterKey(true, backspace, character), true)
+            compare(Tools.latchAfterKey(false, character, character), false)
+            compare(Tools.latchAfterKey(false, shift, character), false)
+        }
+
+        function test_toolsEndIcon() {
+            compare(Tools.endIcon("typing", "toggle"), "icon-m-menu")
+            compare(Tools.endIcon("tools", "toggle"), "icon-m-keyboard", "closes the line")
+            compare(Tools.endIcon("panel", "toggle"), "icon-m-keyboard", "closes the panel")
+            compare(Tools.endIcon("typing", "edit"), "icon-m-text-input", "the single tool")
+            compare(Tools.endIcon("panel", "edit"), "icon-m-keyboard")
+            compare(Tools.endIcon("typing", "emoji"), "", "drawn as an emoji")
+            compare(Tools.endIcon("typing", ""), "")
+        }
+
+        // Slots at least square and at most 1.15 wide; past that the line
+        // scrolls (count slots wider than the bar).
+        function test_toolsSlotWidth() {
+            compare(Tools.slotWidth(6, 1080, 160), 180, "an even share")
+            fuzzyCompare(Tools.slotWidth(2, 1080, 160), 184, 0.001, "at most 1.15 of the height")
+            compare(Tools.slotWidth(7, 1080, 160), 160, "at least square")
+            verify(7 * Tools.slotWidth(7, 1080, 160) > 1080, "scrolls")
+            verify(6 * Tools.slotWidth(6, 1080, 160) <= 1080, "fits")
         }
 
         function test_typingAids() {
@@ -311,6 +600,152 @@ Item {
             verify(!KeySettings.keysLeft("", false, "", "left", "right"), "... unless it was off")
             verify(KeySettings.keysLeft("", false, true, "right", "left"), "1.6.0's language keys on the left")
             verify(!KeySettings.keysLeft("", true, "", "right", "left"), "... unless they were off")
+            verify(KeySettings.numberRowOn(true, undefined, false), "unset: the number row in landscape too")
+            verify(KeySettings.numberRowOn("true", "true", false))
+            verify(!KeySettings.numberRowOn(true, false, false), "portrait only: none in landscape")
+            verify(KeySettings.numberRowOn(true, "false", true), "... but in portrait")
+            verify(!KeySettings.numberRowOn(false, true, true) && !KeySettings.numberRowOn("false", undefined, true),
+                   "no row: none in either")
+        }
+
+        // The clipboard history's rules: newest first, each text once, ten at
+        // most, an hour each.
+        function test_clipboardHistory() {
+            ClipboardHistory.clear()
+            verify(ClipboardHistory.add("one", 1000))
+            verify(!ClipboardHistory.add("  \n", 1000), "blank: not kept")
+            verify(!ClipboardHistory.add(undefined, 1000))
+            ClipboardHistory.add("two", 2000)
+            ClipboardHistory.add("one", 3000)
+            compare(ClipboardHistory.texts(3000), ["one", "two"], "newest first, once")
+            for (var i = 0; i < 12; ++i)
+                ClipboardHistory.add("t" + i, 4000 + i)
+            compare(ClipboardHistory.texts(5000).length, 10, "ten at most")
+            compare(ClipboardHistory.texts(5000)[0], "t11")
+            ClipboardHistory.remove("t11")
+            compare(ClipboardHistory.texts(5000)[0], "t10")
+            compare(ClipboardHistory.texts(4005 + 3600000), ["t10", "t9", "t8", "t7", "t6"], "after an hour: gone")
+            ClipboardHistory.clear()
+            compare(ClipboardHistory.texts(0), [])
+            ClipboardHistory.add("old", 0)
+            ClipboardHistory.add("new", 3600001)
+            compare(ClipboardHistory._items.length, 1, "an expired text goes as the next is copied")
+            ClipboardHistory.add("older", 7200000)
+            ClipboardHistory.prune(7200002 + 3600000)
+            compare(ClipboardHistory._items.length, 0, "pruned without being read")
+            verify(!ClipboardHistory.add(new Array(10002).join("x"), 0), "too long: not kept")
+            verify(ClipboardHistory.add(new Array(10001).join("x"), 0))
+            ClipboardHistory.clear()
+            // The panel's pages: perPage texts each, at least one.
+            compare(ClipboardHistory.pages(0, 3), 1)
+            compare(ClipboardHistory.pages(7, 3), 3)
+            compare(ClipboardHistory.clampPage(2, 7, 4), 1, "fewer pages after a rotation")
+            compare(ClipboardHistory.clampPage(-1, 7, 4), 0)
+            compare(ClipboardHistory.clampPage(1, 0, 4), 0)
+        }
+
+        // The panel's list: each text with its age in whole minutes.
+        function test_clipboardEntries() {
+            ClipboardHistory.clear()
+            ClipboardHistory.add("one", 0)
+            ClipboardHistory.add("two", 150000)
+            compare(ClipboardHistory.entries(300000), [{ "text": "two", "minutes": 2 }, { "text": "one", "minutes": 5 }])
+            compare(ClipboardHistory.entries(3600001), [{ "text": "two", "minutes": 57 }], "after an hour: gone")
+            ClipboardHistory.clear()
+        }
+
+        // Deleting the texts ticked in the panel; the others keep their order.
+        function test_clipboardRemoveAll() {
+            ClipboardHistory.clear()
+            ClipboardHistory.add("a", 1)
+            ClipboardHistory.add("b", 2)
+            ClipboardHistory.add("c", 3)
+            ClipboardHistory.add("d", 4)
+            ClipboardHistory.removeAll(["b", "d", "not kept"])
+            compare(ClipboardHistory.texts(5), ["c", "a"])
+            ClipboardHistory.removeAll([])
+            compare(ClipboardHistory.texts(5), ["c", "a"])
+            ClipboardHistory.clear()
+        }
+
+        // The panel's ticks: a new list each time, so bindings see the change.
+        function test_clipboardTicks() {
+            var ticks = ClipboardHistory.toggle([], "a")
+            compare(ticks, ["a"])
+            verify(ClipboardHistory.ticked(ticks, "a"))
+            verify(!ClipboardHistory.ticked(ticks, "b"))
+            var more = ClipboardHistory.toggle(ticks, "b")
+            compare(more, ["a", "b"])
+            compare(ticks, ["a"], "the old list unchanged")
+            compare(ClipboardHistory.toggle(more, "a"), ["b"])
+            compare(ClipboardHistory.keep(["a", "b", "c"], ["c", "a"]), ["a", "c"], "ticks of expired texts dropped")
+            compare(ClipboardHistory.keep([], ["a"]), [])
+        }
+
+        function test_clipboardSelectText() {
+            var p = load("ParrotfishLayout.qml")
+            var clipboard = byLabel(p, "Clipboard history")
+            verify(clipboard.description.indexOf("Long-press a text") >= 0,
+                   "says how to delete some texts: " + clipboard.description)
+            p.destroy()
+        }
+
+        // On by default in this build: the bar's edit button opens the panel.
+        function test_editPanelSwitch() {
+            var p = load("ParrotfishLayout.qml")
+            var edit = byLabel(p, "Text editing keys")
+            verify(edit !== null, "the switch")
+            verify(edit.checked, "on by default")
+            verify(edit.description.indexOf("Arrow keys, select, copy, cut and paste") === 0, edit.description)
+            verify(edit.description.indexOf("In Android apps only Backspace, Delete, Paste, Enter and space work") >= 0,
+                   edit.description)
+            edit.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/edit-panel"], false)
+            verify(!edit.checked)
+            p.destroy()
+        }
+
+        // The tool row is gone, and its switch: the old key is neither read
+        // nor written.
+        function test_noToolRowSwitch() {
+            Dconf.values = { "/apps/parrotfish-keyboard/tool-row": true }
+            var p = load("ParrotfishLayout.qml")
+            compare(byLabel(p, "Tool row"), null)
+            compare(find(p, function(i) { return i.key === "tool-row" }), null, "nothing on the old key")
+            var clipboard = byLabel(p, "Clipboard history")
+            verify(clipboard.description.indexOf("A tool in the bar shows") === 0, clipboard.description)
+            compare(clipboard.description.indexOf("tool row"), -1)
+            compare(byLabel(p, "Quick tool").currentIndex, 0, "a stale tool-row changes nothing")
+            compare(Dconf.values["/apps/parrotfish-keyboard/tool-row"], true, "left as it was")
+            p.destroy()
+        }
+
+        // The quick slot's tool: the first of `tools`, shown and chosen.
+        function test_quickToolChoice() {
+            var names = ["Emoji", "Clipboard history", "Text editing keys", "Voice typing", "Translation"]
+            var ids = Tools.defaultOrder.split(" ")
+            var p = load("ParrotfishLayout.qml")
+            var quick = byLabel(p, "Quick tool")
+            verify(quick !== null, "the choice")
+            compare(quick.currentIndex, 0, "unset: emoji")
+            for (var i = 0; i < ids.length; ++i)
+                verify(menuItem(quick, names[i]) !== null, names[i])
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], undefined, "showing writes nothing")
+
+            menuItem(quick, "Clipboard history").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "clipboard emoji edit voice translate",
+                    "unset: every tool, the chosen one first")
+            compare(quick.currentIndex, 1)
+
+            // A set value keeps its order; a tool left out of it joins.
+            Dconf.values = { "/apps/parrotfish-keyboard/tools": "voice emoji" }
+            compare(quick.currentIndex, ids.indexOf("voice"), "the first of the set value")
+            menuItem(quick, "Emoji").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "emoji voice")
+            menuItem(quick, "Translation").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "translate emoji voice")
+            compare(quick.currentIndex, ids.indexOf("translate"))
+            p.destroy()
         }
 
         function test_layout() {
@@ -320,6 +755,13 @@ Item {
             compare(byLabel(p, "Sticky key").currentIndex, 1)   // on
             compare(byLabel(p, "Language keys").currentIndex, 1, "the Single key by default")
             verify(find(p, function(i) { return i.__inputMethodExtensions !== undefined }) !== null, "preview")
+            var clipboard = byLabel(p, "Clipboard history")
+            verify(clipboard !== null && !clipboard.checked, "off by default")
+            verify(clipboard.description.indexOf("passwords copied in other apps too") >= 0,
+                   "says that every copy is kept: " + clipboard.description)
+            clipboard.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/clipboard-history"], true)
+            Dconf.values = {}
             Dconf.values = {"/apps/parrotfish-keyboard/number-row": false,
                             "/apps/parrotfish-keyboard/sticky": false}
             compare(digits.currentIndex, 0)
@@ -331,6 +773,13 @@ Item {
             compare(digits.description, "A keypad behind the ?123 key")
             Dconf.values = {"/apps/parrotfish-keyboard/number-row-height": "100"}
             compare(digits.currentIndex, 1)
+            var landscape = byLabel(p, "Number row in landscape")
+            verify(landscape !== null && landscape.visible && landscape.checked, "on until chosen")
+            landscape.clicked(null)
+            compare(Dconf.values["/apps/parrotfish-keyboard/number-row-landscape"], false)
+            verify(!landscape.checked)
+            Dconf.values = {"/apps/parrotfish-keyboard/numpad": true}
+            verify(!landscape.visible, "no number row: nothing to choose")
             Dconf.values = {"/apps/parrotfish-keyboard/language-keys": true,
                             "/apps/parrotfish-keyboard/language-keys-side": "left"}
             compare(byLabel(p, "Language keys").currentIndex, 2)   // the full set
@@ -396,6 +845,12 @@ Item {
             var p = load("ParrotfishAppearance.qml")
             compare(byLabel(p, "Key height in portrait").value, 85)
             compare(byLabel(p, "Key height in landscape").value, 100)
+            var heights = [byLabel(p, "Key height in portrait"), byLabel(p, "Key height in landscape")]
+            for (var h = 0; h < heights.length; ++h)
+                compare([heights[h].minimumValue, heights[h].maximumValue, heights[h].stepSize], [80, 130, 5])
+            Dconf.values = {"/apps/parrotfish-keyboard/key-height": "125"}
+            compare(heights[0].value, 125, "taller than Jolla's")
+            Dconf.values = {}
             compare(byLabel(p, "Space between keys").value, 5)
             var space = byLabel(p, "Space key width")
             compare(space.value, 100)
@@ -511,10 +966,97 @@ Item {
             verify(!VoiceModel.ready)
         }
 
+        // The translation packs (run.sh: de current, nl an update, it
+        // damaged).
+        function test_translatePage() {
+            var s = load("ParrotfishSettings.qml")
+            verify(byLabel(s, "Translation") !== null, "row shown when the helper is installed")
+            compare(byLabel(s, "Translation").value, "2 languages")
+            compare(s.translationText(0), "No languages")
+            compare(s.translationText(1), "1 language")
+            byLabel(s, "Translation").clicked(null)
+            verify(pageStack.pushed[pageStack.pushed.length - 1].indexOf("ParrotfishTranslate.qml") >= 0)
+            s.destroy()
+            var p = load("ParrotfishTranslate.qml")
+            compare(headers(p), ["Installed", "Updates", "Download"])
+            verify(packRow(p, "de", "installed") !== null)
+            verify(packRow(p, "de", "update") === null && packRow(p, "de", "download") === null)
+            verify(packRow(p, "nl", "installed") !== null)
+            verify(packRow(p, "nl", "update") !== null)
+            compare(packRow(p, "it", "installed").subtitle, "Damaged: tap to download again")
+            verify(packRow(p, "fr", "download") !== null && packRow(p, "fr", "installed") === null)
+            compare(packRow(p, "fr", "download").subtitle, "French · 52 MB")
+            verify(byLabel(p, "Translate while you type, on the phone.") !== null)
+            verify(byLabel(p, "Nothing you type is sent anywhere.") !== null)
+            verify(byLabel(p, "English is included with any language.") !== null)
+            verify(byLabel(p, "Between two languages other than English, the translation goes through English.") !== null)
+            verify(byLabel(p, "Models by Mozilla (Firefox Translations), MPL 2.0.") !== null)
+            // Delete asks first (remorse; not run: it would write a key).
+            Remorse.last = null
+            packRow(p, "de", "installed").removePack()
+            verify(Remorse.last !== null, "remorse first")
+            compare(Remorse.last.text, "Deleting Deutsch")
+            // A download that failed on Wi-Fi, then mobile data: the first
+            // tap still warns.
+            packRow(p, "es", "download").clicked(null)
+            tryCompare(packRow(p, "es", "download"), "subtitle", "No connection. Tap to continue")
+            MobileData.route = "cellular"
+            packRow(p, "es", "download").clicked(null)
+            compare(p.armed, "es")
+            compare(packRow(p, "es", "download").subtitle, "Mobile data: tap again to download (%1 MB)"
+                    .arg(p.megabytes(packRow(p, "es", "download").pack.downloadSize)))
+            compare(TranslatePacks.jobs["es"].state, "failed", "no new download")
+            compare(TranslatePacks.jobs["es"].error, "network test")
+            TranslatePacks.cancel("es")
+            packRow(p, "fr", "download").clicked(null)
+            compare(p.armed, "fr", "first tap on mobile data only warns")
+            compare(TranslatePacks.jobs["fr"], undefined)
+            compare(packRow(p, "fr", "download").subtitle, "Mobile data: tap again to download (52 MB)")
+            compare(p.errorText("space 130000000"), "Not enough space (needs 130 MB)")
+            compare(p.errorText("unavailable model.enfr.intgemm.alphas.bin"), "No longer available: update the keyboard")
+            compare(p.errorText("checksum x"), "The file did not match and was removed")
+            compare(p.errorText("network timeout"), "No connection. Tap to continue")
+            compare(p.errorText("write x"), "Could not write the files")
+            compare(p.jobText({"state": "verifying"}, 1), "Checking...")
+            compare(p.jobText({"state": "downloading", "received": 1500000, "total": 52000000}, 1), "1.5 of 52 MB")
+            // Until the downloader exits: failed with no error yet; then "".
+            compare(p.jobText({"state": "failed", "received": 0, "total": 0}, 52000000), "0.0 of 52 MB")
+            compare(p.jobText({"state": ""}, 1), "")
+            p.destroy()
+        }
+
         function test_learned() {
             var p = load("ParrotfishLearned.qml", {"learned": Qt.createQmlObject(
                 "import Parrotfish.Keyboard 1.0; LearnedWords {}", root)})
             verify(byLabel(p, "Learned words") !== null)
+            p.destroy()
+        }
+
+        // A learned word is shown as typed: no markup, no images fetched.
+        function test_learnedPlainText() {
+            var words = Qt.createQmlObject('import QtQuick 2.15; ListModel {'
+                + ' ListElement { word: "<b>x</b>"; language: "en"; languageName: "English" } }', root)
+            var p = load("ParrotfishLearned.qml", {"learned": words})
+            tryVerify(function() { return labelOf(p, "<b>x</b>") !== null }, 3000, "the word's label")
+            compare(labelOf(p, "<b>x</b>").textFormat, Text.PlainText)
+            p.destroy()
+            words.destroy()
+        }
+
+        // Names and texts from the data and the downloads are shown as they are.
+        function test_languagesPlainText() {
+            var p = load("ParrotfishLanguages.qml")
+            var en = row(p, "en")
+            verify(labelOf(en, en.language.name) !== null, "en's name")
+            compare(labelOf(en, en.language.name).textFormat, Text.PlainText, "en's name")
+            verify(labelOf(en, p.source(en.language)) !== null, "en's source")
+            compare(labelOf(en, p.source(en.language)).textFormat, Text.PlainText, "en's source")
+            var fr = row(p, "fr", true)
+            verify(labelOf(fr, fr.language.name) !== null, "fr's name")
+            compare(labelOf(fr, fr.language.name).textFormat, Text.PlainText, "fr's name")
+            var zh = find(p, function(i) { return i.code === "zh-Hans" && i.languagesPage !== undefined })
+            verify(zh !== null && labelOf(zh, ChineseData.name) !== null, "the pinyin data's name")
+            compare(labelOf(zh, ChineseData.name).textFormat, Text.PlainText, "the pinyin data's name")
             p.destroy()
         }
 
@@ -552,8 +1094,11 @@ Item {
             verify(headers(p).indexOf("Updates") >= 0, headers(p))
             verify(find(p, function(i) { return i.code === "zh-Hans" && i.get !== undefined }) !== null,
                    "the update row")
-            verify(find(p, function(i) { return i.code === "zh-Hans" && i.removeData !== undefined
-                                                && i.get === undefined }) !== null, "the installed row")
+            var installed = find(p, function(i) { return i.code === "zh-Hans" && i.removeData !== undefined
+                                                         && i.get === undefined })
+            verify(installed !== null, "the installed row")
+            verify(labelOf(installed, ChineseData.name) !== null, "its name")
+            compare(labelOf(installed, ChineseData.name).textFormat, Text.PlainText, "its name, as it is")
             verify(p.updateBytes >= ChineseData.downloadSize, p.updateBytes)
             p.destroy()
             var stamp = Qt.createQmlObject("import Nemo.Configuration 1.0; ConfigurationValue {"
@@ -603,8 +1148,45 @@ Item {
             verify(p.text.indexOf("\nnumber-row false\n") >= 0, p.text)
             verify(p.text.indexOf("\nenabled_layouts ") >= 0, p.text)
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
+            compare(p.text.indexOf("tool-row"), -1, "the retired setting is not listed")
+            verify(p.text.indexOf("\ntools -\n") >= 0, p.text)
+            verify(p.text.indexOf("\nedit-panel -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
+            verify(labelOf(p, p.text) !== null, "the text's label")
+            compare(labelOf(p, p.text).textFormat, Text.PlainText, "the text as it is")
             p.destroy()
+        }
+
+        // Back to Jolla's keyboards asks first, then leaves only Jolla's
+        // layouts enabled and one of them in use; Restart keyboard is there.
+        function test_stockAndRestart() {
+            compare(KeySettings.stockLayouts(["en.qml", "parrotfish.qml", "bg.qml", "parrotfish_jcuken.qml"]),
+                    ["en.qml", "bg.qml"])
+            compare(KeySettings.stockLayouts(["parrotfish.qml"]), ["en.qml"], "none left: English")
+            compare(KeySettings.stockLayouts(undefined), ["en.qml"])
+            compare(KeySettings.stockLayouts(["emojis.qml", "parrotfish.qml"]), ["en.qml", "emojis.qml"],
+                    "only emoji left: English first, as Jolla's Keyboards page wants letters")
+            compare(KeySettings.stockActive(["en.qml", "bg.qml"], "bg.qml"), "bg.qml", "one of Jolla's in use: kept")
+            compare(KeySettings.stockActive(["emojis.qml", "bg.qml"], "parrotfish.qml"), "bg.qml", "else letters")
+            Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "bg.qml"],
+                            "/sailfish/text_input/active_layout": "parrotfish.qml"}
+            var s = load("ParrotfishSettings.qml")
+            verify(byLabel(s, "Restart keyboard") !== null)
+            Remorse.last = null
+            byLabel(s, "Back to Jolla's keyboards").clicked()
+            verify(Remorse.last !== null, "remorse first")
+            compare(Remorse.last.text, "Parrotfish keyboards off")
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "parrotfish.qml", "not before the timer")
+            Remorse.last.fn()
+            compare(Dconf.values["/sailfish/text_input/enabled_layouts"], ["en.qml", "bg.qml"])
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "en.qml")
+            Dconf.values = {"/sailfish/text_input/enabled_layouts": ["en.qml", "parrotfish.qml", "bg.qml"],
+                            "/sailfish/text_input/active_layout": "bg.qml"}
+            byLabel(s, "Back to Jolla's keyboards").clicked()
+            Remorse.last.fn()
+            compare(Dconf.values["/sailfish/text_input/active_layout"], "bg.qml", "the one in use stays")
+            s.destroy()
+            Dconf.values = {}
         }
 
         // The field to try the keyboard in: a tap places the cursor, a long
@@ -624,6 +1206,23 @@ Item {
             mouseRelease(field, three.x, three.y + three.height / 2)
             compare(field.selectedText, "three", "stays")
             page.destroy()
+        }
+
+        // The daily check for a newer release: on unless switched off, with
+        // the key shared with the author's other add-ons.
+        function test_updateCheck() {
+            var s = load("ParrotfishSettings.qml")
+            var check = byLabel(s, "Check for updates")
+            verify(check !== null, "the switch")
+            verify(check.checked, "on by default")
+            verify(check.description.indexOf("asks GitHub") >= 0, check.description)
+            check.clicked()
+            compare(Dconf.values["/apps/sfupdate/enabled"], false)
+            verify(!check.checked)
+            check.clicked()
+            compare(Dconf.values["/apps/sfupdate/enabled"], true)
+            verify(check.checked)
+            s.destroy()
         }
 
         // Reset asks first (remorse), then unsets every key, hidden and

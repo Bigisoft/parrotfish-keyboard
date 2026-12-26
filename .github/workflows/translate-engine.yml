@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# The translation engine for aarch64 (ci/build-translate-engine.sh), kept in
+# the cache until a pin, the patch or a build script changes: only the
+# first release after such a change pays the long build. The result,
+# translate/prebuilt/, is the artifact translate-engine-aarch64, which the
+# Release workflow's aarch64 RPM build downloads. method sdk (the Sailfish
+# SDK image, the default) or zig (the cross-build fallback, DEVELOPMENT.md).
+# use_cache only for dry runs: a release builds the engine afresh from the
+# pinned sources and neither reads nor writes the cache, so that no other
+# run's cache entry can end up in a signed package.
+name: Translation engine
+
+on:
+  workflow_call:
+    inputs:
+      method:
+        type: string
+        default: sdk
+      use_cache:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      method:
+        type: choice
+        options: [sdk, zig]
+        default: sdk
+      use_cache:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # As release.yml's: the Sailfish SDK target of the RPMs
+  SFOS_RELEASE: 5.1.0.11
+
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore the built engine
+        id: engine
+        if: inputs.use_cache
+        uses: actions/cache/restore@v6
+        with:
+          path: translate/prebuilt
+          # The build script too (the SDK steps, zig's and PCRE2's pins); with
+          # zig the helper is built here, so its sources too.
+          key: translate-engine-${{ inputs.method }}-${{ env.SFOS_RELEASE }}-${{ hashFiles('translate/fetch-deps.sh', 'translate/build-deps.sh', 'translate/patches/**', 'translate/zig-aarch64.cmake', 'ci/build-translate-engine.sh') }}${{ inputs.method == 'zig' && format('-{0}', hashFiles('translate/helper/**', 'translate/CMakeLists.txt', 'helper-common/**', 'CMakeLists.txt')) || '' }}
+      - name: Install the build tools
+        if: steps.engine.outputs.cache-hit != 'true' && inputs.method == 'zig'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cmake ninja-build xz-utils file > /dev/null
+      - name: Build the engine
+        if: steps.engine.outputs.cache-hit != 'true'
+        # The input through the environment, never into the script itself.
+        env:
+          METHOD: ${{ inputs.method }}
+        run: ci/build-translate-engine.sh "$METHOD" "$SFOS_RELEASE"
+      # Saved now, so that a failure further on doesn't build it again.
+      - name: Save the built engine
+        if: inputs.use_cache && steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: translate/prebuilt
+          key: ${{ steps.engine.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: translate-engine-aarch64
+          path: translate/prebuilt
+          if-no-files-found: error

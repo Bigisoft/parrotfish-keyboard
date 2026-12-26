@@ -9,18 +9,28 @@ QtObject {
     readonly property real paddingMedium: 12 * pixelRatio
     readonly property real paddingLarge: 24 * pixelRatio
     readonly property real itemSizeSmall: 80 * pixelRatio
+    readonly property real itemSizeMedium: 100 * pixelRatio
     readonly property real fontSizeLarge: 40 * pixelRatio
     readonly property real fontSizeExtraLarge: 50 * pixelRatio
     readonly property real fontSizeSmall: 24 * pixelRatio
+    readonly property real fontSizeExtraSmall: 20 * pixelRatio
     readonly property string fontFamily: "sans"
     readonly property real highlightBackgroundOpacity: 0.3
     readonly property real fontSizeMedium: 32 * pixelRatio
     readonly property real iconSizeSmall: 32 * pixelRatio
     readonly property real startDragDistance: 20 * pixelRatio
     readonly property color primaryColor: "#ffffff"
+    readonly property color secondaryColor: "#b3ffffff"
     readonly property color highlightColor: "#87d3ff"
     readonly property color secondaryHighlightColor: "#5aa0c8"
     readonly property color highlightBackgroundColor: "#0077b3"
     readonly property color highlightDimmerColor: "#00283c"
+    readonly property real itemSizeExtraSmall: 70 * pixelRatio
+    readonly property real horizontalPageMargin: 24 * pixelRatio
+    readonly property real iconSizeMedium: 64 * pixelRatio
+    readonly property real iconSizeLarge: 96 * pixelRatio
+    function dp(v) { return v * pixelRatio }
     function rgba(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+    // The match in `text` marked up on the phone; the text as it is here.
+    function highlightText(text, pattern, color) { return text }
 }

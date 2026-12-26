@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Nikola K
+# SPDX-License-Identifier: MIT
+[Unit]
+Description=Check for a newer version of parrotfish-keyboard
+After=dbus.socket
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/libexec/parrotfish-keyboard/sfupdate-check

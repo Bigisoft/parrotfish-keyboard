@@ -16,14 +16,15 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 | `docs/adding-a-language.md` | a contributor's guide to adding a typing language |
 | `plugin/` | QML module `Parrotfish.Keyboard` (Qt 5.6, `src/`): the engine as the list model Jolla's handlers expect (`PredictionEngine`), languages and downloads, learning, voice (`voice*`) and Chinese (`compositionengine.*`) on the keyboard's side, the helper processes (`helperprocess.*`), the colour emoji images; `emoji/`: emoji code in plain JavaScript (`EmojiUtil`, `Emoticons`); `qml/`: the bar components both handlers use (the suggestions' delegates too), `FieldWriter` (how the Latin handler's word reaches the field) and `DeleteDrag` (the drag from Backspace); `SwipeTrail` (`src/swipetrail.*`), swipe typing's trail |
 | `handler/` | `ParrotfishHandler.qml` (Latin, Cyrillic, Greek) and its `.conf` (registered only for our layouts' code, PARROTFISH; Jolla's layouts keep XT9 or Hunspell); `ParrotfishCjkHandler.qml` (pinyin); `ParrotfishPlainHandler.qml`, the layouts' plain handler (in Jolla's plugin directory) |
-| `layouts/` | the Auto layouts, one file per arrangement, each `parrotfish/ParrotfishKeyboard.qml` with its `arrangementKey` (`layouts_parrotfish.conf`; pinyin in `layouts_parrotfish_cjk.conf`); the keys and their changes to Jolla's rows in `parrotfish/arrangements.js`; the emoji panel (`parrotfish/emoji/`), the voice panel and the space key's menu (`parrotfish/voice/`), the drag from Backspace (`parrotfish/BackspaceDrag.qml`), the slide on the spacebar that moves the cursor (`parrotfish/SpaceCursor.qml`, its numbers in `parrotfish/spacecursor.js`), swipe typing (`parrotfish/SwipeTyping.qml`, its loops in `parrotfish/swipeloop.js`) |
+| `layouts/` | the Auto layouts, one file per arrangement, each `parrotfish/ParrotfishKeyboard.qml` with its `arrangementKey` (`layouts_parrotfish.conf`; pinyin in `layouts_parrotfish_cjk.conf`); the keys and their changes to Jolla's rows in `parrotfish/arrangements.js`; the emoji panel (`parrotfish/emoji/`), the smart bar's state (its rules in `plugin/qml/tools.js`, the bar in `plugin/qml/ToolsBar.qml`), the text editing panel (`parrotfish/edit/`, its rules in `parrotfish/edit/editkeys.js`), the voice panel and the space key's menu (`parrotfish/voice/`), the drag from Backspace (`parrotfish/BackspaceDrag.qml`), the slide on the spacebar that moves the cursor (`parrotfish/SpaceCursor.qml`, its numbers in `parrotfish/spacecursor.js`), swipe typing (`parrotfish/SwipeTyping.qml`, its loops in `parrotfish/swipeloop.js`) |
 | `voice/` | voice input (aarch64): the helper `parrotfish-voice` (`helper/`: microphone, Silero VAD, Parakeet through sherpa-onnx; its requests in `main.cpp`; `standin.cpp`, tones heard as words, for the emulator and the tests), `licenses/`; `fetch-deps.sh` downloads the prebuilt libraries into `deps/` |
 | `cjk/` | Chinese input (aarch64): the helper `parrotfish-cjk` (`helper/`: libime; its requests in `main.cpp`; `fakesession.cpp`, a few words, for the emulator); `fetch-deps.sh` downloads the pinned sources of fcitx5 (only its utility library is built) and libime into `deps/`, `patches/` are applied to them, `build-deps.sh` builds them (below); `licenses/` |
 | `helper-common/` | the helpers' line protocol (`protocol.h`) and seccomp network block (`sandbox.cpp`); `plugin/src/helperprocess.*` is the keyboard's side |
-| `downloader/` | `parrotfish-download`, the only program that uses the network, started by the settings: the speech model, the dictionaries and the pinyin data, as pinned, checked by SHA-256; its output in `main.cpp`; test `no-network` checks that the plugin and the keyboard's QML don't use the network |
+| `downloader/` | `parrotfish-download`, started by the settings (the only other program that uses the network is the update check, `update/`): the speech model, the dictionaries and the pinyin data, as pinned, checked by SHA-256; its output in `main.cpp`; test `no-network` checks that the plugin and the keyboard's QML don't use the network |
 | `settings/` | our section in Settings → Text input (`settings=` in both `.conf` files points to it, as XT9's does) |
 | `cli/` | `parrotfish`, a command that shows what the keyboard is learning (reads `learning.db`) |
 | `translations/` | the settings' and the voice panel's translations, `parrotfish-keyboard-<lang>.ts` (qsTr; the context is the QML file's name, a second argument tells gendered words apart: `qsTr("Off", "learning")`); new texts: `lupdate -no-obsolete -locations none settings handler layouts plugin/qml -ts translations/*.ts`, then translate them (Qt Linguist or by hand) and put back the SPDX header lupdate drops. Built with the SDK's Qt 5 `lrelease` (none on the PC: skipped), installed in `/usr/share/translations`, loaded by the plugin |
+| `update/` | the daily check for a newer release (*Update check*, below) |
 | `rpm/` | RPM spec (also used by SailfishOS:Chum, below) |
 | `tools/split-languages.py` | the RPM's file lists: each dictionary to its language package |
 | `tools/pf` | the developer front door (below): tests, lint, benchmark suite, comparisons, RPM |
@@ -35,10 +36,27 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 | `tests/data/` | held-out test sentences per language (`README.md` there) |
 | `data/layouts/` | the keys of Parrotfish's arrangements as on the phone, for the PC tests and benchmarks (`pitch`: keys taller than wide; QWERTY logged on a phone, the others by the same geometry); the phone gets `phone-qwerty.layout`, for the moment before the handler passes the real keys |
 | `tests/unit/` | unit tests (ctest) |
-| `tests/qml/` | the two handlers on the PC with the plugin, Sailfish OS's modules replaced by stand-ins, and a clock the tests move on in place of `plugin/qml/clock.js` (ctest `qml` and `qml-cjk`); the layout's pure parts, `arrangements.js`, `handlerchoice.js` and `swipeloop.js` (ctest `qml-layout`, no plugin); needs `qmltestrunner` |
+| `tests/qml/` | the two handlers on the PC with the plugin, Sailfish OS's modules replaced by stand-ins, and a clock the tests move on in place of `plugin/qml/clock.js` (ctest `qml` and `qml-cjk`); the layout's pure parts, `arrangements.js`, `handlerchoice.js` and `swipeloop.js` (ctest `qml-layout`, no plugin); the layout's panels, with stand-ins for Jolla's keys in `stubs-jolla/` (ctest `qml-panels`); needs `qmltestrunner` |
 | `tests/settings/` | every settings page on the PC with the plugin and stand-ins for Silica; any QML warning fails it (ctest `settings`, needs `qmltestrunner`, `dbus-run-session` and `dconf`) |
 | `tests/tools/` | the data tools' corpus reading (ctest `corpus-tools`) |
 | `tests/bench/` | accuracy benchmarks: typos and autocorrect in running text (`sentence-bench`), next words (`nextword-bench`), single words (`typo-bench`), mixed languages (`lang-bench`) |
+
+## Update check
+
+`update/` holds the daily check for a newer release, shared by design with
+the author's other add-ons (sfvolume, sfeq and so on): every package ships
+its own copy of `sfupdate-check` (so no two own one file), a user service
+and timer, and one line in `/usr/share/sfupdate/repos.d/<package>`; only the
+directories are shared. The first copy to run in a day checks every
+registered package, with state and lock in `~/.cache/sfupdate`, so this
+keyboard's repository is also asked by the other add-ons' copies. Those take
+only `releases/latest`: publish dictionaries with `--latest=false`, or their
+check counts as failed and runs again every hour. This copy falls back to
+the list of releases then.
+
+The original package has the same name. When it replaces this one, `%preun`
+sees an update, so `%postun` takes the timer away once its file is gone.
+Tests: `tests/update/` (ctest `update-check`, `update-package`).
 
 ## Comments
 
@@ -133,6 +151,7 @@ Sanitizers: configure a second tree with
 ```sh
 voice/fetch-deps.sh        # once: voice input's prebuilt libraries (aarch64)
 cjk/fetch-deps.sh          # once: Chinese input's sources (aarch64; built in the RPM)
+ci/build-translate-engine.sh sdk   # once per engine pin: the translation engine (aarch64, Docker)
 sfdk config target=SailfishOS-5.1.0.11-aarch64
 sfdk build                 # RPM in RPMS/
 ```
@@ -194,6 +213,10 @@ update downloads nothing for them. The same by hand:
 `tools/data/languages-release.py prepare build/data data/dictionaries.json
 languages-N out/`, then `gh release create languages-N out/* --latest=false`.
 The licence texts go as `THIRD-PARTY.md` and one `licenses.zip`.
+
+A fork that keeps the original's pins (`base` in both files) keeps using
+its releases: the release notes link there, and publishing a keyboard
+release attaches no language packages.
 
 The pinyin data is pinned the same way in `data/chinese.json` (release
 `chinese-N`, the four files' SHA-256, compressed and unpacked; test
@@ -263,7 +286,54 @@ through `ci/build-rpm.sh`, which also runs locally with Docker:
 ci/build-rpm.sh aarch64      # or armv7hl; RPM in out/ (the image is about 3 GB)
 ```
 
-For aarch64 it runs `voice/fetch-deps.sh` and `cjk/fetch-deps.sh` first.
+For aarch64 it runs `voice/fetch-deps.sh` and `cjk/fetch-deps.sh` first,
+and stops at once if `translate/prebuilt` is missing.
+
+### The translation engine
+
+The aarch64 package's translation helper `parrotfish-translate` is linked
+with Mozilla's Bergamot engine, built beforehand into `translate/prebuilt/`
+by `ci/build-translate-engine.sh`, because it takes 15 to 30 minutes:
+
+- `sdk` (the default): in the Sailfish SDK image, with the target's
+  compiler, `cmake`, `ninja` and `pcre2-devel`: `translate/fetch-deps.sh`,
+  then `translate/build-deps.sh` under scratchbox2. Result: the engine's
+  static libraries and `engine.cmake` in `translate/prebuilt/prefix`, and
+  their notices in `translate/prebuilt/licenses`. The RPM build links the
+  helper with them (`-DPARROTFISH_TRANSLATE_PREFIX`).
+- `zig` (the fallback, proved by the feasibility study): on plain Ubuntu,
+  zig 0.13 cross-compiles for aarch64 with glibc 2.28 and its `generic`
+  CPU (zig reads `-march` as a CPU name; this is the plain armv8-a baseline)
+  (`translate/zig-aarch64.cmake`), PCRE2 10.39 statically, the engine and
+  then the helper itself. Result: the stripped helper in
+  `translate/prebuilt/bin`, which the RPM build installs as it is
+  (`-DPARROTFISH_TRANSLATE_PREBUILT_HELPER`, the spec passes it when the
+  file is there), and the notices (with PCRE2's and LLVM's C++ library's).
+
+In CI the Release workflow's job `engine` runs
+`.github/workflows/translate-engine.yml`. A real release builds the engine
+afresh from the pinned sources every time and neither reads nor writes the
+Actions cache (`use_cache` false), so that no other run's cache entry can
+end up in a signed package. Dry runs (`use_cache` true) keep
+`translate/prebuilt` in the cache, keyed on the method, the SDK release and the hashes
+of the pins, the patch, the build scripts and the toolchain (with `zig`,
+also the helper's sources, since that route builds the helper): only the
+first dry run after one of them changes builds the engine. Its artifact
+`translate-engine-aarch64` is downloaded into `translate/prebuilt` by the
+aarch64 RPM build; `ci/build-rpm.sh` refuses a finished helper in
+`translate/prebuilt/bin` unless `TRANSLATE_METHOD=zig` (release.yml passes
+the chosen method), so the SDK route never ships a binary it didn't link.
+To force the zig route, run Release with
+`engine_method` set to `zig` (with `dry_run` to only try it), or change the
+`method` default in `translate-engine.yml` and the `engine_method` default
+in `release.yml`, with the reason here.
+
+A dry run (Release with `dry_run`) builds and checks the packages on any
+branch without the version gates, the provenance signature or a draft: its
+run is named "Release (dry run)" and its packages are the artifacts
+`dry-run-rpm-aarch64` and `dry-run-rpm-armv7hl`, which
+`language-packages.yml` never takes (it also verifies the provenance of
+the packages it attaches).
 
 With dictionaries in `prebuilt/` (copy `build/data/*.pfd` and
 `build/data/inputs.sha256` there), the RPM's build copies them instead of

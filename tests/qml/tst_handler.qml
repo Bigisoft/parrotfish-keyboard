@@ -6,6 +6,7 @@ import QtTest 1.2
 import com.meego.maliitquick 1.0
 import com.jolla.keyboard 1.0
 import Nemo.Configuration 1.0
+import Sailfish.Silica 1.0
 import "handlers"
 import Parrotfish.Keyboard 1.0
 
@@ -34,6 +35,41 @@ Item {
         property bool numberRowOn: numberRow
         property bool automaticCapitals: true
         property bool emojiView: false
+        property bool editView: false
+        property bool editAllowed: true   // the column's edit button
+        property bool clipboardView: false
+        property bool clipboardAllowed: true   // and its clipboard button
+        property string script: "Latn"   // of the keys, for the dictionaries
+        property bool passwordField: false
+        property bool layoutInUse: true
+        property bool translateAllowed: true
+        // The translation strip (plugin/qml/TranslateSession.qml), as the layout's.
+        property QtObject translateSession: TranslateSession { inUse: letters.layoutInUse }
+        readonly property bool stripOpen: translateSession.open
+        property real stripHeight: 140
+        // The smart bar's state, a stand-in for ParrotfishKeyboard.qml's
+        // (tst_strip.qml tests the real one): the tools the tests list, run
+        // as the layout runs them, for the handler in `toolsHandler`.
+        property var toolsLine: ["emoji", "edit", "translate"]
+        property var toolsHandler: null
+        readonly property string openTool: emojiView ? "emoji" : editView ? "edit" : stripOpen ? "translate" : ""
+        readonly property bool toolsBlocked: !!toolsHandler && toolsHandler.toolsBlocked === true
+        property bool toolsLeft: false
+        property bool splitEmojiKey: true   // split's emoji key is there
+        property bool toolsLatched: false
+        property bool toolsDismissed: false
+        property double lastCharacterPress: 0
+        property int longPressDelay: 500
+        function runTool(tool, held) {
+            if (tool === "emoji")
+                emojiView = !emojiView
+            else if (tool === "edit")
+                editView = !editView
+            else if (tool === "translate" && translateSession.open)
+                translateSession.end()
+            else if (tool === "translate")
+                translateSession.begin(toolsHandler)
+        }
         width: 1080; height: 800
         Repeater {
             model: letters.numberRow ? "1234567890".split("") : []
@@ -56,6 +92,9 @@ Item {
         Key { key: Qt.Key_Shift; caption: ""; keyType: KeyType.ShiftKey; x: 0; y: 412; width: 162 }
     }
 
+    // Of jolla-keyboard.qml: the middle column's rows (verticalItem).
+    QtObject { id: geometry; property real keyHeightLandscape: 100 }
+
     Letters { id: withNumbers; numberRow: true }
     Letters { id: withoutNumbers; numberRow: false }
 
@@ -71,6 +110,7 @@ Item {
         property string language: "PARROTFISH"
         property bool portraitMode: true
         property bool expandedPaste: false
+        property bool pasteEnabled: false
         property bool autocaps: false
         readonly property bool isShifted: shiftState === ShiftState.LatchedShift || shiftState === ShiftState.LockedShift
 
@@ -91,12 +131,122 @@ Item {
         return out.join(" ")
     }
 
+    // The layout's translation strip.
+    readonly property QtObject session: keyboard.layout && keyboard.layout.translateSession
+                                        ? keyboard.layout.translateSession : null
+
+    // A key that is not among the letters (Return, Paste), tapped; returns
+    // what the handler returned.
+    function tapKey(code) {
+        var k = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item { property int keyType: KeyType.FunctionKey; property string caption: ""; property string text: ""; property int key: ' + code + ' }', root)
+        return tap(k)
+    }
+    function tapReturn() {
+        return tapKey(Qt.Key_Return)
+    }
+    // A tap on the letter `c` with the plain handler.
+    function tapWith(h, c) {
+        h.pressedKey = keyFor(c)
+        return h.handleKeyClick()
+    }
+    // The app's field as a native app's: it reports its text and an anchor.
+    function nativeField() {
+        MInputMethodQuick.surroundingTextValid = true
+        MInputMethodQuick.anchorPosition = 0
+    }
+    // The app's field as an Android app's: no anchor.
+    function androidField() {
+        MInputMethodQuick.anchorPosition = -1
+    }
+    // Opens the strip with `h` (the main handler if none), on a field that
+    // has received nothing yet.
+    function openStrip(h) {
+        if (Translator.state === "failed")
+            Translator.refresh()   // a test before made the helper crash
+        MInputMethodQuick.committedText = ""
+        MInputMethodQuick.preedits = []
+        MInputMethodQuick.preedit = ""
+        MInputMethodQuick.sentKeys = []
+        var opened = session.begin(h || handler)
+        if (!opened)
+            throw new Error("the strip did not open")
+    }
+    // Waits for the translation `text`.
+    function waitResult(text) {
+        for (var i = 0; i < 60 && Translator.result !== text; ++i)
+            testCase.wait(50)
+        if (Translator.result !== text)
+            throw new Error("translation: " + Translator.result + ", expected " + text
+                            + " (state " + Translator.state + " " + Translator.error + ")")
+    }
+
+    // The app's field as an Android app's that reports its text: commits
+    // and Backspace keys change it at once.
+    function androidLive() {
+        androidField()
+        MInputMethodQuick.surroundingTextValid = true
+        MInputMethodQuick.insertsCommits = true
+        MInputMethodQuick.backspaceCodePoints = 1
+        MInputMethodQuick.commits = []
+    }
+    // Sailfish Browser on 5.2: it commits the live preedit into its text and
+    // resets the input method; the field then reports it as plain text.
+    function browserReset() {
+        var text = MInputMethodQuick.surroundingText.substring(0, MInputMethodQuick.cursorPosition)
+                + MInputMethodQuick.preedit
+        MInputMethodQuick.surroundingText = text
+        MInputMethodQuick.cursorPosition = text.length
+        MInputMethodQuick.anchorPosition = text.length
+        MInputMethodQuick.preedit = ""
+        MInputMethodQuick.inputMethodReset()
+        MInputMethodQuick.insertsCommits = true
+        MInputMethodQuick.backspaceCodePoints = 1
+    }
+    // Backspace keys sent to the app's field since the strip opened.
+    function backspacesSent() {
+        return MInputMethodQuick.sentKeys.filter(function(k) { return k === Qt.Key_Backspace }).length
+    }
+    // Deleting commits (a terminal's Backspace) sent to the app's field.
+    function deletingCommitsSent() {
+        return MInputMethodQuick.commits.filter(function(c) {
+            return c[0] === -1 && c[1] === 1 && c[2] === undefined }).length
+    }
+    // The app's field reports `text` before the cursor (as an Android
+    // app: only that), and the keyboard reads it.
+    function reportField(text) {
+        MInputMethodQuick.surroundingText = text
+        MInputMethodQuick.cursorPosition = text.length
+        testCase.wait(20)
+    }
+    // App Support reports an earlier state of the field late, then the
+    // current one.
+    function reportLate(text) {
+        var now = MInputMethodQuick.surroundingText
+        reportField(text)
+        reportField(now)
+    }
+
     // slips.log lines starting with `how` (the debug file is on).
     function slips(how) {
         var x = new XMLHttpRequest()
         x.open("GET", "file://HOMEPATH/.local/share/parrotfish-keyboard/slips.log", false)
         x.send()
         return x.responseText.split("\n").filter(function(l) { return l.indexOf(how + " ") === 0 })
+    }
+
+    // A file of the test's home ("" if there is none), and a new text for it.
+    function readHomeFile(path) {
+        var x = new XMLHttpRequest()
+        x.open("GET", "file://HOMEPATH/" + path, false)
+        x.send()
+        return x.responseText
+    }
+    function writeHomeFile(path, text) {
+        var x = new XMLHttpRequest()
+        x.open("PUT", "file://HOMEPATH/" + path, true)
+        x.send(text)
+        for (var i = 0; i < 40 && x.readyState !== XMLHttpRequest.DONE; ++i)
+            testCase.wait(50)
     }
 
     // A Backspace tap; false: left to Jolla's InputHandler, which sends a
@@ -148,6 +298,7 @@ Item {
     }
 
     TestCase {
+        id: testCase
         name: "Handler"
         when: windowShown
 
@@ -157,6 +308,10 @@ Item {
         }
 
         function init() {
+            withNumbers.translateSession.drop()
+            withoutNumbers.translateSession.drop()
+            MInputMethodQuick.hiddenText = false
+            MInputMethodQuick.active = true
             MInputMethodQuick.insertsCommits = false
             MInputMethodQuick.showsPreedit = false
             MInputMethodQuick.backspaceCodePoints = 0
@@ -167,6 +322,8 @@ Item {
             MInputMethodQuick.surroundingTextValid = false
             MInputMethodQuick.autoCapitalizationEnabled = true
             keyboard.layout = withNumbers
+            keyboard.pasteEnabled = false
+            MInputMethodQuick.focusTargetChanged(true)   // another field: nothing sent to it yet
             handler.active = false
             handler.active = true
             handler.reset()
@@ -195,6 +352,13 @@ Item {
 
         function swipe(word) {
             handler.swipeWord(swipePath(word))
+        }
+
+        // The field seam: with no translation strip open, the handlers
+        // read and write the app's field.
+        function test_fieldIsTheAppsWhenClosed() {
+            compare(handler.field, MInputMethodQuick)
+            compare(plainHandler.field, MInputMethodQuick)
         }
 
         function test_swipe() {
@@ -408,6 +572,46 @@ Item {
                              "/apps/parrotfish-keyboard/autocorrect": "normal" }
         }
 
+        // Clipboard history (on in the settings): what is copied is kept, newest
+        // first, not while a password field is open; a pick from it is typed;
+        // switched off, it is forgotten.
+        function test_clipboardHistory() {
+            var on = { "/apps/parrotfish-keyboard/languages": "en",
+                       "/apps/parrotfish-keyboard/autocorrect": "normal",
+                       "/apps/parrotfish-keyboard/clipboard-history": true }
+            ClipboardHistory.clear()
+            Clipboard.text = "first"
+            compare(ClipboardHistory.texts(Clock.now()), [], "off by default: nothing kept")
+            Dconf.values = on
+            Clipboard.text = "second"
+            Clipboard.text = "third"
+            compare(ClipboardHistory.texts(Clock.now()), ["third", "second"])
+            MInputMethodQuick.hiddenText = true
+            Clipboard.text = "secret"
+            MInputMethodQuick.hiddenText = false
+            compare(ClipboardHistory.texts(Clock.now()), ["third", "second"], "not while a password field is open")
+            MInputMethodQuick.extensions = { "maliit-inputmethod-hints": 1 }
+            Clipboard.text = "hinted"
+            MInputMethodQuick.extensions = { "maliit-inputmethod-hints": 2 }
+            Clipboard.text = "sensitive"
+            MInputMethodQuick.extensions = {}
+            withNumbers.passwordField = true   // a password, shown ("show password" drops the hints)
+            Clipboard.text = "shown"
+            withNumbers.passwordField = false
+            compare(ClipboardHistory.texts(Clock.now()), ["third", "second"], "nor a hidden, sensitive or shown password")
+            MInputMethodQuick.committedText = ""
+            plainHandler.pasteText("plain")
+            compare(MInputMethodQuick.committedText, "plain", "the plain handler types a pick too")
+            context("Hi ")
+            MInputMethodQuick.committedText = ""
+            handler.pasteText("second")
+            compare(MInputMethodQuick.committedText, "second", "a pick is typed")
+            Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                             "/apps/parrotfish-keyboard/autocorrect": "normal" }
+            compare(ClipboardHistory.texts(Clock.now()), [], "switched off: forgotten")
+            Clipboard.text = ""
+        }
+
         // The bar's delegate (both handlers): a tap picks; a long press picks a
         // Chinese candidate (on release), not a word (Jolla's: it would show
         // the remove button where removing is allowed).
@@ -434,6 +638,45 @@ Item {
             mousePress(item(1)); wait(1000); mouseMove(item(1), 400, 20); mouseRelease(item(1), 400, 20)
             compare(view.picked, ["好", "你"], "not if the finger left it")
             view.destroy()
+        }
+
+        // Chinese candidates and the grid's cells are shown as they are (no
+        // markup, no images fetched); the Latin bar keeps its styled text,
+        // which formatText() escapes.
+        function test_candidatesPlainText() {
+            function label(item) {
+                if (item.textFormat !== undefined && item.text === "<b>x</b>")
+                    return item
+                for (var i = 0; i < item.children.length; ++i) {
+                    var found = label(item.children[i])
+                    if (found)
+                        return found
+                }
+                return null
+            }
+            var delegates = ["PredictionDelegate", "PredictionColumnDelegate"]
+            for (var d = 0; d < delegates.length; ++d) {
+                var view = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; ListView {'
+                    + ' width: 300; height: 200; property bool canRemove: false; property bool showRemoveButton: false;'
+                    + ' property real _buttonMargin: 10; property real _maximumLabelWidth: 280;'
+                    + ' property QtObject handler: QtObject { function select(text, index) {}'
+                    + '   function formatText(text) { return text } }'
+                    + ' id: view; model: ListModel { ListElement { text: "<b>x</b>" } }'
+                    + ' property bool candidates: true;'
+                    + ' delegate: ' + delegates[d] + ' { height: 40; candidates: view.candidates } }', root)
+                tryVerify(function() { return view.itemAtIndex(0) !== null })
+                verify(label(view.itemAtIndex(0)) !== null, delegates[d] + ": the label")
+                compare(label(view.itemAtIndex(0)).textFormat, Text.PlainText, delegates[d] + ": a candidate")
+                view.candidates = false
+                compare(label(view.itemAtIndex(0)).textFormat, Text.StyledText, delegates[d] + ": a word")
+                view.destroy()
+            }
+            var grid = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; CandidateGrid {'
+                + ' width: 300; height: 200;'
+                + ' model: ListModel { ListElement { text: "<b>x</b>"; whole: false } } }', root)
+            tryVerify(function() { return label(grid) !== null })
+            compare(label(grid).textFormat, Text.PlainText, "the grid's cell")
+            grid.destroy()
         }
 
         // After a pick, signs typed in a row stay together: the space moves
@@ -2388,19 +2631,909 @@ Item {
             compare(MInputMethodQuick.committedText, "ecosia.org")
         }
 
-        // The emoji button follows the layout: none where it allows no emoji
-        // (passwords), and only with a layout that has the panel.
-        function test_emojiButtonAllowed() {
-            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EmojiBarButton {'
-                + ' layout: QtObject { property bool emojiView: false; property bool emojiAllowed: false } }', root)
-            compare(b.available, false, "not allowed")
-            b.layout.emojiAllowed = true
+        // The bar (topItem) of `h` (the main handler if none) on the
+        // stand-in layout, its smart bar in toolsBar; destroy() when done.
+        function smartBar(h) {
+            h = h || handler
+            withNumbers.toolsHandler = h
+            withNumbers.toolsLine = ["emoji", "edit", "translate"]
+            withNumbers.toolsLeft = false
+            withNumbers.toolsLatched = false
+            withNumbers.toolsDismissed = false
+            withNumbers.emojiView = false
+            withNumbers.editView = false
+            var top = h.topItem.createObject(root, { "width": 1080, "height": 140 })
+            verify(toolsBarIn(top), "a ToolsBar in the bar")
+            return top
+        }
+        function toolsBarIn(top) {
+            return findIn(top, function(item) { return item.objectName === "toolsBar" })
+        }
+        function findIn(item, test) {
+            if (test(item))
+                return item
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = findIn(item.children[i], test)
+                if (found)
+                    return found
+            }
+            return null
+        }
+        function named(item, name) {
+            return findIn(item, function(i) { return i.objectName === name })
+        }
+        // The bar's suggestions, its Backspace-drag overlay and its hint:
+        // children of the bar (the overlay has a hint of its own).
+        function childOf(top, test) {
+            for (var i = 0; i < top.children.length; ++i)
+                if (test(top.children[i]))
+                    return top.children[i]
+            return null
+        }
+        function suggestionsIn(top) {
+            return childOf(top, function(i) { return i.highlightRangeMode !== undefined && i.canRemove !== undefined })
+        }
+        function deleteBarIn(top) {
+            return childOf(top, function(i) { return i.covering !== undefined && i.drag !== undefined })
+        }
+        function hintIn(top) {
+            return childOf(top, function(i) { return i.warning !== undefined && i.stacked !== undefined })
+        }
+        function handlerSource(file) {
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl(file), false)
+            x.send()
+            return x.responseText
+        }
+
+        // The tools live in the smart bar (ToolsBar): the bar's own emoji and
+        // translate buttons are gone, and so are its clipboard and edit
+        // buttons (they stay in split's middle column).
+        function test_barButtonsGone() {
+            var gone = ["EmojiBarButton", "TranslateBarButton"]
+            for (var i = 0; i < gone.length; ++i) {
+                var made = null
+                try {
+                    made = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; '
+                                              + gone[i] + ' {}', root)
+                } catch (e) {
+                }
+                compare(made, null, gone[i] + " is gone")
+            }
+            var files = ["handlers/ParrotfishHandler.qml", "handlers/ParrotfishPlainHandler.qml"]
+            for (var j = 0; j < files.length; ++j) {
+                var text = handlerSource(files[j])
+                var bar = text.slice(text.indexOf("topItem: Component"), text.indexOf("verticalItem: Component"))
+                verify(bar.length > 0, files[j])
+                var buttons = ["EmojiBarButton", "TranslateBarButton", "ClipboardBarButton", "EditBarButton"]
+                for (var k = 0; k < buttons.length; ++k)
+                    compare(bar.indexOf(buttons[k]), -1, files[j] + ": no " + buttons[k] + " in the bar")
+                verify(bar.indexOf("ToolsBar {") > 0, files[j] + ": the smart bar")
+            }
+        }
+
+        // The middle column's clipboard and edit buttons don't care about a
+        // tool row any more.
+        function test_columnButtonsIgnoreToolRow() {
+            var c = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; ClipboardBarButton {'
+                + ' height: 100; layout: QtObject { property bool clipboardView: false;'
+                + ' property bool clipboardAllowed: true; property bool toolRowOn: true } }', root)
+            compare(c.available, true, "a stale toolRowOn")
+            c.destroy()
+            var e = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true;'
+                + ' property bool toolRowOn: true } }', root)
+            compare(e.available, true, "a stale toolRowOn")
+            e.destroy()
+        }
+
+        // The column's clipboard and edit buttons follow the tools setting
+        // as the bar's line does (ruling S1): a tool left out of it shows
+        // in neither. A layout without the smart bar keeps them.
+        function test_columnButtonsFollowTheLine() {
+            var c = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; ClipboardBarButton {'
+                + ' height: 100; layout: QtObject { property bool clipboardView: false;'
+                + ' property bool clipboardAllowed: true; property var toolsLine: ["emoji", "edit"] } }', root)
+            compare(c.available, false, "not in the line")
+            c.layout.toolsLine = ["emoji", "clipboard"]
+            compare(c.available, true, "in the line")
+            c.destroy()
+            var e = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true;'
+                + ' property var toolsLine: ["emoji", "clipboard"] } }', root)
+            compare(e.available, false, "not in the line")
+            e.layout.toolsLine = ["edit"]
+            compare(e.available, true, "in the line")
+            e.destroy()
+        }
+
+        // Split landscape's middle column (verticalItem): its ToolsBar
+        // (vertical) with the handler's facts. While the tool line shows
+        // (the split emoji key held, or as in the bar), the column's
+        // suggestions and hint fade and its clipboard and edit buttons go:
+        // the line has those tools, twice would be one too many.
+        function test_columnToolLine() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                withNumbers.toolsHandler = hs[i]
+                withNumbers.toolsLine = ["emoji", "clipboard", "edit", "translate"]
+                withNumbers.toolsLatched = false
+                withNumbers.toolsDismissed = true   // no automatic line to start with
+                withNumbers.emojiView = false
+                withNumbers.editView = false
+                Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                 "/apps/parrotfish-keyboard/autocorrect": "normal",
+                                 "/apps/parrotfish-keyboard/clipboard-history": true }
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                try {
+                    var tools = named(column, "toolsColumn")
+                    verify(tools !== null, i + ": a ToolsBar in the column")
+                    compare(tools.vertical, true)
+                    compare(tools.layout, withNumbers)
+                    compare(tools.predicts, i === 0, i + ": the plain handler never predicts")
+                    var edit = findIn(column, function(c) { return c.iconSource !== undefined && c.available !== undefined })
+                    var list = findIn(column, function(c) { return c.canRemove !== undefined && c.orientation !== undefined })
+                    verify(edit !== null && list !== null, i + ": the column's parts")
+                    var clip = findIn(column, function(c) { return String(c).indexOf("ClipboardBarButton") === 0 })
+                    verify(clip !== null, i + ": the clipboard button")
+                    compare(tools.mode, "typing")
+                    verify(edit.visible, i + ": the edit button while typing")
+                    verify(clip.visible, i + ": the clipboard button while typing")
+                    compare(list.opacity, 1)
+                    withNumbers.toolsLatched = true
+                    compare(tools.mode, "tools", i + ": latched")
+                    verify(!edit.visible, i + ": not twice")
+                    verify(!clip.visible, i + ": nor the clipboard")
+                    tryCompare(list, "opacity", 0)
+                    compare(list.enabled, false)
+                    withNumbers.toolsLatched = false
+                    compare(tools.mode, "typing")
+                    verify(edit.visible, i + ": back")
+                    verify(clip.visible, i + ": both")
+                    tryCompare(list, "opacity", 1)
+
+                    // The handler's facts, as they change.
+                    compare(tools.emptyField, false, i + ": no text reported")
+                    MInputMethodQuick.surroundingTextValid = true
+                    compare(tools.emptyField, true, i + ": reported empty")
+                    compare(tools.appSuggestions, false)
+                    MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+                    compare(tools.appSuggestions, true, i + ": the app's suggestions")
+                    MInputMethodQuick.extensions = ({})
+                    compare(tools.appSuggestions, false)
+                    compare(tools.hint, false)
+                    compare(tools.deleting, false)
+                    if (hs[i] !== handler)
+                        continue
+                    handler.deleteDrag.hinting = true
+                    compare(tools.deleting, true, "a Backspace drag")
+                    handler.deleteDrag.hinting = false
+                    compare(tools.deleting, false)
+                    var hint = childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined })
+                    verify(hint !== null, "the column's hint")
+                    withNumbers.script = "Cyrl"   // no chosen language for such keys
+                    tryCompare(tools, "hint", true)
+                    verify(hint.visible)
+                    compare(hint.opacity, 1)
+                    withNumbers.toolsLatched = true
+                    tryCompare(hint, "opacity", 0)
+                    compare(hint.enabled, false, "no tap on a hidden hint")
+                    withNumbers.toolsLatched = false
+                    tryCompare(hint, "opacity", 1)
+                } finally {
+                    column.destroy()
+                    withNumbers.toolsDismissed = false
+                    withNumbers.toolsLatched = false
+                    handler.deleteDrag.hinting = false
+                    withNumbers.script = "Latn"
+                    MInputMethodQuick.extensions = ({})
+                    MInputMethodQuick.surroundingTextValid = false
+                    Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                     "/apps/parrotfish-keyboard/autocorrect": "normal" }
+                }
+            }
+        }
+
+        // The smart bar over each bar: it fills it above the suggestions,
+        // with the layout, the handler and the handler's facts.
+        function test_barHasToolsBar() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                var what = i === 0 ? "Latin: " : "plain: "
+                compare(bar.layout, withNumbers, what + "the layout")
+                compare(bar.handler, hs[i], what + "the handler")
+                compare(bar.width, 1080, what + "fills the bar")
+                compare(bar.height, 140)
+                compare(bar.z, 1, what + "above the suggestions")
+                compare(bar.predicts, i === 0, what + "predicts")
+                compare(bar.reserved, 280, what + "quick slot and toggle")
+                top.destroy()
+            }
+            var text = handlerSource("handlers/ParrotfishHandler.qml")
+            verify(text.indexOf("hint: hintArea.visible") > 0, "the dictionary hint wins")
+            verify(text.indexOf("deleting: deleteBar.covering") > 0, "a Backspace drag over the bar")
+            verify(text.indexOf("appSuggestions: inputHandler.showApplicationSuggestions") > 0, "app suggestions win")
+        }
+
+        // The suggestions, the Backspace-drag overlay and the hint end where
+        // the tools begin (on the left when the added keys are), and fade
+        // out under the tool line.
+        function test_barSuggestionsBesideTheTools() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            var parts = { "suggestions": suggestionsIn(top), "delete bar": deleteBarIn(top), "hint": hintIn(top) }
+            for (var name in parts) {
+                verify(parts[name], name)
+                compare(parts[name].x, 0, name)
+                compare(parts[name].x + parts[name].width, 1080 - bar.reserved, name + " ends at the tools")
+            }
+            withNumbers.toolsLeft = true
+            for (name in parts) {
+                compare(parts[name].x, bar.reserved, name + ": mirrored")
+                compare(parts[name].x + parts[name].width, 1080, name + ": mirrored")
+            }
+            withNumbers.toolsLeft = false
+            var list = parts["suggestions"]
+            compare(list.opacity, 1)
+            verify(list.enabled)
+            withNumbers.toolsLatched = true
+            compare(bar.mode, "tools")
+            tryCompare(list, "opacity", 0)
+            verify(!list.enabled, "no tap on a hidden suggestion")
+            verify(deleteBarIn(top).z > bar.z, "the drag still covers the line")
+            withNumbers.toolsLatched = false
+            tryCompare(list, "opacity", 1)
+            top.destroy()
+        }
+
+        // The empty field is the handler's (its `field`, the strip's while it
+        // is open), known only once the field reports its text; ruling S5:
+        // no automatic line while the strip is open.
+        function test_barEmptyFieldThroughField() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            compare(bar.emptyField, false, "no text reported")
+            compare(bar.mode, "typing")
+            MInputMethodQuick.surroundingTextValid = true
+            compare(bar.emptyField, true, "reported empty")
+            compare(bar.mode, "tools", "the automatic line")
+            type("h")
+            compare(bar.emptyField, false, "a word being typed")
+            compare(bar.mode, "typing")
+            handler.reset()
+            context("hello ")
+            compare(bar.emptyField, false)
+            openStrip()
+            compare(bar.emptyField, true, "the strip's field")
+            compare(bar.mode, "typing", "the strip open: no automatic line")
+            session.end()
+            compare(bar.emptyField, false, "the app's again")
+            top.destroy()
+        }
+
+        // Counts how often the empty-field fact of `bar` turns true (the
+        // layout clears a dismissal then).
+        function countEmptied(bar) {
+            var counted = { "times": 0 }
+            bar.emptyFieldChanged.connect(function() { if (bar.emptyField) counted.times++ })
+            return counted
+        }
+
+        // Ruling S7: a word sent and not reported yet is in the field: the
+        // bar doesn't flash to the tools after the first word. Once the app
+        // reports, its text counts, also "" after a sent message.
+        function test_barWaitsForTheReport() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            MInputMethodQuick.surroundingTextValid = true
+            compare(bar.mode, "tools", "an empty field")
+            var emptied = countEmptied(bar)
+            compare(type("hello "), "hello ")
+            compare(MInputMethodQuick.surroundingText, "", "not reported yet")
+            compare(bar.emptyField, false, "the word was sent")
+            compare(bar.mode, "typing")
+            type("you ")
+            compare(bar.mode, "typing", "nor after the second")
+            compare(emptied.times, 0, "not even for a moment")
+            field("hello you ")
+            compare(bar.mode, "typing")
+            tapReturn()
+            field("")
+            compare(bar.emptyField, true, "sent: the app reports an empty field")
+            compare(bar.mode, "tools")
+            compare(emptied.times, 1)
+            top.destroy()
+        }
+
+        // A paste, a dictation's text and an app suggestion too.
+        function test_barPasteWaitsForTheReport() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            MInputMethodQuick.surroundingTextValid = true
+            var emptied = countEmptied(bar)
+            handler.pasteText("pasted")
+            compare(bar.emptyField, false, "pasted, not reported")
+            handler.pasteText("again")
+            compare(bar.emptyField, false)
+            compare(emptied.times, 0, "not even for a moment")
+            field("pastedagain")
+            field("")
+            compare(bar.emptyField, true)
+            handler._voiceDone("dictated")
+            compare(bar.emptyField, false, "dictated, not reported")
+            field("dictated")
+            field("")
+            MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+            try {
+                handler.select("me@example.org", 0)
+                compare(bar.emptyField, false, "picked, not reported")
+            } finally {
+                MInputMethodQuick.extensions = ({})
+                top.destroy()
+            }
+        }
+
+        // A terminal never reports text: once something was typed the line
+        // doesn't come back after each word, and a dismissal holds (the
+        // layout clears it when the fact turns true) until another field.
+        function test_barTerminalStaysInTyping() {
+            terminal()
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            compare(bar.mode, "tools", "nothing typed yet")
+            var emptied = countEmptied(bar)
+            type("ls ")
+            compare(bar.mode, "typing", "after a word")
+            MInputMethodQuick.report()
+            compare(bar.mode, "typing", "an empty report tells nothing there")
+            type("foo ")
+            compare(bar.mode, "typing")
+            backspace()
+            compare(bar.mode, "typing", "after a Backspace")
+            tapReturn()
+            compare(bar.mode, "typing", "after Enter")
+            type("cd ")
+            compare(bar.mode, "typing")
+            compare(emptied.times, 0, "the dismissal holds")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(bar.mode, "tools", "another field")
+            top.destroy()
+        }
+
+        // The plain handler, whose letters Jolla's keyboard sends.
+        function test_barPlainWaitsForTheReport() {
+            var top = smartBar(plainHandler)
+            var bar = toolsBarIn(top)
+            MInputMethodQuick.surroundingTextValid = true
+            compare(bar.emptyField, true)
+            var emptied = countEmptied(bar)
+            compare(tapWith(plainHandler, "a"), false, "Jolla's to send")
+            compare(bar.emptyField, false, "sent, not reported")
+            tapWith(plainHandler, "b")
+            compare(emptied.times, 0)
+            field("ab")
+            compare(bar.emptyField, false)
+            field("")
+            compare(bar.emptyField, true, "reported empty")
+            plainHandler.pasteText("pasted")
+            compare(bar.emptyField, false, "a paste")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(bar.emptyField, true, "another field")
+            plainHandler.select("ecosia.org", 0)
+            compare(bar.emptyField, false, "a pick")
+            top.destroy()
+        }
+
+        // The handlers tell the layout and their bars the same fact.
+        function test_oneEmptyFieldFact() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                compare(hs[i].fieldEmpty, false, i + ": no text reported")
+                MInputMethodQuick.surroundingTextValid = true
+                compare(hs[i].fieldEmpty, true, i + ": reported empty")
+                compare(toolsBarIn(top).emptyField, true)
+                hs[i].pasteText("x")
+                compare(hs[i].fieldEmpty, false, i + ": sent")
+                compare(toolsBarIn(top).emptyField, false)
+                MInputMethodQuick.focusTargetChanged(true)
+                MInputMethodQuick.surroundingTextValid = false
+                top.destroy()
+            }
+        }
+
+        // Ruling S6: Jolla's paste button is the suggestions' header, gone
+        // with them; the tool line starts with Paste.
+        function test_barPasteReachable() {
+            var hs = [handler, plainHandler]   // an empty field, one that never predicts
+            Clipboard.text = "from the clipboard"
+            for (var i = 0; i < hs.length; ++i) {
+                keyboard.pasteEnabled = false
+                MInputMethodQuick.focusTargetChanged(true)
+                MInputMethodQuick.surroundingTextValid = i === 0
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                compare(bar.mode, "tools", i + ": the automatic line")
+                tryCompare(named(bar, "toolLine"), "opacity", 1)
+                var slot = named(bar, "pasteSlot")
+                verify(slot !== null, i + ": a Paste slot")
+                verify(!slot.visible, i + ": nothing to paste")
+                keyboard.pasteEnabled = true
+                verify(slot.visible, i + ": the clipboard has text")
+                var list = suggestionsIn(top)
+                verify(named(list, "pasteHeader") !== null, i + ": Jolla's button")
+                tryCompare(list, "opacity", 0)
+                verify(!list.enabled, i + ": which can't be tapped now")
+                keyboard.expandedPaste = true
+                MInputMethodQuick.committedText = ""
+                mouseClick(slot)
+                compare(MInputMethodQuick.committedText, "from the clipboard", i + ": pasted")
+                compare(keyboard.expandedPaste, false, i + ": as after Jolla's button")
+                if (i === 0) {
+                    compare(bar.mode, "typing", "text in the field: the suggestions again")
+                    tryCompare(list, "opacity", 1)
+                    verify(list.enabled, "with Jolla's button")
+                }
+                top.destroy()
+            }
+        }
+
+        // With the strip open (the toggle) Paste goes into the strip.
+        function test_barPasteIntoStrip() {
+            var hs = [handler, plainHandler]
+            Clipboard.text = "Guten Tag"
+            keyboard.pasteEnabled = true
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                openStrip(hs[i])
+                withNumbers.toolsLatched = true
+                compare(bar.mode, "tools", i + ": the toggle")
+                tryCompare(named(bar, "toolLine"), "opacity", 1)
+                mouseClick(named(bar, "pasteSlot"))
+                compare(session.field.text, "Guten Tag", i + ": in the strip")
+                compare(MInputMethodQuick.committedText, "", i + ": not in the app")
+                verify(session.open, i + ": still open")
+                session.drop()
+                top.destroy()
+            }
+        }
+
+        // A password field has one tool and no line: Jolla's paste button
+        // stays, Paste makes no second tool.
+        function test_barPastePasswordField() {
+            var hs = [handler, plainHandler]
+            Clipboard.text = "secret"
+            keyboard.pasteEnabled = true
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.hiddenText = true
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                withNumbers.toolsLine = ["edit"]
+                compare(bar.mode, "typing", i + ": no line")
+                var list = suggestionsIn(top)
+                tryCompare(list, "opacity", 1)
+                verify(list.enabled && named(list, "pasteHeader").visible, i + ": Jolla's button")
+                compare(named(bar, "endSlot").tool, "edit")
+                verify(!named(bar, "pasteSlot").visible, i + ": not twice")
+                top.destroy()
+            }
+        }
+
+        // Split without the emoji key: the toggle at the column's foot, and
+        // the handler's own things end above it. With the key they go down
+        // to the foot, as ever.
+        function test_columnEndsAboveTheToggle() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                withNumbers.toolsHandler = hs[i]
+                withNumbers.toolsLine = ["clipboard", "edit", "translate"]
+                withNumbers.toolsLatched = false
+                withNumbers.toolsDismissed = true   // no automatic line
+                withNumbers.emojiView = false
+                withNumbers.editView = false
+                withNumbers.splitEmojiKey = false
+                Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                 "/apps/parrotfish-keyboard/autocorrect": "normal",
+                                 "/apps/parrotfish-keyboard/clipboard-history": true }
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                try {
+                    var tools = named(column, "toolsColumn"), end = named(column, "endSlot")
+                    var edit = findIn(column, function(c) { return c.iconSource !== undefined && c.available !== undefined })
+                    var clip = findIn(column, function(c) { return String(c).indexOf("ClipboardBarButton") === 0 })
+                    var list = findIn(column, function(c) { return c.canRemove !== undefined && c.orientation !== undefined })
+                    verify(tools && end && edit && clip && list, i + ": the column's parts")
+                    verify(end.visible, i + ": the toggle")
+                    compare(end.height, Theme.itemSizeSmall)
+                    compare(end.y + end.height, column.height, i + ": at the foot")
+                    verify(clip.visible && edit.visible, i + ": the column's buttons")
+                    compare(clip.y + clip.height, end.y, i + ": the clipboard button above it")
+                    compare(edit.y + edit.height, clip.y, i + ": then the edit button")
+                    compare(list.y + list.height, edit.y, i + ": then the suggestions")
+                    verify(list.height > 0, i + ": with room left")
+                    if (hs[i] === handler) {
+                        var hint = childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined })
+                        compare(hint.y + hint.height, end.y, "the hint above it")
+                        var deletes = childOf(column, function(c) { return c.covering !== undefined && c.drag !== undefined })
+                        verify(deletes.y + deletes.height <= end.y, "a Backspace drag's steps too")
+                    }
+
+                    // The app's suggestions don't take the tools away.
+                    MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+                    withNumbers.toolsDismissed = false
+                    compare(tools.appSuggestions, true)
+                    compare(tools.mode, "typing", i + ": the app's suggestions")
+                    verify(end.visible)
+                    mouseClick(end)
+                    compare(tools.mode, "tools", i + ": the toggle opens the line")
+                    verify(!clip.visible && !edit.visible, i + ": not twice")
+                    compare(list.y + list.height, end.y, i + ": still above it")
+                    mouseClick(end)
+                    compare(withNumbers.toolsLatched, false)
+                    compare(tools.mode, "typing", i + ": the same place closes it")
+
+                    // With the emoji key: no toggle, all as before.
+                    withNumbers.splitEmojiKey = true
+                    verify(!end.visible, i + ": the emoji key does it")
+                    compare(clip.y + clip.height, column.height, i + ": at the foot again")
+                    compare(edit.y + edit.height, clip.y)
+                    compare(list.y + list.height, edit.y)
+                    if (hs[i] === handler)
+                        compare(hint.height, column.height)
+                } finally {
+                    column.destroy()
+                    withNumbers.splitEmojiKey = true
+                    withNumbers.toolsDismissed = false
+                    withNumbers.toolsLatched = false
+                    MInputMethodQuick.extensions = ({})
+                    Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                     "/apps/parrotfish-keyboard/autocorrect": "normal" }
+                }
+            }
+        }
+
+        // The Pinyin column too, by its text: tst_cjkhandler needs the
+        // pinyin data, which Checks doesn't have.
+        function test_pinyinColumnEndsAboveTheToggle() {
+            var text = handlerSource("handlers/ParrotfishCjkHandler.qml")
+            var column = text.slice(text.indexOf("verticalItem: Component"))
+            verify(column.length > 0 && column.length < text.length, "the column")
+            var parts = ["DeleteColumn", "GridButton"]   // the hint and the candidates end at the grid button
+            for (var i = 0; i < parts.length; ++i) {
+                var part = column.slice(column.indexOf(parts[i] + " {"))
+                part = part.slice(0, part.indexOf("}\n\n"))
+                verify(part.indexOf("bottomMargin: verticalContainer.reserved") > 0, parts[i])
+            }
+            compare(column.split("bottom: verticalGridButton.top").length, 3, "the hint and the candidates")
+        }
+
+        // Jolla gives the column the whole layout's height, the translation
+        // strip at its top included: with the strip open all the column has
+        // starts under it, else it would cover the strip and take its taps.
+        function test_columnStartsUnderTheStrip() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                withNumbers.toolsHandler = hs[i]
+                withNumbers.toolsLatched = false
+                withNumbers.toolsDismissed = true   // no automatic line
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                try {
+                    var tools = named(column, "toolsColumn")
+                    var list = findIn(column, function(c) { return c.canRemove !== undefined && c.orientation !== undefined })
+                    var parts = [tools, list]
+                    if (hs[i] === handler) {
+                        parts.push(childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined }))
+                        parts.push(childOf(column, function(c) { return c.covering !== undefined && c.drag !== undefined }))
+                    }
+                    for (var j = 0; j < parts.length; ++j) {
+                        verify(parts[j], i + ": part " + j)
+                        compare(parts[j].y, 0, i + ": no strip, from the top: " + j)
+                    }
+                    openStrip(hs[i])
+                    compare(withNumbers.stripOpen, true)
+                    for (j = 0; j < parts.length; ++j) {
+                        compare(parts[j].y, withNumbers.stripHeight, i + ": under the strip: " + j)
+                        // No edit button then: down to the column's foot.
+                        compare(parts[j].y + parts[j].height, column.height, i + ": to the foot: " + j)
+                    }
+                    withNumbers.translateSession.drop()
+                    for (j = 0; j < parts.length; ++j)
+                        compare(parts[j].y, 0, i + ": closed, from the top again: " + j)
+                } finally {
+                    withNumbers.translateSession.drop()
+                    column.destroy()
+                    withNumbers.toolsDismissed = false
+                }
+            }
+        }
+
+        // The Pinyin column too, by its text, as above.
+        function test_pinyinColumnStartsUnderTheStrip() {
+            var text = handlerSource("handlers/ParrotfishCjkHandler.qml")
+            var column = text.slice(text.indexOf("verticalItem: Component"))
+            var parts = ["DeleteColumn", "BarHint", "VerticalPredictionListView"]
+            for (var i = 0; i < parts.length; ++i) {
+                var part = column.slice(column.indexOf(parts[i] + " {"))
+                part = part.slice(0, part.indexOf("opacity:") > 0 ? part.indexOf("opacity:") : part.length)
+                verify(part.indexOf("topMargin: verticalContainer.stripSpace") > 0, parts[i])
+            }
+        }
+
+        // Split's column: its Paste button is the header of its suggestions.
+        function test_columnPasteReachable() {
+            var hs = [handler, plainHandler]
+            Clipboard.text = "from the clipboard"
+            for (var i = 0; i < hs.length; ++i) {
+                smartBar(hs[i]).destroy()   // the layout's state
+                keyboard.pasteEnabled = true
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                var tools = named(column, "toolsColumn")
+                withNumbers.toolsLatched = true
+                compare(tools.mode, "tools")
+                tryCompare(named(tools, "toolLine"), "opacity", 1)
+                var slot = named(tools, "pasteSlot")
+                verify(slot !== null && slot.visible, i + ": a Paste slot")
+                MInputMethodQuick.committedText = ""
+                mouseClick(slot)
+                compare(MInputMethodQuick.committedText, "from the clipboard", i + ": pasted")
+                compare(withNumbers.toolsLatched, false, i + ": as a tool, it ends the latch")
+                keyboard.pasteEnabled = false
+                verify(!slot.visible, i + ": nothing to paste")
+                column.destroy()
+            }
+        }
+
+        // Android app suggestions and autofill always win over the automatic
+        // line; the toggle stays. Also in the plain handler.
+        function test_barAppSuggestionsWin() {
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+            try {
+                var hs = [handler, plainHandler]
+                for (var i = 0; i < hs.length; ++i) {
+                    var top = smartBar(hs[i])
+                    var bar = toolsBarIn(top)
+                    compare(bar.appSuggestions, true, i + ": the app's suggestions")
+                    compare(bar.mode, "typing", i + ": they win")
+                    verify(named(bar, "endSlot").visible, i + ": the toggle stays")
+                    mouseClick(named(bar, "endSlot"))
+                    compare(bar.mode, "tools", i + ": and opens the line")
+                    top.destroy()
+                }
+            } finally {
+                MInputMethodQuick.extensions = ({})
+                withNumbers.toolsLatched = false
+            }
+        }
+
+        // The emoticon before the cursor is offered on the quick slot; a tap
+        // takes it.
+        function test_barEmoticonOffer() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            context("Hi ")
+            type(":)")
+            compare(bar.offer, "\u{1F642}")
+            var quick = named(bar, "quickSlot")
+            verify(quick.visible)
+            MInputMethodQuick.committedText = ""
+            mouseClick(quick)
+            compare(MInputMethodQuick.committedText, "\u{1F642}", "taken")
+            compare(withNumbers.emojiView, false, "not the panel")
+            top.destroy()
+        }
+
+        // A password field: no emoji offered, so the only tool (edit, in the
+        // toggle's place) stays itself; no quick slot, no empty line.
+        function test_barPasswordSingleTool() {
+            var top = smartBar()
+            try {
+                var bar = toolsBarIn(top)
+                withNumbers.toolsLine = ["edit"]
+                context("Hi ")
+                type(":)")
+                verify(handler.emoticonBefore !== null)
+                MInputMethodQuick.hiddenText = true
+                compare(bar.offer, "", "a hidden field")
+                MInputMethodQuick.hiddenText = false
+                withNumbers.passwordField = true
+                compare(bar.offer, "", "a password field shown")
+                verify(!named(bar, "quickSlot").visible, "no quick slot")
+                var end = named(bar, "endSlot")
+                verify(end.visible)
+                compare(end.tool, "edit", "the single tool")
+                compare(bar.reserved, 140)
+                MInputMethodQuick.surroundingTextValid = true
+                MInputMethodQuick.surroundingText = ""
+                compare(bar.mode, "typing", "no empty line")
+            } finally {
+                // Also when a check fails: later tests need a normal field.
+                withNumbers.passwordField = false
+                top.destroy()
+            }
+        }
+
+        // The text editing panel's button, in split's middle column: only
+        // with the switch on (editAllowed), not during voice input
+        // (allowed), only with a layout that has the panel.
+        function test_editButton() {
+            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true } }',
+                root)
+            var toggled = 0
+            b.toggleRequested.connect(function() { toggled++ })
             compare(b.available, true)
+            compare(b.visible, true)
+            compare(b.open, false)
+            verify(b.iconSource.indexOf("icon-m-text-input") >= 0, b.iconSource)
+            b.clicked(null)
+            compare(toggled, 1, "a tap asks for the panel")
+            b.layout.editView = true
+            compare(b.open, true)
+            verify(b.iconSource.indexOf("icon-m-keyboard") >= 0, "open: back to the keyboard")
+            b.layout.editView = false
+            b.layout.editAllowed = false
+            compare(b.available, false, "the switch off")
+            compare(b.visible, false)
+            b.layout.editAllowed = true
+            b.allowed = false
+            compare(b.available, false, "voice running")
+            b.allowed = true
             b.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool emojiView: false }', root)
-            compare(b.available, true, "a layout without the rule")
+            compare(b.available, false, "a layout without the panel")
             b.layout = null
             compare(b.available, false, "no layout")
             b.destroy()
+        }
+
+        // The edit button is in split's middle column only; the bar has the
+        // edit tool, and its suggestions end at the tools.
+        function test_editButtonInTheBars() {
+            var files = ["handlers/ParrotfishHandler.qml", "handlers/ParrotfishPlainHandler.qml"]
+            for (var i = 0; i < files.length; ++i) {
+                var text = handlerSource(files[i])
+                var bar = text.indexOf("topItem: Component")
+                var column = text.indexOf("verticalItem: Component")
+                verify(bar > 0 && column > bar, files[i])
+                compare(text.slice(bar, column).indexOf("EditBarButton {"), -1, files[i] + ": not in the bar")
+                verify(text.indexOf("EditBarButton {", column) > column, files[i] + ": in split's middle column")
+            }
+            var hs = [handler, plainHandler]
+            for (var j = 0; j < hs.length; ++j) {
+                var top = smartBar(hs[j])
+                var list = suggestionsIn(top)
+                compare(list.x + list.width, 1080 - toolsBarIn(top).reserved, j + ": the suggestions end at the tools")
+                top.destroy()
+            }
+        }
+
+        // The edit panel moves the cursor: no word is taken back while it
+        // is open; closing it (cursorSlideEnd) checks again.
+        function test_noTakeBackWhileEditing() {
+            context("I think ")
+            withNumbers.editView = true
+            putCursor("I think teh cat", 11)
+            compare(handler.preedit, "", "not while the panel is open")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            wait(450)
+            compare(handler.preedit, "teh", "taken back once it closes")
+            handler.reset()
+        }
+
+        // Opening the edit panel (the layout's EditSession calls
+        // cursorSlideBegin): the word being typed goes in as typed.
+        function test_editPanelOpenCommitsWord() {
+            context("I think ")
+            type("teh")
+            compare(handler.engine.autocorrection, "the", "Space would correct it")
+            MInputMethodQuick.committedText = ""
+            withNumbers.editView = true
+            verify(handler.canSlideCursor(), "the panel may open")
+            handler.cursorSlideBegin()
+            compare(MInputMethodQuick.committedText, "teh", "committed as typed")
+            compare(handler.preedit, "")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            handler.reset()
+        }
+
+        // The edit panel's Backspace is Jolla's: it goes through the handler
+        // as on the letters, but deletes only. A word reopened as preedit
+        // would sit under the panel's next arrow, which a TextEdit doesn't
+        // commit (the text jumps).
+        function test_editPanelBackspaceReopensNothing() {
+            // The letters' Backspace goes back into the word.
+            context("We met them")
+            backspace()
+            compare(handler.preedit, "the")
+            handler.reset()
+            context("I said that")
+            withNumbers.editView = true
+            handler.cursorSlideBegin()
+            var preedits = MInputMethodQuick.preedits.length
+            compare(backspace(), false, "left to the keyboard's own Backspace")
+            compare(handler.preedit, "", "no word reopened")
+            compare(MInputMethodQuick.preedits.length, preedits, "no preedit sent")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            handler.reset()
+        }
+
+        // The edit panel's Enter is Jolla's: the handler lets Jolla's keyboard
+        // send the Return key, as on the letters.
+        function test_editPanelEnter() {
+            context("I said that ")
+            withNumbers.editView = true
+            handler.cursorSlideBegin()
+            var enter = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
+                + ' property int keyType: KeyType.FunctionKey; property string caption: ""; property string text: "";'
+                + ' property int key: Qt.Key_Return }', root)
+            MInputMethodQuick.committedText = ""
+            compare(tap(enter), false, "Jolla's keyboard sends the Return key")
+            compare(MInputMethodQuick.committedText, "", "nothing typed by the handler")
+            compare(handler.preedit, "")
+            withNumbers.editView = false
+            handler.cursorSlideEnd()
+            handler.reset()
+            enter.destroy()
+        }
+
+        // A panel's key (toolKey: EditKey) as Jolla's touch area clicks it.
+        function toolKeyStub() {
+            return Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item {'
+                + ' property int keyType: KeyType.FunctionKey; property string caption: "";'
+                + ' property string text: ""; property int key: 0; readonly property bool toolKey: true }', root)
+        }
+
+        // A tool tap is no typing: taken (Jolla's InputHandler stops there),
+        // nothing sent, the correction still undone by the next Backspace.
+        function test_toolKeyLeavesTyping() {
+            var e = handler.engine
+            e.setContext("I think ")   // tgat: no undos (as in test_redo)
+            e.preedit = "tgat"
+            e.rejectCorrection("tgat")
+            e.acceptCorrection("tgat")
+            e.preedit = ""
+            context("I think ")
+            MInputMethodQuick.insertsCommits = true
+            type("tgat ")
+            compare(MInputMethodQuick.surroundingText, "I think that ")
+            MInputMethodQuick.sentKeys = []
+            MInputMethodQuick.commits = []
+            keyboard.expandedPaste = true
+            var tool = toolKeyStub()
+            compare(tap(tool), true, "taken")
+            compare(MInputMethodQuick.commits, [], "nothing committed")
+            compare(MInputMethodQuick.sentKeys, [], "no key sent")
+            compare(keyboard.expandedPaste, true, "the paste row left as it was")
+            keyboard.expandedPaste = false
+            backspace()
+            compare(MInputMethodQuick.surroundingText, "I think tgat ", "the correction still undone")
+            e.acceptCorrection("tgat")
+            tool.destroy()
+        }
+
+        function test_toolKeyPlain() {
+            var clicked = 0
+            var count = function() { clicked++ }
+            plainHandler.keyClicked.connect(count)
+            var tool = toolKeyStub()
+            plainHandler.pressedKey = tool
+            compare(plainHandler.handleKeyClick(), true, "taken")
+            compare(clicked, 0, "not a key of the field")
+            plainHandler.keyClicked.disconnect(count)
+            plainHandler.pressedKey = null
+            tool.destroy()
+        }
+
+        // The smart bar's tools are off while voice input runs.
+        function test_toolsBlockedWithVoice() {
+            compare(handler.toolsBlocked, false, "at rest")
+            compare(handler.toolsBlocked, handler.voiceActive)
         }
 
         // An emoticon before the cursor: the emoji button offers its emoji,
@@ -2576,6 +3709,1020 @@ Item {
             compare(MInputMethodQuick.committedText, ":D ")
             Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
                              "/apps/parrotfish-keyboard/autocorrect": "normal" }
+        }
+
+        // The translation strip (plugin/qml/TranslateSession.qml): keys,
+        // suggestions and paste act on its text; the translation shows in
+        // the app's field live (native fields: preedit) and goes in on OK.
+        function test_translateOpenCommitsWordToApp() {
+            type("hel")
+            openStrip()
+            compare(MInputMethodQuick.committedText, "hel")
+            compare(handler.preedit, "")
+        }
+
+        function test_translateKeysGoToStrip() {
+            openStrip()
+            type("hallo welt")
+            compare(MInputMethodQuick.committedText, "")
+            compare(MInputMethodQuick.sentKeys.length, 0)
+            compare(session.field.text, "hallo welt")
+        }
+
+        function test_translateBackspaceInStrip() {
+            openStrip()
+            type("ab ")
+            backspace()
+            backspace()
+            compare(session.field.text, "a")
+            compare(MInputMethodQuick.sentKeys.length, 0)
+        }
+
+        function test_translateSuggestionActsOnStrip() {
+            openStrip()
+            type("helo")
+            handler.applyPrediction("hello", 0)
+            compare(session.field.text.indexOf("hello"), 0)
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        function test_liveNativeShowsPreedit() {
+            nativeField()
+            openStrip()
+            Translator.from = "de"
+            Translator.to = "en"
+            type("Hallo")
+            waitResult("en:Hallo")
+            compare(MInputMethodQuick.preedit, "en:Hallo")
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        function test_liveNativeUpdates() {
+            nativeField()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            type("Welt")
+            waitResult("en:Hallo Welt")
+            compare(MInputMethodQuick.preedit, "en:Hallo Welt")
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        function test_translateOkFinalisesOnce() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            verify(session.accept())
+            compare(MInputMethodQuick.committedText, "en:Hallo")
+            compare(MInputMethodQuick.preedit, "")
+            verify(session.open)
+            compare(session.field.text, "")
+        }
+
+        function test_translateOkWaitsForCurrentText() {
+            nativeField()
+            openStrip()
+            type("!slowa")
+            type("b")
+            verify(session.accept())
+            wait(50)
+            compare(MInputMethodQuick.committedText, "")
+            tryCompare(MInputMethodQuick, "committedText", "en:!slowab", 2000)
+        }
+
+        function test_translateEnterRules() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            verify(tapReturn() === true)
+            compare(MInputMethodQuick.committedText, "en:Hallo")
+            verify(tapReturn() === false, "empty strip: Return goes to the app")
+        }
+
+        function test_translateSpaceBeforeLive() {
+            nativeField()
+            MInputMethodQuick.surroundingText = "ok"
+            MInputMethodQuick.cursorPosition = 2
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            compare(MInputMethodQuick.preedit, " en:Hallo")
+            session.accept()
+            compare(MInputMethodQuick.committedText, " en:Hallo")
+        }
+
+        function test_translateCloseKeepsField() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            session.end()
+            compare(MInputMethodQuick.committedText, "en:Hallo")
+            verify(!session.open)
+            compare(session.field.text, "")
+        }
+
+        function test_translateEmptyStripRemovesLive() {
+            nativeField()
+            openStrip()
+            type("ab")
+            waitResult("en:ab")
+            backspace()
+            backspace()
+            tryCompare(MInputMethodQuick, "preedit", "", 1000)
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        function test_translateFocusLossSendsNothing() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            var n = MInputMethodQuick.preedits.length
+            MInputMethodQuick.focusTargetChanged(true)
+            verify(!session.open)
+            compare(MInputMethodQuick.committedText, "")
+            compare(MInputMethodQuick.preedits.length, n, "nothing sent to the new field")
+            compare(Translator.result, "")
+        }
+
+        function test_translateResetIsImplicitOk() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            Clock.advance(400)   // not right after the preedit: the user's doing
+            var preedits = MInputMethodQuick.preedits.length
+            var commits = MInputMethodQuick.commits.length
+            MInputMethodQuick.inputMethodReset()
+            verify(session.open)
+            compare(session.field.text, "")
+            compare(session.live.shown, "")
+            compare(MInputMethodQuick.preedits.length, preedits, "nothing sent")
+            compare(MInputMethodQuick.commits.length, commits)
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        // A reset right after the live preedit (Sailfish Browser resets after
+        // each and commits it): the strip stays, the text shown counts as
+        // plain text in the field, and nothing more is sent while typing.
+        function test_translateOwnResetKeepsStrip() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            verify(session.open)
+            compare(session.field.text, "Hallo")
+            compare(session.live.mode, "plain")
+            compare(session.live.shown, "en:Hallo")
+            verify(session.live.tracking)
+            var preedits = MInputMethodQuick.preedits.length
+            var commits = MInputMethodQuick.commits.length
+            type(" ")
+            waitResult("en:Hallo ")
+            compare(MInputMethodQuick.preedits.length, preedits, "no preedit")
+            compare(MInputMethodQuick.commits.length, commits + 1, "the new part as plain text")
+            compare(MInputMethodQuick.committedText, " ")
+        }
+
+        function test_translateOkAfterOwnReset() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            var preedits = MInputMethodQuick.preedits.length
+            var commits = MInputMethodQuick.commits.length
+            verify(session.accept())
+            compare(MInputMethodQuick.preedits.length, preedits, "already in the field")
+            compare(MInputMethodQuick.commits.length, commits)
+            compare(MInputMethodQuick.committedText, "")
+            compare(session.field.text, "")
+            compare(session.live.shown, "")
+            compare(session.live.mode, "preedit", "the next sentence: preedit again")
+        }
+
+        // OK while the helper has failed already: no later result finalises.
+        function test_translateOkAfterFailure() {
+            nativeField()
+            openStrip()
+            type("!crash")
+            session.accept()
+            tryCompare(Translator, "state", "failed", 3000)
+            verify(!session.accepting)
+            session.accept()
+            tryCompare(Translator, "state", "failed", 3000)
+            verify(!session.accepting, "not waiting")
+            Translator.refresh()
+            wait(500)
+            compare(MInputMethodQuick.committedText, "")
+            verify(!session.accepting)
+        }
+
+        // Backspace in an empty strip: nothing reaches the app's text.
+        function test_translateBackspaceEmptyStrip() {
+            nativeField()
+            MInputMethodQuick.surroundingText = "ok"
+            MInputMethodQuick.cursorPosition = 2
+            openStrip()
+            verify(backspace() === true, "kept from Jolla's keyboard")
+            compare(MInputMethodQuick.sentKeys.length, 0)
+            compare(MInputMethodQuick.committedText, "")
+            compare(session.field.text, "")
+        }
+
+        function test_translateHideCloses() {
+            openStrip()
+            MInputMethodQuick.active = false
+            verify(!session.open)
+            MInputMethodQuick.active = true
+        }
+
+        function test_translateNoLearning() {
+            openStrip()
+            verify(handler.engine.learnPaused)
+            session.end()
+            verify(!handler.engine.learnPaused)
+        }
+
+        function test_translatePasswordRefused() {
+            MInputMethodQuick.hiddenText = true
+            verify(!session.begin(handler))
+            MInputMethodQuick.hiddenText = false
+        }
+
+        // es installed and the typing language: From follows it.
+        function test_translateFromFollowsLayout() {
+            Dconf.values = { "/apps/parrotfish-keyboard/languages": "es",
+                             "/apps/parrotfish-keyboard/autocorrect": "normal" }
+            try {
+                context("Hola ")
+                tryCompare(handler.engine, "leadingLanguage", "es", 2000)
+                openStrip()
+                compare(Translator.from, "es")
+            } finally {
+                session.drop()
+                Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                 "/apps/parrotfish-keyboard/autocorrect": "normal" }
+            }
+        }
+
+        function test_translateFailureFinalisesNothing() {
+            nativeField()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            type("!crash")
+            session.accept()
+            tryCompare(Translator, "state", "failed", 3000)
+            compare(MInputMethodQuick.committedText, "")
+            compare(MInputMethodQuick.preedit, "en:Hallo ", "last live text stays")
+            compare(session.field.text, "Hallo !crash")
+        }
+
+        function test_translatePasteGoesToStrip() {
+            Clipboard.text = "Guten Tag"
+            openStrip()
+            tapKey(Qt.Key_Paste)
+            compare(session.field.text, "Guten Tag")
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        function test_translateVoiceRefused() {
+            openStrip()
+            handler.startVoice()
+            compare(Voice.state, "off")
+        }
+
+        function test_translatePlainHandler() {
+            openStrip(plainHandler)
+            tapWith(plainHandler, "a")
+            compare(MInputMethodQuick.committedText, "")
+            compare(session.field.text, "a")
+        }
+
+        // Editing in the strip (Task 15): a move of the strip's cursor (a
+        // tap, a handle, a selection) puts the word being typed into the
+        // strip first, as typed, as before a cursor slide; keys then act
+        // at the new cursor.
+        function test_translateMoveCommitsWordFirst() {
+            openStrip()
+            type("hallo welt")
+            compare(handler.preedit, "welt")
+            session.moveCursor(0, 0)
+            compare(handler.preedit, "")
+            compare(session.field.preedit, "")
+            compare(session.field.surroundingText, "hallo welt", "as typed")
+            compare(session.field.cursorPosition, 0)
+            type("x")
+            compare(session.field.text, "xhallo welt")
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        function test_translateBackspaceInTheMiddle() {
+            openStrip()
+            type("hallo welt")
+            session.moveCursor(5, 5)
+            backspace()
+            compare(session.field.text, "hall welt")
+            compare(MInputMethodQuick.sentKeys.length, 0)
+        }
+
+        function test_translatePredictionAtCursor() {
+            openStrip()
+            type("helo welt")
+            session.moveCursor(4, 4)
+            Clock.advance(1000)   // long after the last key
+            tryCompare(handler, "preedit", "helo", 2000, "the word at the cursor taken back")
+            handler.applyPrediction("hello", 0)
+            compare(session.field.text, "hello welt")
+        }
+
+        function test_translateTypingReplacesSelection() {
+            openStrip()
+            type("hallo welt")
+            session.moveCursor(6, 10)
+            compare(session.field.selectedText, "welt")
+            type("x")
+            compare(session.field.text, "hallo x")
+            session.moveCursor(0, 5)
+            backspace()
+            compare(session.field.text, " x")
+            compare(MInputMethodQuick.sentKeys.length, 0)
+        }
+
+        // A second finger types while a handle is dragged (editBegin()
+        // held): the next move puts that word in first, nothing doubles.
+        function test_translateTypingDuringDragNotDoubled() {
+            openStrip()
+            type("hallo welt")
+            session.editBegin()
+            session.moveCursor(5, 5)
+            type("ab")
+            session.moveCursor(0, 0)
+            compare(handler.preedit, "")
+            type("c")
+            session.editEnd()
+            compare(session.field.text, "challoab welt")
+        }
+
+        // The live translation follows an edit in the middle of the strip
+        // through the paths it always takes.
+        function test_liveNativeFollowsMiddleEdit() {
+            nativeField()
+            openStrip()
+            type("Hallo Welt")
+            waitResult("en:Hallo Welt")
+            session.moveCursor(5, 5)
+            type("x")
+            waitResult("en:Hallox Welt")
+            compare(MInputMethodQuick.preedit, "en:Hallox Welt")
+            compare(MInputMethodQuick.committedText, "")
+        }
+
+        function test_livePlainFollowsMiddleEdit() {
+            androidLive()
+            openStrip()
+            type("Hallo Welt")
+            waitResult("en:Hallo Welt")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt")
+            session.moveCursor(5, 5)
+            type("x")
+            waitResult("en:Hallox Welt")
+            compare(MInputMethodQuick.surroundingText, "en:Hallox Welt")
+            compare(backspacesSent(), 5, "only the changed tail")
+        }
+
+        // The translate tool in the bar's line (the layout decides where it
+        // is available: tst_strip.qml), for the handler of the bar.
+        function translateSlot(top) {
+            withNumbers.toolsLatched = true
+            var bar = toolsBarIn(top)
+            compare(bar.mode, "tools", "the line")
+            tryVerify(function() { return named(bar, "tool-translate") !== null }, 1000, "a translate slot")
+            tryCompare(named(bar, "toolLine"), "opacity", 1)
+            return named(bar, "tool-translate")
+        }
+
+        function test_translateSlotOpensAndCloses() {
+            var top = smartBar()
+            mouseClick(translateSlot(top))
+            verify(session.open)
+            compare(withNumbers.toolsLatched, false, "the tap ends the latch")
+            var slot = translateSlot(top)
+            verify(slot.lit, "lit while the strip is open")
+            mouseClick(slot)
+            verify(!session.open)
+            top.destroy()
+        }
+
+        // Voice input has the bar: no tools, not even latched.
+        function test_translateSlotHiddenDuringVoice() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            compare(bar.reserved, 280)
+            handler.startVoice()
+            try {
+                compare(Voice.state, "listening")
+                withNumbers.toolsLatched = true
+                compare(bar.mode, "typing", "blocked")
+                compare(bar.reserved, 0)
+                verify(!named(bar, "quickSlot").visible)
+                verify(!named(bar, "endSlot").visible)
+                tryCompare(named(bar, "toolLine"), "visible", false)
+            } finally {
+                Voice.cancel()
+                withNumbers.toolsLatched = false
+            }
+            compare(bar.reserved, 280)
+            top.destroy()
+        }
+
+        // Fields without prediction (terminals, e-mail) have the plain
+        // handler's bar: the tool line shows by itself (it never predicts).
+        function test_translateSlotPlainHandler() {
+            var top = smartBar(plainHandler)
+            compare(toolsBarIn(top).mode, "tools", "the automatic line")
+            var bar = toolsBarIn(top)
+            tryVerify(function() { return named(bar, "tool-translate") !== null }, 1000, "a translate slot")
+            tryCompare(named(bar, "toolLine"), "opacity", 1)
+            mouseClick(named(bar, "tool-translate"))
+            verify(session.open)
+            compare(plainHandler.field, session.field)
+            top.destroy()
+        }
+
+        // Android fields and terminals (spec 17.1 rule 1): the translation is
+        // plain text in the field, replaced while the user types: only the
+        // part that changed is deleted with Backspace and committed again.
+        function test_livePlainShowsWhileTyping() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo")
+            compare(MInputMethodQuick.preedits.length, 0)
+        }
+
+        function test_livePlainReplacesOnlyItsText() {
+            androidLive()
+            MInputMethodQuick.surroundingText = "Hi "
+            MInputMethodQuick.cursorPosition = 3
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            type("Welt")
+            waitResult("en:Hallo Welt")
+            compare(MInputMethodQuick.surroundingText, "Hi en:Hallo Welt")
+            verify(backspacesSent() === 0, "only appended: no Backspace")
+        }
+
+        function test_livePlainChangedWordUsesBackspace() {
+            androidLive()
+            openStrip()
+            type("ab")
+            waitResult("en:ab")
+            backspace()
+            type("c")
+            waitResult("en:ac")
+            compare(MInputMethodQuick.surroundingText, "en:ac")
+            compare(backspacesSent(), 1)
+        }
+
+        function test_livePlainOkWaits() {
+            androidLive()
+            openStrip()
+            type("!slowa")
+            type("b")
+            verify(session.accept())
+            tryCompare(MInputMethodQuick, "surroundingText", "en:!slowab", 2000)
+            compare(session.field.text, "")
+        }
+
+        function test_livePlainOkStopsTracking() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            session.accept()
+            type("x")
+            waitResult("en:x")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo en:x")
+        }
+
+        // The field changed under the keyboard: an implicit OK; nothing the
+        // user or the app put there is deleted.
+        function test_livePlainStopsWhenMoved() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            MInputMethodQuick.surroundingText = "something else"
+            MInputMethodQuick.cursorPosition = 4
+            tryCompare(session.field, "text", "", 500, "implicit OK")
+            type("Welt")
+            waitResult("en:Welt")
+            compare(MInputMethodQuick.surroundingText, "some en:Weltthing else",
+                    "the user's text is never deleted")
+            compare(backspacesSent(), 0)
+        }
+
+        function test_livePlainLateReportKeepsTracking() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            type("Welt")
+            waitResult("en:Hallo Welt")
+            reportLate("en:Hallo ")
+            type("!")
+            waitResult("en:Hallo Welt!")
+            compare(session.field.text, "Hallo Welt!", "still tracking")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+        }
+
+        function test_livePlainEmptyStripDeletes() {
+            androidLive()
+            openStrip()
+            type("ab")
+            waitResult("en:ab")
+            backspace()
+            backspace()
+            tryCompare(MInputMethodQuick, "surroundingText", "", 1000)
+        }
+
+        function test_livePlainCloseKeeps() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            session.end()
+            compare(MInputMethodQuick.surroundingText, "en:Hallo")
+        }
+
+        function test_livePlainFocusLoss() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            var n = MInputMethodQuick.sentKeys.length
+            var commits = MInputMethodQuick.commits.length
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(MInputMethodQuick.sentKeys.length, n)
+            compare(MInputMethodQuick.commits.length, commits)
+            verify(!session.open)
+        }
+
+        function test_livePlainTerminal() {
+            terminal()
+            openStrip()
+            type("ab")
+            waitResult("en:ab")
+            backspace()
+            type("c")
+            waitResult("en:ac")
+            compare(deletingCommitsSent(), 1, "terminal: a deleting commit, not the Backspace key")
+            compare(backspacesSent(), 0)
+            compare(MInputMethodQuick.preedits.length, 0)
+        }
+
+        // Ruling 23: a report that only may be late never lets the keyboard
+        // delete. The user put the cursor at the start of the translation, or
+        // just before it: the next update waits for a report that matches,
+        // none comes, and the keyboard stops without deleting anything.
+        function test_livePlainCursorBeforeText_data() {
+            return [
+                { tag: "at the start", report: "Hi " },
+                { tag: "one before", report: "Hi" },
+                { tag: "two before", report: "H" }
+            ]
+        }
+        function test_livePlainCursorBeforeText(data) {
+            androidLive()
+            MInputMethodQuick.surroundingText = "Hi "
+            MInputMethodQuick.cursorPosition = 3
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            compare(MInputMethodQuick.surroundingText, "Hi en:Hallo")
+            var commits = MInputMethodQuick.commits.length
+            reportField(data.report)
+            backspace()
+            tryCompare(session.field, "text", "", 2000, "implicit OK")
+            compare(backspacesSent(), 0)
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            compare(MInputMethodQuick.surroundingText, data.report)
+        }
+
+        // A late report, then one that matches: the update waits, then is
+        // applied once.
+        function test_livePlainLateThenExact() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            var commits = MInputMethodQuick.commits.length
+            reportField("en:Hal")
+            type("Welt!")
+            waitResult("en:Hallo Welt!")
+            compare(MInputMethodQuick.commits.length, commits, "waits for the field")
+            reportField("en:Hallo ")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+            compare(MInputMethodQuick.commits.length, commits + 1, "applied once")
+            compare(backspacesSent(), 0)
+            compare(session.field.text, "Hallo Welt!", "still tracking")
+        }
+
+        function test_livePlainLateNoExact() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            var commits = MInputMethodQuick.commits.length
+            reportField("en:Hal")
+            type("Welt!")
+            waitResult("en:Hallo Welt!")
+            tryCompare(session.field, "text", "", 2000, "lost after the window")
+            wait(200)
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            compare(backspacesSent(), 0)
+            compare(MInputMethodQuick.surroundingText, "en:Hal")
+        }
+
+        // OK while the field lags: it waits as the update does.
+        function test_livePlainOkWhileLagging() {
+            androidLive()
+            openStrip()
+            type("Hallo ")
+            waitResult("en:Hallo ")
+            reportField("en:Hal")
+            type("Welt!")
+            waitResult("en:Hallo Welt!")
+            verify(session.accept())
+            verify(session.accepting, "waits for the field")
+            compare(session.field.text, "Hallo Welt!")
+            reportField("en:Hallo ")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+            verify(!session.accepting)
+            compare(session.field.text, "")
+            compare(session.live.shown, "")
+        }
+
+        // A field that reports no text: a reset may be the only sign the
+        // user tapped elsewhere (ruling 18): an implicit OK; nothing of the
+        // old translation is deleted later.
+        function test_livePlainNoReportsResetIsOk() {
+            androidField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            compare(MInputMethodQuick.committedText, "en:Hallo")
+            var commits = MInputMethodQuick.commits.length
+            MInputMethodQuick.inputMethodReset()
+            compare(session.field.text, "", "implicit OK")
+            compare(session.live.shown, "")
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            type("x")
+            waitResult("en:x")
+            compare(backspacesSent(), 0, "the old translation is not deleted")
+            compare(deletingCommitsSent(), 0)
+            compare(MInputMethodQuick.commits.length, commits + 1, "only the new sentence")
+        }
+
+        // App Support may reset the input method: not a change of the
+        // field's text, which its reports tell.
+        function test_livePlainResetKeepsTracking() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            compare(session.field.text, "Hallo")
+            verify(session.live.tracking)
+            MInputMethodQuick.report()   // App Support tells the field after a reset
+            type(" Welt")
+            waitResult("en:Hallo Welt")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt")
+        }
+
+        // The plain handler (fields Parrotfish doesn't type into itself)
+        // leaves the app's field to LiveOutput too.
+        function test_livePlainPlainHandler() {
+            androidLive()
+            openStrip(plainHandler)
+            tapWith(plainHandler, "a")
+            tapWith(plainHandler, "b")
+            waitResult("en:ab")
+            var rows = keyboard.layout.children
+            for (var i = 0; i < rows.length; ++i)
+                if (rows[i].key === Qt.Key_Backspace)
+                    plainHandler.pressedKey = rows[i]
+            verify(plainHandler.handleKeyClick())
+            tapWith(plainHandler, "c")
+            waitResult("en:ac")
+            compare(MInputMethodQuick.surroundingText, "en:ac")
+            compare(backspacesSent(), 1)
+            MInputMethodQuick.inputMethodReset()
+            verify(session.live.tracking)
+            compare(session.field.text, "ac")
+        }
+
+        // After the browser's own reset (ruling 18b) the shown text is plain
+        // text in its field: replaced live, and OK leaves exactly the newer
+        // translation (no second copy).
+        function test_livePlainAfterOwnResetReplaces() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            browserReset()
+            verify(session.open)
+            compare(session.live.mode, "plain")
+            var preedits = MInputMethodQuick.preedits.length
+            backspace()
+            waitResult("en:Hall")
+            compare(MInputMethodQuick.surroundingText, "en:Hall")
+            compare(backspacesSent(), 1)
+            compare(MInputMethodQuick.preedits.length, preedits, "no preedit after the reset")
+        }
+
+        function test_livePlainOkAfterOwnResetNewer() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            browserReset()
+            var preedits = MInputMethodQuick.preedits.length
+            type("x")
+            verify(session.accept())
+            tryCompare(MInputMethodQuick, "surroundingText", "en:Hallox", 2000)
+            compare(session.field.text, "")
+            compare(session.live.shown, "")
+            compare(MInputMethodQuick.preedits.length, preedits)
+            wait(400)
+            compare(MInputMethodQuick.surroundingText, "en:Hallox", "no second copy")
+        }
+
+        function test_livePlainOkAfterOwnResetShorter() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            browserReset()
+            backspace()
+            verify(session.accept())
+            tryCompare(MInputMethodQuick, "surroundingText", "en:Hall", 2000)
+            compare(backspacesSent(), 1)
+            wait(400)
+            compare(MInputMethodQuick.surroundingText, "en:Hall", "no second copy")
+        }
+
+        function test_livePlainEmptyAfterOwnReset() {
+            nativeField()
+            openStrip()
+            type("ab")
+            waitResult("en:ab")
+            browserReset()
+            backspace()
+            backspace()
+            tryCompare(MInputMethodQuick, "surroundingText", "", 1000)
+            verify(session.open)
+        }
+        // Ruling 26: an app's reset in an Android field that reports its
+        // text may be a tap elsewhere, reported a moment later: a newer
+        // translation waits for a report that matches, and is applied once.
+        function test_livePlainResetWaitsForReport() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            var commits = MInputMethodQuick.commits.length
+            backspace()
+            waitResult("en:Hall")
+            wait(50)
+            compare(backspacesSent(), 0, "nothing deleted before the field's report")
+            compare(MInputMethodQuick.commits.length, commits)
+            MInputMethodQuick.report()
+            tryCompare(MInputMethodQuick, "surroundingText", "en:Hall", 500)
+            wait(50)
+            compare(backspacesSent(), 1, "applied once")
+            verify(session.open)
+            compare(session.field.text, "Hall", "still tracking")
+        }
+
+        // Ruling 30: Maliit tells only changes, so after a reset that moved
+        // nothing no report comes. After the second the field's state is
+        // read again: it still matches, so the update goes in.
+        function test_livePlainResetNoReportApplies() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            var commits = MInputMethodQuick.commits.length
+            backspace()
+            waitResult("en:Hall")
+            wait(50)
+            compare(backspacesSent(), 0, "held during the second")
+            tryCompare(MInputMethodQuick, "surroundingText", "en:Hall", 2000)
+            wait(100)
+            compare(backspacesSent(), 1, "only the replacement")
+            compare(MInputMethodQuick.commits.length, commits)
+            verify(session.open)
+            compare(session.field.text, "Hall", "the strip is kept")
+            verify(session.live.tracking)
+        }
+
+        // The field's state at the end of the second doesn't match: lost,
+        // nothing sent. (A QML property always tells its change, so the stub
+        // can't change the field silently: the state that doesn't match is a
+        // late report that came before the reset.)
+        function test_livePlainResetStaleStateLoses() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            reportField("en:Hal")
+            MInputMethodQuick.inputMethodReset()
+            var commits = MInputMethodQuick.commits.length
+            backspace()
+            waitResult("en:Hall")
+            tryCompare(session.field, "text", "", 2000, "lost: an implicit OK")
+            wait(100)
+            compare(backspacesSent(), 0)
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            compare(MInputMethodQuick.surroundingText, "en:Hal")
+        }
+
+        // OK while held after a reset: finalised once, after the second.
+        function test_livePlainOkAfterResetNoReport() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            MInputMethodQuick.inputMethodReset()
+            var commits = MInputMethodQuick.commits.length
+            backspace()
+            waitResult("en:Hall")
+            verify(session.accept())
+            verify(session.accepting, "waits for the field")
+            tryCompare(session, "accepting", false, 2000)
+            compare(session.field.text, "")
+            compare(session.live.shown, "")
+            compare(MInputMethodQuick.surroundingText, "en:Hall")
+            compare(backspacesSent(), 1)
+            compare(MInputMethodQuick.commits.length, commits)
+            wait(200)
+            compare(MInputMethodQuick.surroundingText, "en:Hall", "finalised once")
+        }
+
+        // Ruling 27: an Android editor deletes a whole emoji sequence with
+        // one Backspace, so one Backspace a code point would delete more.
+        // When the part to replace holds one, the keyboard stops and the
+        // field keeps what it shows.
+        function test_livePlainEmojiSequenceStops_data() {
+            return [
+                { tag: "flag", from: "a\u{1F1EE}\u{1F1F9}", to: "ab" },
+                { tag: "skin tone", from: "ok\u{1F44D}\u{1F3FD}", to: "ok\u{1F44D}" }
+            ]
+        }
+        function test_livePlainEmojiSequenceStops(data) {
+            androidLive()
+            openStrip()
+            session.field.sendCommit(data.from)
+            waitResult("en:" + data.from)
+            compare(MInputMethodQuick.surroundingText, "en:" + data.from)
+            var commits = MInputMethodQuick.commits.length
+            session.field.sendCommit(data.to, -session.field.cursorPosition, session.field.surroundingText.length)
+            compare(session.field.text, data.to)
+            tryCompare(session.field, "text", "", 2000, "lost: an implicit OK")
+            wait(50)
+            compare(backspacesSent(), 0, "no Backspace")
+            compare(MInputMethodQuick.commits.length, commits, "nothing sent")
+            compare(MInputMethodQuick.surroundingText, "en:" + data.from)
+        }
+
+        // Ruling 28: a line break committed as plain text may be taken as
+        // Enter (a chat app sends the message): sent as a space.
+        function test_livePlainNoLineBreak() {
+            androidLive()
+            openStrip()
+            session.field.sendCommit("Hallo\nWelt")
+            waitResult("en:Hallo\nWelt")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt")
+            session.field.sendCommit("!")
+            waitResult("en:Hallo\nWelt!")
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+            compare(backspacesSent(), 0, "only the new part: the field matches what was sent")
+            verify(session.accept())
+            compare(MInputMethodQuick.surroundingText, "en:Hallo Welt!")
+            verify(!/[\r\n\u2028\u2029]/.test(MInputMethodQuick.committedText), "no line break committed")
+        }
+
+        // Ruling 29: another layout (the same field focused) ends the strip
+        // as X does: a native field's live preedit is committed, plain text
+        // stays.
+        function test_translateLayoutSwitchKeeps() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            withNumbers.layoutInUse = false
+            try {
+                tryCompare(session, "open", false, 500)
+                compare(MInputMethodQuick.committedText, "en:Hallo", "the live preedit committed")
+                compare(MInputMethodQuick.preedit, "")
+            } finally {
+                withNumbers.layoutInUse = true
+            }
+        }
+
+        function test_livePlainLayoutSwitchKeeps() {
+            androidLive()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            var keys = MInputMethodQuick.sentKeys.length
+            var commits = MInputMethodQuick.commits.length
+            withNumbers.layoutInUse = false
+            try {
+                tryCompare(session, "open", false, 500)
+                compare(MInputMethodQuick.surroundingText, "en:Hallo")
+                compare(MInputMethodQuick.sentKeys.length, keys)
+                compare(MInputMethodQuick.commits.length, commits)
+            } finally {
+                withNumbers.layoutInUse = true
+            }
+        }
+
+        // Ruling 31: a field that forces another layout (a number, phone or
+        // password field) comes with a focus change in the same turn: the
+        // focus change wins, the new field gets nothing.
+        function test_translateLayoutSwitchWithFocusChange() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            var preedits = MInputMethodQuick.preedits.length
+            withNumbers.layoutInUse = false
+            try {
+                MInputMethodQuick.focusTargetChanged(true)
+                verify(!session.open)
+                wait(50)
+                compare(MInputMethodQuick.committedText, "", "nothing committed")
+                compare(MInputMethodQuick.preedits.length, preedits, "nothing sent")
+            } finally {
+                withNumbers.layoutInUse = true
+            }
+        }
+
+        // The strip never tells a focus change: the field writer hears
+        // Maliit's, so a terminal is guessed afresh in the next field.
+        function test_translateFocusChangeReachesWriter() {
+            openStrip()
+            handler._fieldWriter._textSeen = true
+            MInputMethodQuick.focusTargetChanged(true)
+            verify(!session.open)
+            verify(!handler._fieldWriter._textSeen, "the writer heard the focus change")
+        }
+
+        // Words typed in the strip stay out of the debug slips file, as out
+        // of learning.
+        function test_translateNoSlipsLogged() {
+            openStrip()
+            var picked = slips("picked").length
+            type("helo")
+            handler.applyPrediction("hello", 0)
+            compare(session.field.text.indexOf("hello"), 0)
+            compare(slips("picked").length, picked, "no slip logged")
+        }
+
+        // The last pack deleted while the strip is open: it closes as X does.
+        function test_translateEndsWithoutPacks() {
+            nativeField()
+            openStrip()
+            type("Hallo")
+            waitResult("en:Hallo")
+            var markers = [".local/share/parrotfish-keyboard/translate/de-en/version",
+                           ".local/share/parrotfish-keyboard/translate/es-en/version"]
+            var saved = markers.map(readHomeFile)
+            try {
+                for (var i = 0; i < markers.length; ++i)
+                    writeHomeFile(markers[i], "broken\n")
+                Translator.refresh()
+                verify(!Translator.available, "the packs are broken now")
+                verify(!session.open, "the strip closed")
+                compare(MInputMethodQuick.committedText, "en:Hallo", "the live preedit committed")
+            } finally {
+                for (var j = 0; j < markers.length; ++j)
+                    writeHomeFile(markers[j], saved[j])
+                Translator.refresh()
+            }
+            verify(Translator.available)
         }
     }
 }

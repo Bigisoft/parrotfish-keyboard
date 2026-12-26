@@ -58,6 +58,7 @@ if(PARROTFISH_PLUGIN)
                   settings/SettingSlider.qml settings/KeyboardPreview.qml
                   settings/ParrotfishVoice.qml settings/ParrotfishMobileData.qml settings/LanguageGetItem.qml
                   settings/ChineseDataItem.qml settings/ChineseGetItem.qml
+                  settings/ParrotfishTranslate.qml settings/TranslatePackItem.qml
             DESTINATION ${PARROTFISH_DATA_DIR}/settings)
 endif()
 
@@ -77,6 +78,29 @@ if(PARROTFISH_PLUGIN AND PARROTFISH_VOICE
 endif()
 if(PARROTFISH_PLUGIN AND (PARROTFISH_VOICE OR PARROTFISH_VOICE_UI OR PARROTFISH_TESTS))
     add_subdirectory(voice)
+endif()
+
+# Offline translation: the helper (translate/), which needs only helper-common.
+option(PARROTFISH_TRANSLATE "Build offline translation (needs PARROTFISH_TRANSLATE_PREFIX)" OFF)
+set(PARROTFISH_TRANSLATE_PREFIX "" CACHE PATH "The built translation engine")
+# PARROTFISH_TRANSLATE_UI without it: a stand-in helper (no engine), for the
+# emulator.
+option(PARROTFISH_TRANSLATE_UI "Install a stand-in translation helper" OFF)
+# A helper built elsewhere (ci/build-translate-engine.sh zig): installed as
+# it is, instead of building one with the engine.
+set(PARROTFISH_TRANSLATE_PREBUILT_HELPER "" CACHE FILEPATH "A built translation helper to install")
+if(PARROTFISH_TRANSLATE AND PARROTFISH_TRANSLATE_PREBUILT_HELPER)
+    if(NOT EXISTS "${PARROTFISH_TRANSLATE_PREBUILT_HELPER}")
+        message(FATAL_ERROR "PARROTFISH_TRANSLATE_PREBUILT_HELPER: no ${PARROTFISH_TRANSLATE_PREBUILT_HELPER}")
+    endif()
+elseif(PARROTFISH_TRANSLATE AND NOT EXISTS "${PARROTFISH_TRANSLATE_PREFIX}/engine.cmake")
+    message(FATAL_ERROR "PARROTFISH_TRANSLATE_PREFIX has no engine.cmake")
+endif()
+if(PARROTFISH_TRANSLATE OR (PARROTFISH_PLUGIN AND (PARROTFISH_TRANSLATE_UI OR PARROTFISH_TESTS)))
+    add_subdirectory(translate)
+endif()
+if(PARROTFISH_TRANSLATE OR PARROTFISH_TRANSLATE_UI)
+    install(FILES data/translate.json DESTINATION ${PARROTFISH_DATA_DIR})   # the downloads' pins
 endif()
 
 # Chinese input: libime and fcitx5-utils, built from source by

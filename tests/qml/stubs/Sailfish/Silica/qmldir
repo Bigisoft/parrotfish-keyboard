@@ -1,12 +1,16 @@
 module Sailfish.Silica
 singleton Theme 1.0 Theme.qml
 singleton Screen 1.0 Screen.qml
+singleton Clipboard 1.0 Clipboard.qml
 TruncationMode 1.0 TruncationMode.qml
 SilicaControl 1.0 SilicaControl.qml
 Icon 1.0 Icon.qml
 FadeAnimation 1.0 FadeAnimation.qml
 FadeAnimator 1.0 FadeAnimator.qml
 Label 1.0 Label.qml
+SilicaItem 1.0 SilicaItem.qml
+BusyIndicator 1.0 BusyIndicator.qml
+singleton BusyIndicatorSize 1.0 BusyIndicatorSize.qml
 BackgroundItem 1.0 BackgroundItem.qml
 IconButton 1.0 IconButton.qml
 OpacityRampEffect 1.0 OpacityRampEffect.qml

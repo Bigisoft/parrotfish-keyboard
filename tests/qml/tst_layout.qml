@@ -3,8 +3,9 @@
 //
 // The layout's pure parts (ctest: qml-layout): the arrangements with each
 // setting, the long-press menus, which handler serves a field, the slide on
-// the spacebar's numbers and how far it goes. run-layout.sh
-// puts layouts/parrotfish next to this file.
+// the spacebar's numbers and how far it goes, the text editing panel's
+// keys, two taps read as one touch. run-layout.sh puts layouts/parrotfish
+// next to this file.
 import QtQuick 2.0
 import QtTest 1.0
 import "parrotfish"
@@ -12,6 +13,7 @@ import "parrotfish/arrangements.js" as Arr
 import "parrotfish/handlerchoice.js" as HandlerChoice
 import "parrotfish/spacecursor.js" as Slide
 import "parrotfish/swipeloop.js" as SwipeLoop
+import "parrotfish/edit/editkeys.js" as EditKeys
 
 TestCase {
     name: "Layout"
@@ -786,6 +788,322 @@ TestCase {
         onReleased: add(canceled ? "c" : "r", points)
     }
 
+    QtObject {
+        id: guardArea
+        signal pressed(var touchPoints)
+        signal updated(var touchPoints)
+        signal released(var touchPoints)
+        signal canceled(var touchPoints)
+    }
+    QtObject {
+        id: guardPager
+        property bool moving: false
+        property bool interactive: true
+    }
+    RolloverGuard {
+        id: rolloverGuard
+        area: guardArea
+        pager: guardPager
+    }
+
+    // Two fingers down (the next key before the last one lifts): no layout
+    // swipe until both have lifted. Jolla's keyboard follows the fingers as
+    // one mouse and would take a touch from the keys.
+    function test_rolloverGuard() {
+        var a = [{ "pointId": 0 }], b = [{ "pointId": 1 }]
+        guardArea.pressed(a)
+        verify(guardPager.interactive, "one finger may swipe")
+        guardArea.pressed(b)
+        verify(!guardPager.interactive, "two fingers: no swipe")
+        guardArea.released(a)
+        verify(!guardPager.interactive, "one of the two still down")
+        guardPager.interactive = true   // Jolla's handleReleased(): its own points are gone
+        verify(!guardPager.interactive, "not before the last finger lifts")
+        guardArea.released(b)
+        verify(guardPager.interactive, "all lifted: swipes again")
+
+        guardArea.pressed(a)
+        guardArea.pressed(b)
+        guardArea.released(b)
+        guardArea.pressed(b)            // a third key rolls on
+        guardArea.released(a)
+        verify(!guardPager.interactive)
+        guardArea.canceled(b)
+        verify(guardPager.interactive, "a cancelled touch counts as lifted")
+
+        guardArea.pressed(a)            // a real swipe takes the finger: no release follows
+        guardPager.moving = true
+        guardPager.moving = false
+        guardArea.pressed(b)
+        verify(guardPager.interactive, "the swiped finger doesn't count")
+        guardArea.released(b)
+        guardArea.updated(a)            // its next touch, reported without a press
+        guardArea.released(a)
+        verify(guardPager.interactive)
+
+        rolloverGuard.active = false    // another layout is shown
+        guardArea.pressed(a)
+        guardArea.pressed(b)
+        verify(guardPager.interactive, "not this layout's touches")
+        guardArea.released(a)
+        guardArea.released(b)
+        rolloverGuard.active = true
+
+        guardArea.pressed(a)
+        guardArea.pressed(b)
+        rolloverGuard.reset()           // the keyboard closed with fingers down
+        verify(guardPager.interactive, "reset: swipes again")
+
+        guardArea.pressed(a)            // another owner turns it off (a space cursor slide)
+        guardPager.interactive = false
+        guardArea.released(a)
+        verify(!guardPager.interactive, "only undoes what it did")
+        rolloverGuard.reset()
+        rolloverGuard.active = false
+        rolloverGuard.active = true
+        verify(!guardPager.interactive, "reset and hiding leave the other owner's value")
+        guardPager.interactive = true
+
+        guardArea.pressed(a)
+        guardArea.pressed(b)
+        rolloverGuard.active = false    // another layout shown with two fingers down
+        verify(guardPager.interactive, "handed back at once")
+        guardArea.released(a)
+        guardArea.released(b)
+        rolloverGuard.active = true
+    }
+
+    QtObject {
+        id: gateArea
+        signal pressed(var touchPoints)
+        signal updated(var touchPoints)
+        signal released(var touchPoints)
+        signal canceled(var touchPoints)
+    }
+    QtObject {
+        id: gatePager
+        property bool moving: false
+        property bool dragging: false
+        property bool interactive: true
+    }
+    SwipeGate {
+        id: swipeGate
+        area: gateArea
+        pager: gatePager
+        distance: 100
+        quietTime: 30000   // never on its own: quiet comes from _tick() below
+    }
+
+    function pt(id, x, y) {
+        return [{ "pointId": id, "x": x, "y": y }]
+    }
+    function quiet() {
+        swipeGate._tick()
+        swipeGate._tick()
+        swipeGate._tick()
+    }
+    // Finger `id` from (x0, y) to (x1, y) in steps of `step`.
+    function glide(id, x0, x1, y, step) {
+        for (var x = x0 + step; step > 0 ? x <= x1 : x >= x1; x += step)
+            gateArea.updated(pt(id, x, y))
+    }
+
+    // The layouts follow a finger only after it has earned the swipe: alone,
+    // after a pause, about a key sideways, no jump. Jolla's keyboard reads its
+    // drag threshold on every move, so the gate opening hands it the touch.
+    function test_swipeGate() {
+        verify(!swipeGate.open, "closed at rest")
+
+        // a deliberate swipe
+        gateArea.pressed(pt(0, 200, 50))
+        gateArea.updated(pt(0, 240, 50))
+        gateArea.updated(pt(0, 280, 50))
+        verify(!swipeGate.open, "not far enough")
+        gateArea.updated(pt(0, 305, 50))
+        verify(swipeGate.open, "a key sideways: open")
+        gatePager.dragging = true
+        gatePager.moving = true
+        gatePager.dragging = false
+        verify(!swipeGate.open, "closed when the swipe's finger lifts")
+        gatePager.moving = false
+
+        // a second swipe at once
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open, "a swipe is not typing")
+        gateArea.released(pt(0, 320, 50))
+        verify(!swipeGate.open, "closed at release")
+
+        // a tap that skids
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.updated(pt(0, 130, 50))
+        gateArea.updated(pt(0, 160, 50))
+        verify(!swipeGate.open, "a skid is no swipe")
+        gateArea.released(pt(0, 160, 50))
+        verify(!swipeGate.open)
+
+        // a burst of keys
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.released(pt(0, 100, 50))
+        gateArea.pressed(pt(1, 300, 50))
+        glide(1, 300, 460, 50, 40)
+        verify(!swipeGate.open, "typing: not quiet")
+        gateArea.released(pt(1, 460, 50))
+
+        // one late tick is not a pause
+        swipeGate._tick()
+        gateArea.pressed(pt(0, 100, 50))
+        glide(0, 100, 260, 50, 40)
+        verify(!swipeGate.open, "a stall's single tick is not a pause")
+        gateArea.released(pt(0, 260, 50))
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        glide(0, 100, 260, 50, 40)
+        verify(swipeGate.open, "after a pause the same touch swipes")
+        gateArea.released(pt(0, 260, 50))
+
+        // rollover: two fingers down
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.pressed(pt(1, 300, 50))
+        glide(0, 100, 260, 50, 40)
+        verify(!swipeGate.open, "two fingers: no swipe")
+        gateArea.released(pt(1, 300, 50))
+        glide(0, 260, 420, 50, 40)
+        verify(!swipeGate.open, "never alone")
+        gateArea.released(pt(0, 420, 50))
+
+        // a second finger later
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.updated(pt(0, 150, 50))
+        gateArea.pressed(pt(1, 300, 50))
+        gateArea.released(pt(1, 300, 50))
+        glide(0, 150, 300, 50, 50)
+        verify(!swipeGate.open, "a second finger landed")
+        gateArea.released(pt(0, 300, 50))
+
+        // a jump: two taps read as one touch
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        gateArea.updated(pt(0, 250, 50))
+        gateArea.updated(pt(0, 255, 50))
+        gateArea.updated(pt(0, 262, 50))
+        verify(!swipeGate.open, "two taps read as one touch")
+        gateArea.released(pt(0, 262, 50))
+
+        // not sideways enough
+        quiet()
+        gateArea.pressed(pt(0, 100, 10))
+        gateArea.updated(pt(0, 130, 30))
+        gateArea.updated(pt(0, 160, 50))
+        gateArea.updated(pt(0, 190, 70))
+        gateArea.updated(pt(0, 210, 90))
+        verify(!swipeGate.open, "as much down as sideways")
+        gateArea.updated(pt(0, 240, 90))
+        gateArea.updated(pt(0, 270, 90))
+        gateArea.updated(pt(0, 300, 90))
+        verify(swipeGate.open, "twice as far sideways")
+        gateArea.released(pt(0, 300, 90))
+
+        // another layout is shown
+        swipeGate.active = false
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        glide(0, 100, 300, 50, 40)
+        verify(!swipeGate.open, "not this layout's touches")
+        gateArea.released(pt(0, 300, 50))
+        swipeGate.active = true
+
+        // reset
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        swipeGate.reset()
+        verify(!swipeGate.open, "reset closes it")
+
+        // the next touch of a finger a swipe took: KeyTouches makes up its press
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        gatePager.dragging = true
+        gatePager.moving = true
+        gatePager.dragging = false
+        gatePager.moving = false
+        verify(!swipeGate.open)
+        gateArea.updated(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open, "the taken finger's next touch may swipe")
+        gateArea.released(pt(0, 320, 50))
+        verify(!swipeGate.open)
+
+        // another layout shown and back keeps the record of the taken finger
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        gatePager.dragging = true
+        gatePager.moving = true
+        gatePager.dragging = false
+        gatePager.moving = false
+        swipeGate.active = false        // swiped to the next layout and back
+        swipeGate.active = true
+        gateArea.updated(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open, "the taken finger's next touch may swipe after a layout change")
+        gateArea.released(pt(0, 320, 50))
+        verify(!swipeGate.open)
+
+        // a finger that landed alone, but not as the only one since the pause
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        quiet()
+        gateArea.pressed(pt(1, 300, 50))
+        glide(1, 300, 460, 50, 40)
+        verify(!swipeGate.open, "not alone: another finger is down")
+        gateArea.released(pt(1, 460, 50))
+        gateArea.released(pt(0, 100, 50))
+
+        // a release is typing too
+        quiet()
+        gateArea.pressed(pt(0, 100, 50))
+        quiet()
+        gateArea.released(pt(0, 100, 50))
+        gateArea.pressed(pt(0, 100, 50))
+        glide(0, 100, 260, 50, 40)
+        verify(!swipeGate.open, "a press right after a release is not quiet")
+        gateArea.released(pt(0, 260, 50))
+
+        // another layout shown closes an open gate
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        swipeGate.active = false
+        verify(!swipeGate.open, "hidden: closed")
+        gateArea.released(pt(0, 320, 50))
+        swipeGate.active = true
+
+        // touches while the layouts follow a finger belong to that swipe
+        quiet()
+        gateArea.pressed(pt(0, 200, 50))
+        glide(0, 200, 320, 50, 40)
+        verify(swipeGate.open)
+        gatePager.moving = true
+        gatePager.dragging = true
+        gateArea.pressed(pt(1, 100, 50))
+        verify(swipeGate.open, "a press while dragging leaves the swipe alone")
+        gateArea.released(pt(1, 100, 50))
+        verify(swipeGate.open, "a release while dragging leaves the swipe alone")
+        gatePager.dragging = false
+        gatePager.moving = false
+        verify(!swipeGate.open, "closed when the swipe's finger lifts")
+        swipeGate.reset()
+    }
+
     // After a layout swipe Jolla's area reports no press for the finger's
     // next touch.
     function test_keyTouches() {
@@ -842,5 +1160,351 @@ TestCase {
         compare(log(), "u0", "it stays the drag's")
         jollaPager.interactive = true
         jollaArea.released(a)
+    }
+
+    // The text editing panel's keys (edit/editkeys.js): each action's key
+    // events, with Shift while selecting. Text start and end send the line's
+    // key after Ctrl's: a one-line TextInput takes no Ctrl+Home or Ctrl+End.
+    function test_editKeys() {
+        var shift = Qt.ShiftModifier, ctrl = Qt.ControlModifier
+        var moves = [["left", [[Qt.Key_Left, 0]]], ["right", [[Qt.Key_Right, 0]]], ["up", [[Qt.Key_Up, 0]]],
+                     ["down", [[Qt.Key_Down, 0]]], ["lineStart", [[Qt.Key_Home, 0]]], ["lineEnd", [[Qt.Key_End, 0]]],
+                     ["textStart", [[Qt.Key_Home, ctrl], [Qt.Key_Home, 0]]],
+                     ["textEnd", [[Qt.Key_End, ctrl], [Qt.Key_End, 0]]]]
+        for (var i = 0; i < moves.length; ++i) {
+            var m = moves[i]
+            var plain = [], selecting = []
+            for (var j = 0; j < m[1].length; ++j) {
+                plain.push({"key": m[1][j][0], "modifiers": m[1][j][1]})
+                selecting.push({"key": m[1][j][0], "modifiers": m[1][j][1] | shift})
+            }
+            compare(EditKeys.keysFor(m[0], false), plain, m[0])
+            compare(EditKeys.keysFor(m[0], true), selecting, m[0] + " selecting")
+            verify(EditKeys.isMove(m[0]))
+        }
+        var others = [["selectAll", Qt.Key_A, ctrl], ["copy", Qt.Key_C, ctrl], ["cut", Qt.Key_X, ctrl],
+                      ["delete", Qt.Key_Delete, 0]]
+        for (i = 0; i < others.length; ++i) {
+            var o = others[i]
+            compare(EditKeys.keysFor(o[0], false), [{"key": o[1], "modifiers": o[2]}], o[0])
+            compare(EditKeys.keysFor(o[0], true), [{"key": o[1], "modifiers": o[2]}], o[0] + ": no Shift")
+            verify(!EditKeys.isMove(o[0]))
+        }
+        compare(EditKeys.keysFor("select", false), [], "Select sends nothing")
+        compare(EditKeys.keysFor("paste", false), [], "Paste goes through the handler")
+        compare(EditKeys.keysFor("undo", false), [], "no undo")
+        compare(EditKeys.keysFor("nothing", true), [])
+        // Not the handlers' back channel for removing a suggestion.
+        verify((EditKeys.keysFor("delete", false)[0].modifiers & 0x80000000) === 0)
+    }
+
+    // Android apps take no cursor keys: Delete is a commit there.
+    function test_editAndroid() {
+        compare(EditKeys.androidCommit("delete"), {"text": "", "start": 0, "length": 1}, "deletes after the cursor")
+        var none = ["left", "right", "up", "down", "lineStart", "lineEnd", "textStart", "textEnd",
+                    "select", "selectAll", "copy", "cut", "paste"]
+        for (var i = 0; i < none.length; ++i)
+            compare(EditKeys.androidCommit(none[i]), null, none[i])
+    }
+
+    function test_editEnabled() {
+        var plain = {"android": false, "hasSelection": false, "hidden": false, "pasteEnabled": true}
+        var cursor = ["left", "right", "up", "down", "lineStart", "lineEnd", "textStart", "textEnd",
+                      "select", "selectAll"]
+        for (var i = 0; i < cursor.length; ++i) {
+            verify(EditKeys.enabled(cursor[i], plain), cursor[i])
+            verify(!EditKeys.enabled(cursor[i], {"android": true, "hasSelection": true, "pasteEnabled": true}),
+                   cursor[i] + " in an Android app")
+        }
+        verify(!EditKeys.enabled("copy", plain), "nothing selected")
+        verify(!EditKeys.enabled("cut", plain))
+        var selected = {"android": false, "hasSelection": true, "hidden": false, "pasteEnabled": true}
+        verify(EditKeys.enabled("copy", selected))
+        verify(EditKeys.enabled("cut", selected))
+        verify(!EditKeys.enabled("copy", {"android": false, "hasSelection": true, "hidden": true}), "a password")
+        verify(!EditKeys.enabled("cut", {"android": false, "hasSelection": true, "hidden": true}))
+        verify(!EditKeys.enabled("copy", {"android": true, "hasSelection": true}), "Android")
+        verify(EditKeys.enabled("paste", plain))
+        verify(!EditKeys.enabled("paste", {"pasteEnabled": false}), "an empty clipboard")
+        verify(EditKeys.enabled("paste", {"android": true, "pasteEnabled": true}), "pasting works in Android apps")
+        var live = ["delete", "backspace", "enter", "space", "keyboard"]
+        for (i = 0; i < live.length; ++i) {
+            verify(EditKeys.enabled(live[i], {"android": true, "hidden": true}), live[i])
+            verify(EditKeys.enabled(live[i], plain), live[i])
+        }
+    }
+
+    function test_editSelecting() {
+        compare(EditKeys.selectingAfter("select", false), true, "Select turns it on")
+        compare(EditKeys.selectingAfter("select", true), false, "and off")
+        var ends = ["copy", "cut", "paste", "backspace", "delete", "space", "enter"]
+        for (var i = 0; i < ends.length; ++i)
+            compare(EditKeys.selectingAfter(ends[i], true), false, ends[i])
+        var keeps = ["left", "right", "up", "down", "lineStart", "lineEnd", "textStart", "textEnd", "selectAll"]
+        for (i = 0; i < keeps.length; ++i) {
+            compare(EditKeys.selectingAfter(keeps[i], true), true, keeps[i])
+            compare(EditKeys.selectingAfter(keeps[i], false), false, keeps[i])
+        }
+        // A selection made from the panel, before the app reports it.
+        compare(EditKeys.selectionAfter("left", true, false), true, "a move while selecting")
+        compare(EditKeys.selectionAfter("left", false, true), false, "a plain move drops it")
+        compare(EditKeys.selectionAfter("selectAll", false, false), true)
+        compare(EditKeys.selectionAfter("select", false, true), true)
+        compare(EditKeys.selectionAfter("copy", false, true), true, "copied: still selected")
+        compare(EditKeys.selectionAfter("copy", false, false), false)
+        compare(EditKeys.selectionAfter("cut", false, true), false)
+        compare(EditKeys.selectionAfter("paste", false, true), false)
+        compare(EditKeys.selectionAfter("backspace", true, true), false)
+    }
+
+    // Two quick taps the touch panel reports as one touch: one finger that
+    // jumps from the first key to the second between two updates. A stand-in
+    // for Jolla's keyboard: keys 100 wide (q w e, a s d below them, then the
+    // spacebar), the press follows the finger, a new key types another
+    // finger's held letter, a release types the key, and the handler's slide
+    // correction types the landing key for a slide to a neighbour in its row.
+    QtObject {
+        id: splitArea
+        signal pressed(var touchPoints)
+        signal updated(var touchPoints)
+        signal released(var touchPoints)
+        signal canceled(var touchPoints)
+    }
+    Item {
+        id: splitKeyboard
+        property bool moving: false
+        property bool dragging: false
+        property bool interactive: true
+        property bool popperOpen: false   // a long press menu: the press stays
+        property string deadKeyAccent: ""
+        property QtObject lastPressedKey: null
+        property QtObject lastInitialKey: null
+        property QtObject inputHandler: QtObject { property QtObject pressedKey: null }
+        property string typed: ""
+        property var points: ({})
+        property list<QtObject> keys: [
+            QtObject { property string text: "q"; property int keyType: 1; property real x: 0; property real y: 0; property bool pressed },
+            QtObject { property string text: "w"; property int keyType: 1; property real x: 100; property real y: 0; property bool pressed },
+            QtObject { property string text: "e"; property int keyType: 1; property real x: 200; property real y: 0; property bool pressed },
+            QtObject { property string text: "a"; property int keyType: 1; property real x: 0; property real y: 100; property bool pressed },
+            QtObject { property string text: "s"; property int keyType: 1; property real x: 100; property real y: 100; property bool pressed },
+            QtObject { property string text: "d"; property int keyType: 1; property real x: 200; property real y: 100; property bool pressed },
+            QtObject { property string text: " "; property int keyType: 1; property real x: 0; property real y: 200; property bool pressed }
+        ]
+        function keyAt(x, y) {
+            if (x < 0 || x >= 300 || y < 0 || y >= 300)
+                return null
+            return y >= 200 ? keys[6] : keys[Math.floor(y / 100) * 3 + Math.floor(x / 100)]
+        }
+        function triggerKey(key) {
+            var initial = lastInitialKey
+            var slid = initial && initial !== key && lastPressedKey === key && initial.y === key.y
+                    && Math.abs(initial.x - key.x) === 100
+            typed += slid ? initial.text : key.text
+            inputHandler.pressedKey = null
+            key.pressed = false
+        }
+        function releasePrevious(id) {
+            for (var other in points) {
+                if (Number(other) !== id && points[other]) {
+                    triggerKey(points[other])
+                    delete points[other]
+                }
+            }
+        }
+        function press(id, x, y) {
+            var key = keyAt(x, y)
+            points[id] = key
+            lastPressedKey = key
+            lastInitialKey = key
+            releasePrevious(id)
+            inputHandler.pressedKey = key
+            splitArea.pressed([{ "pointId": id, "x": x, "y": y }])
+        }
+        function move(id, x, y) {
+            var key = keyAt(x, y)
+            if (points[id] !== undefined && key !== points[id] && !popperOpen) {
+                inputHandler.pressedKey = null
+                points[id] = key
+                lastPressedKey = key
+                releasePrevious(id)
+                inputHandler.pressedKey = key
+            }
+            splitArea.updated([{ "pointId": id, "x": x, "y": y }])
+        }
+        function release(id, x, y) {
+            if (points[id]) {
+                triggerKey(points[id])
+                deadKeyAccent = ""
+            }
+            delete points[id]
+            splitArea.released([{ "pointId": id, "x": x, "y": y }])
+        }
+    }
+    TapSplit {
+        id: tapSplit
+        area: splitArea
+        pager: splitKeyboard
+        jump: 75
+        characterKey: 1
+        stallLimit: 1000   // a slow test machine is no stall; see the stall case
+    }
+
+    function test_tapSplit() {
+        var k = splitKeyboard
+        function typed() {
+            var t = k.typed
+            k.typed = ""
+            return t
+        }
+
+        k.press(0, 50, 50)
+        k.release(0, 50, 50)
+        compare(typed(), "q", "a tap")
+
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        compare(k.typed, "q", "the first key typed at the jump")
+        verify(k.inputHandler.pressedKey === k.keys[2], "the second key is the one held")
+        verify(k.lastInitialKey === k.keys[2], "and the touch's landing key")
+        k.release(0, 250, 50)
+        compare(typed(), "qe", "both taps, in order")
+
+        k.press(0, 50, 50)
+        k.move(0, 150, 50)
+        k.release(0, 150, 50)
+        compare(typed(), "qw", "neighbours: the second key stays the second")
+
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        k.move(0, 150, 50)
+        k.release(0, 150, 50)
+        compare(typed(), "qew", "three taps in one touch")
+
+        k.press(0, 50, 50)
+        for (var x = 70; x <= 150; x += 20)
+            k.move(0, x, 50)
+        k.release(0, 150, 50)
+        compare(typed(), "q", "a slide to a neighbour stays one tap")
+
+        k.press(0, 10, 50)
+        k.move(0, 95, 50)
+        k.release(0, 95, 50)
+        compare(typed(), "q", "a jump within the key")
+
+        k.press(0, 50, 50)
+        k.move(0, 250, 250)
+        k.release(0, 250, 250)
+        compare(typed(), "q ", "a letter, then the spacebar")
+        k.press(0, 250, 250)
+        k.move(0, 250, 50)
+        k.release(0, 250, 50)
+        compare(typed(), "e", "not from the spacebar: it slides the cursor")
+
+        k.press(0, 50, 50)
+        k.move(0, 60, 150)
+        compare(k.typed, "", "a flick down may close the keyboard: no split")
+        k.release(0, 60, 150)
+        compare(typed(), "a")
+        k.press(0, 50, 150)
+        k.move(0, 60, 50)
+        k.release(0, 60, 50)
+        compare(typed(), "aq", "up is a jump")
+
+        k.press(0, 50, 50)
+        tapSplit._lastTick = Date.now() - 2000   // the keyboard was stalled
+        k.move(0, 250, 50)
+        compare(k.typed, "", "after a stall a jump may be a slide: no split")
+        k.release(0, 250, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        tapSplit._lastTick = Date.now() - 2000
+        tapSplit._tick()   // the late tick runs first, the batched update after it
+        k.move(0, 250, 50)
+        compare(k.typed, "", "a late tick marks the stall for the updates that follow it")
+        k.release(0, 250, 50)
+        typed()
+        tapSplit._stallAt = 0
+
+        k.press(0, 50, 50)
+        verify(tapSplit.ticking, "ticks while a finger is down")
+        tapSplit.active = false   // a layout swipe took the touch: no release comes
+        verify(!tapSplit.ticking, "hidden: no ticks")
+        tapSplit.active = true
+        k.release(0, 50, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        tapSplit._lastActivity = Date.now() - 2000
+        tapSplit._tick()
+        verify(!tapSplit.ticking, "a finger left alone stops the ticks")
+        k.move(0, 250, 50)
+        compare(k.typed, "", "the first update after that is no new tap")
+        verify(tapSplit.ticking, "and ticks again")
+        k.release(0, 250, 50)
+        typed()
+        tapSplit._stallAt = 0
+
+        k.deadKeyAccent = "x"
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        compare(k.deadKeyAccent, "", "the accent went with the first key")
+        k.release(0, 250, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        k.popperOpen = true
+        k.move(0, 250, 50)
+        compare(k.typed, "", "the press stayed: a menu is open")
+        k.popperOpen = false
+        k.release(0, 250, 50)
+        typed()
+
+        tapSplit.active = false
+        k.press(0, 50, 50)
+        k.move(0, 250, 50)
+        k.release(0, 250, 50)
+        compare(typed(), "e", "not this layout's touches")
+        tapSplit.active = true
+
+        k.press(0, 50, 50)
+        k.dragging = true
+        k.move(0, 250, 50)
+        k.dragging = false
+        compare(k.typed, "", "the layouts follow the finger: no taps")
+        k.release(0, 250, 50)
+        typed()
+
+        k.press(0, 50, 50)
+        k.press(1, 150, 50)
+        compare(k.typed, "q", "the second finger types the first one's key")
+        k.move(1, 250, 50)
+        compare(k.typed, "qw", "each finger on its own")
+        k.release(1, 250, 50)
+        k.release(0, 50, 50)
+        compare(typed(), "qwe")
+
+        k.press(0, 50, 50)
+        k.press(1, 150, 50)
+        k.move(0, 160, 50)   // the typed finger's touch jumps onto the other's key
+        k.release(1, 160, 50)
+        k.release(0, 160, 50)
+        compare(typed(), "qw", "a finger already typed types nothing more")
+    }
+
+    // The layout hands TapSplit Jolla's keyboard: a property of its own
+    // named keyboard would read itself.
+    function test_tapSplitWiring() {
+        var x = new XMLHttpRequest()
+        x.open("GET", Qt.resolvedUrl("parrotfish/ParrotfishKeyboard.qml"), false)
+        x.send()
+        var text = x.responseText
+        var start = text.indexOf("readonly property Item _tapSplit: TapSplit {")
+        verify(start > 0, "the layout has a TapSplit")
+        var block = text.slice(start, text.indexOf("\n    }\n", start))
+        verify(/\n\s*pager: typeof keyboard !== "undefined" \? keyboard : null/.test(block), block)
+        verify(!/\n\s*keyboard:/.test(block), "no property named keyboard: " + block)
+        verify(text.indexOf("parrotfishLayout._tapSplit.reset()") > 0, "reset when the keyboard closes")
     }
 }
