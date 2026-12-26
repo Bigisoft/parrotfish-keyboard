@@ -7,6 +7,10 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 Better typing for the Sailfish OS keyboard, in several languages at once.
 
+**This is a modified version** of
+[Parrotfish Keyboard](https://github.com/ccontino84/parrotfish-keyboard) by
+ccontino84, not the original project's release.
+
 **Why Parrotfish?** Writing in more than one language on Sailfish means
 switching keyboards again and again, often in the middle of a sentence.
 Parrotfish follows the language you are writing instead. And it stays just
@@ -97,7 +101,7 @@ the 32-bit build (armv7hl) is untested, reports are welcome.
 ## Install
 
 1. From the
-   [latest release](https://github.com/ccontino84/parrotfish-keyboard/releases/latest),
+   [latest release](https://github.com/Bigisoft/parrotfish-keyboard/releases/latest),
    download `parrotfish-keyboard-<version>` for your device: `aarch64` for
    most current devices (with voice input), `armv7hl` for 32-bit
    installations.
