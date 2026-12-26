@@ -28,3 +28,15 @@ function keysLeft(side, sticky, languageKeysValue, oldStickySide, oldLanguageSid
     return sticky && String(oldStickySide) === "left"
            || String(languageKeysValue) === "true" && String(oldLanguageSide) === "left"
 }
+
+// The row height: Jolla's (`jolla`) times `percent`. Taller than Jolla's in
+// landscape, the keyboard (`rows` rows and, unless split, the bar above them,
+// `bar`) stays within three quarters of the screen's short side; the cap
+// never makes a row lower than Jolla's.
+function keyHeight(jolla, percent, portrait, screenShort, bar, rows) {
+    var h = Math.round(jolla * percent / 100)
+    if (portrait || percent <= 100)
+        return h
+    var cap = Math.floor((0.75 * screenShort - bar) / rows)
+    return Math.max(jolla, Math.min(h, cap))
+}
