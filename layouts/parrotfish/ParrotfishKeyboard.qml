@@ -14,6 +14,7 @@ import "../.."
 import "arrangements.js" as Arrangements
 import "handlerchoice.js" as HandlerChoice
 import "emoji"
+import "translate"
 import "voice"
 import "edit"
 
@@ -227,6 +228,8 @@ KeyboardLayout {
             emojiView = false
         if (closed.indexOf("edit") >= 0)
             editView = false
+        if (closed.indexOf("translate") >= 0 && translateSession)
+            translateSession.end()
     }
     // The text editing panel (edit/EditPanel.qml) instead of the rows, while
     // its switch is on, not during voice input nor a Chinese composition
@@ -259,13 +262,17 @@ KeyboardLayout {
 
     // The smart bar's state (plugin/qml/ToolsBar.qml in the handlers' bars
     // reads it, the rules are tools.js). The tool line: the tools setting's
-    // entries available here (Tools.line); a password field: edit only.
+    // entries available here (Tools.line); a password field: edit only. The
+    // editing panel closes the translation strip and drops its text: left out
+    // while it is open.
     readonly property var toolsLine: Tools.line(toolsConfig.value, {
-        "emoji": emojiAllowed, "edit": editPanelOn,
-        "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function"
+        "emoji": emojiAllowed, "edit": editPanelOn && !stripOpen,
+        "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function",
+        "translate": Translator.available && translateAllowed && !!translateSession && !!_handlerInUse
+                     && typeof _handlerInUse.translateBegin === "function"
     })
-    // The tool whose panel is open: lit in the line.
-    readonly property string openTool: Tools.openTool(emojiView, voiceView, editView)
+    // The tool whose panel (or the translation strip) is open: lit in the line.
+    readonly property string openTool: Tools.openTool(emojiView, voiceView, editView, stripOpen)
     readonly property bool toolsBlocked: !!_handlerInUse && _handlerInUse.toolsBlocked === true
     // The bar's quick slot and end control on the added keys' side.
     readonly property bool toolsLeft: _keysLeft
@@ -274,14 +281,15 @@ KeyboardLayout {
     property bool toolsLatched: false
     // The automatic tool line (an empty field, a field that never predicts)
     // closed with its end control (the bar sets it): until another field,
-    // the keyboard hides, the field is emptied or another layout is shown;
-    // not on every key.
+    // the keyboard hides, the field is emptied, the translation strip opens
+    // or closes or another layout is shown; not on every key.
     property bool toolsDismissed: false
     // When a character key was last pressed (Clock, ms): a tool tap this
     // soon is a stray hit (Tools.tapCounts).
     property double lastCharacterPress: 0
-    // The handler's fact, as its bar has it: the field reported that it
-    // holds nothing, and nothing was sent since.
+    // The handler's fact, as its bar has it: the field it types into (the
+    // strip's while it is open) reported that it holds nothing, and nothing
+    // was sent since.
     readonly property bool _fieldEmpty: !!_handlerInUse && _handlerInUse.fieldEmpty === true
     on_FieldEmptyChanged: if (_fieldEmpty) toolsDismissed = false
     function runTool(tool, held) {
@@ -292,6 +300,11 @@ KeyboardLayout {
         } else if (tool === "voice") {
             if (_handlerInUse && typeof _handlerInUse.startVoice === "function")
                 _handlerInUse.startVoice()
+        } else if (tool === "translate") {
+            if (translateSession.open)
+                translateSession.end()
+            else if (toolsLine.indexOf("translate") >= 0)
+                translateSession.begin(_handlerInUse)
         }
     }
     ConfigurationValue {
@@ -301,10 +314,19 @@ KeyboardLayout {
     }
     // A password field, also once shown.
     readonly property bool passwordField: _fieldKind.password
+    // The strip's field became one, by its hints alone too (the session
+    // hears only of hidden text): closed, nothing more is sent.
+    onPasswordFieldChanged: if (passwordField && translateSession) translateSession.drop()
     // Voice input's panel (voice/VoicePanel.qml) instead of the rows.
     property bool voiceView: false
     // Here, not in runTool: the handler sets it, also when voice comes back.
-    onVoiceViewChanged: if (voiceView) _closePanelsFor("voice")
+    // The strip's language picker closes too (the strip stays).
+    onVoiceViewChanged: {
+        if (voiceView) {
+            _closePanelsFor("voice")
+            pickerOpen = false
+        }
+    }
     // The voice package and its model are installed, and voice isn't off.
     // Not on the Chinese layout: the speech model has no Chinese.
     readonly property bool voiceEnabled: Voice.available && voiceConfig.value !== false && voiceConfig.value !== "false"
@@ -403,11 +425,17 @@ KeyboardLayout {
             parrotfishLayout.editView = false
         }
     }
-    readonly property bool _rowsShown: !emojiView && !voiceView && !editView
+    readonly property bool _rowsShown: !emojiView && !voiceView && !editView && !pickerOpen
+    // The strip's language picker (translate/LanguageGrid.qml) instead of
+    // the rows, and the side it picks: "from" or "to".
+    property bool pickerOpen: false
+    property string pickerSide: "from"
+    onPickerOpenChanged: if (pickerOpen) emojiView = false
     // Read when the panel opens, so that they don't move while it's open.
     property var emojiRecent: []
     onEmojiViewChanged: {
         if (emojiView) {
+            pickerOpen = false
             emojiRecent = EmojiUtil.recentList(emojiRecentConfig.value)
             _closePanelsFor("emoji")
         }
@@ -521,7 +549,7 @@ KeyboardLayout {
     readonly property real _keyRows: (arrangement && arrangement.rows ? arrangement.rows.length : 3) + 1
                                      + (numberRowOn ? numberRowPercent / 100 : 0)
     on_KeyRowsChanged: {
-        if (!portraitMode && keyHeightPercent > 100) {
+        if (!portraitMode && (keyHeightPercent > 100 || stripOpen)) {
             _scaleKeyHeight()
             updateSizes()
         }
@@ -537,6 +565,29 @@ KeyboardLayout {
     readonly property Item _fieldKind: FieldKind { field: MInputMethodQuick }
     // The layout's own handler, served or not (the plain one swipes with it).
     readonly property var ownHandler: model && model.handler ? canvas.layoutModel.inputHandlers[model.handler] : undefined
+    // The translation strip's session (plugin/qml/TranslateSession.qml); not a child.
+    readonly property QtObject translateSession: TranslateSession {
+        inUse: parrotfishLayout.layoutInUse
+        onOpenChanged: parrotfishLayout._stripToggled()
+    }
+    // The strip's height: two rows in portrait, one in landscape.
+    readonly property real stripHeight: (portraitMode ? 2 : 1) * Theme.itemSizeExtraSmall
+    readonly property bool stripOpen: !!translateSession && translateSession.open
+    // Opening it closes the panels (Tools.panelsClosedBy); in landscape the
+    // rows get lower. While it is open split's edit button hides.
+    function _stripToggled() {
+        toolsDismissed = false   // another field
+        if (translateSession.open)
+            _closePanelsFor("translate")
+        else
+            pickerOpen = false
+        _scaleKeyHeight()
+        updateSizes()
+    }
+    // The strip can open: not in a password field, and not with a handler
+    // that can't type into it (pinyin).
+    readonly property bool translateAllowed: !_fieldKind.password && ownHandler !== undefined
+                                             && typeof ownHandler.translateBegin === "function"
     // A password, or a field that says only Latin belongs.
     readonly property bool latinField: _fieldKind.password || _fieldKind.latinOnly
     // Swipe typing in the plain handler's fields (handlerchoice.js).
@@ -737,6 +788,9 @@ KeyboardLayout {
         }
     }
 
+    // First of the layout's own rows: above the rows, under Jolla's bar.
+    TranslateStrip { layout: parrotfishLayout }
+
     Item {
         id: numberRow
         visible: parrotfishLayout.numberRowOn && parrotfishLayout._rowsShown
@@ -823,6 +877,12 @@ KeyboardLayout {
 
     VoicePanel {
         visible: parrotfishLayout.voiceView
+        height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
+    }
+
+    LanguageGrid {
+        visible: parrotfishLayout.pickerOpen
+        layout: parrotfishLayout
         height: parrotfishLayout._numberRowHeight + 4 * parrotfishLayout.keyHeight
     }
 
@@ -1172,9 +1232,13 @@ KeyboardLayout {
 
     function _scaleKeyHeight() {
         var jolla = portraitMode ? geometry.keyHeightPortrait : geometry.keyHeightLandscape
+        // The translation strip (not yet a session while loading): one row
+        // where it counts, landscape; the only row besides the bar. Not
+        // stripHeight, which may not have followed a rotation yet.
+        var strip = translateSession && translateSession.open ? Theme.itemSizeExtraSmall : 0
         var scaled = KeySettings.keyHeight(jolla, keyHeightPercent, portraitMode,
                                            Math.min(Screen.width, Screen.height),
-                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows)
+                                           splitActive ? 0 : Theme.itemSizeSmall, _keyRows, strip)
         if (keyHeight !== scaled)
             keyHeight = scaled
     }

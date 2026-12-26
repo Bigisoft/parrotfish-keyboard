@@ -30,9 +30,9 @@ What it adds to Jolla's keyboard:
   letter.
 - **Smart bar.** The suggestion bar ends with your quick tool and a ⋯
   button, which shows all the tools (emoji, text editing keys, voice
-  typing) in place of the suggestions. In landscape with split keys, hold
-  the emoji key for them; e-mail and address fields have no emoji key
-  there, but a ⋯ button in the middle.
+  typing, translation) in place of the suggestions. In landscape with
+  split keys, hold the emoji key for them; e-mail and address fields have
+  no emoji key there, but a ⋯ button in the middle.
 - **Emoji.** A tool in the bar opens an emoji panel, with your recent
   emoji first, skin tones and gender forms on long press, in colour. Type
   an emoticon such as `:-)` and the quick tool's button offers its emoji.
@@ -40,6 +40,10 @@ What it adds to Jolla's keyboard:
   keys, line and text start and end, select, select all, copy, cut, paste
   and delete. Android apps take no cursor keys: there only Backspace,
   Delete, Paste, Enter and space work.
+- **Translation** on the phone (aarch64): a tool in the bar opens a strip
+  above the keys. Type in one language, and the translation appears in the
+  app as you type; OK keeps it. Download the languages you need from the
+  settings first (from Mozilla).
 - **Voice input,** recognised on the phone (aarch64): hold the spacebar and lift the finger on the microphone. The
   text appears as you speak, phrase by phrase, and is typed when you tap ✓.
   Tap or drag over words and say the replacement; undo takes back the last
@@ -175,9 +179,9 @@ rm -r ~/.local/share/parrotfish-keyboard
   by SHA-256. GitHub, Hugging Face and Mozilla's file host (Google Cloud
   Storage) see the download, as for any download. Speech is recognised on
   the phone, by a process that can't use the network; the audio is neither
-  sent nor saved. Translation runs on the phone too, in such a process.
-  Pinyin is converted the same way, in a process of its
-  own that can't use the network.
+  sent nor saved. Translation runs on the phone too, in such a process, and
+  nothing typed into its strip is stored. Pinyin is converted the same way,
+  in a process of its own that can't use the network.
   Learned words are stored only on the phone. *Clear all learned data*, in
   the settings, removes them. Recent emoji are kept with the settings; a
   long press in the panel removes one.

@@ -228,6 +228,8 @@ Item {
             compare(Tools.openTool(false, false, false), "")
             compare(Tools.openTool(true, true, false), "voice", "voice lights its key over a panel")
             compare(Tools.openTool(false, true, true), "voice")
+            compare(Tools.openTool(false, false, false, true), "translate", "the translation strip")
+            compare(Tools.openTool(true, false, false, true), "emoji", "the emoji panel over the strip")
         }
 
         // One panel at a time: opening one closes the layout's others
@@ -235,7 +237,7 @@ Item {
         function test_toolsPanelsClosedBy() {
             compare(Tools.panelsClosedBy("voice"), ["emoji", "edit"], "voice closes them all")
             compare(Tools.panelsClosedBy("emoji"), ["edit"])
-            compare(Tools.panelsClosedBy("edit"), ["emoji"], "the text editing panel")
+            compare(Tools.panelsClosedBy("edit"), ["emoji", "translate"], "the text editing panel")
             compare(Tools.panelsClosedBy(""), [])
             compare(Tools.panelsClosedBy("nothing"), [])
         }
@@ -251,10 +253,10 @@ Item {
         // The smart bar's tool line: only the entries of `tools`, in order;
         // unset: every tool.
         function test_toolsLine() {
-            var all = {"emoji": true, "edit": true, "voice": true}
-            var full = ["emoji", "edit", "voice"]
-            compare(Tools.defaultOrder, "emoji edit voice")
-            compare(Tools.line("", all), full, "unset: every tool")
+            var all = {"emoji": true, "edit": true, "voice": true, "translate": true}
+            var full = ["emoji", "edit", "voice", "translate"]
+            compare(Tools.defaultOrder, "emoji edit voice translate")
+            compare(Tools.line("", all), full, "unset: every tool, translation included")
             compare(Tools.line(undefined, all), full)
             compare(Tools.line(null, all), full)
             compare(Tools.line("  ", all), full, "blank is unset")
@@ -282,8 +284,8 @@ Item {
             compare(Tools.withQuick("emoji voice", "edit"), "edit emoji voice", "a hidden tool joins")
             compare(Tools.withQuick("emoji nothing more emoji voice", "voice"), "voice emoji",
                     "unknown ids and duplicates dropped")
-            compare(Tools.withQuick("", "voice"), "voice emoji edit", "unset: all")
-            compare(Tools.withQuick(undefined, "emoji"), "emoji edit voice")
+            compare(Tools.withQuick("", "translate"), "translate emoji edit voice", "unset: all")
+            compare(Tools.withQuick(undefined, "emoji"), "emoji edit voice translate")
             compare(Tools.withQuick("voice emoji", "nothing"), "voice emoji", "no such tool")
             compare(Tools.withQuick("voice emoji", "more"), "voice emoji")
             compare(Tools.withQuick("nothing more", "edit"), "edit", "set, with no tool in it: only the chosen")
@@ -300,8 +302,8 @@ Item {
         // The bar's mode: the first rule that matches, in this order.
         function test_toolsMode() {
             var every = {"blocked": true, "deleting": true, "panelOpen": true, "latched": true,
-                         "appSuggestions": true, "hint": true, "dismissed": true, "emptyField": true,
-                         "predicts": false, "toggle": true}
+                         "appSuggestions": true, "hint": true, "dismissed": true, "stripOpen": true,
+                         "emptyField": true, "predicts": false, "toggle": true}
             // The mode with everything that holds, the names in `off` flipped.
             function mode(off) {
                 var s = {}
@@ -321,7 +323,10 @@ Item {
             compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions"]), "typing", "the hint")
             compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint"]), "typing",
                     "the automatic line dismissed")
-            var auto = ["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed"]
+            compare(mode(["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed"]),
+                    "typing", "the translation strip open")
+            var auto = ["blocked", "deleting", "panelOpen", "latched", "appSuggestions", "hint", "dismissed",
+                        "stripOpen"]
             compare(mode(auto), "tools", "an empty field that never predicts")
             compare(mode(auto.concat("predicts")), "tools", "an empty field")
             compare(mode(auto.concat("emptyField")), "tools", "no prediction here")
@@ -359,6 +364,34 @@ Item {
             compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": true, "latched": true,
                                 "blocked": true}), "typing", "blocked still wins")
             compare(Tools.mode({"toggle": true, "emptyField": true, "dismissed": false}), "tools", "cleared")
+        }
+
+        // While the translation strip is open the automatic line never
+        // shows (the bar stays for suggestions); the toggle, a panel
+        // and the rules before still work.
+        function test_toolsModeStripOpen() {
+            compare(Tools.mode({"toggle": true, "emptyField": true, "stripOpen": true}), "typing", "an empty strip")
+            compare(Tools.mode({"toggle": true, "predicts": false, "stripOpen": true}), "typing",
+                    "a handler that never predicts")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "stripOpen": true, "latched": true}), "tools",
+                    "the toggle still opens the line")
+            compare(Tools.mode({"toggle": true, "stripOpen": true, "panelOpen": true}), "panel", "a panel")
+            compare(Tools.mode({"toggle": true, "stripOpen": true, "latched": true, "blocked": true}), "typing",
+                    "blocked still wins")
+            compare(Tools.mode({"toggle": true, "emptyField": true, "stripOpen": false}), "tools", "closed")
+        }
+
+        // The translation strip as a tool: in the line by default and when
+        // set, gone without a pack, closed by the editing panel; the emoji
+        // panel and voice leave it open.
+        function test_toolsTranslate() {
+            compare(Tools.icon("translate"), "icon-m-language-choice")
+            compare(Tools.line("", {"emoji": true, "translate": true}), ["emoji", "translate"], "by default")
+            compare(Tools.line("translate emoji", {"emoji": true, "translate": true}), ["translate", "emoji"], "set")
+            compare(Tools.line("translate emoji", {"emoji": true, "translate": false}), ["emoji"], "no pack: no slot")
+            compare(Tools.panelsClosedBy("translate"), ["emoji", "edit"])
+            verify(Tools.panelsClosedBy("emoji").indexOf("translate") < 0, "emoji goes into the strip")
+            verify(Tools.panelsClosedBy("voice").indexOf("translate") < 0)
         }
 
         // The next character key returns to Typing; other keys don't.
@@ -404,6 +437,36 @@ Item {
             compare(KeySettings.keyHeight(124, 130, false, 600, 120, 5), 124, "never below Jolla's for the cap")
             compare(KeySettings.keyHeight(124, 100, false, 600, 120, 5), 124, "100%: Jolla's, whatever the cap")
             compare(KeySettings.keyHeight(124, 105, false, 1032, 120, 4), 130, "above 100, under the cap")
+        }
+
+        // With the translation strip (120 px) under the bar: full-width
+        // landscape lowers the keys to stay within 3/4, never under 80% of
+        // Jolla's. The strip is the only row that counts besides the bar.
+        function test_keyHeightStrip() {
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 120), 112, "a number row: lower keys")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4, 120), 124, "room enough: Jolla's")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 120), 112)
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4, 120), 133, "taller, up to the cap")
+            compare(KeySettings.keyHeight(124, 80, false, 1032, 120, 4.75, 120), 99, "under the cap")
+            compare(KeySettings.keyHeight(124, 100, false, 600, 120, 5, 120), 99, "never under 80% of Jolla's")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 0, 4.75, 120), 124, "split: never lower")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 0, 4.75, 120), 137, "split: the strip in the cap")
+            compare(KeySettings.keyHeight(172, 85, true, 1032, 120, 4.75, 120), 146, "portrait: as set")
+            compare(KeySettings.keyHeight(124, 130, false, 1032, 120, 4.75, 0), 137, "no strip: as before")
+            compare(KeySettings.keyHeight(124, 100, false, 1032, 120, 4.75, 0), 124)
+
+            // Full-width landscape with the strip: within three quarters of
+            // the screen at every number row and key height the settings
+            // could hold (the number row rounded as the layout does it).
+            var limit = Math.floor(0.75 * 1032) + 1
+            for (var numbers = 40; numbers <= 100; ++numbers) {
+                for (var percent = 50; percent <= 130; ++percent) {
+                    var rows = 4 + numbers / 100
+                    var key = KeySettings.keyHeight(124, percent, false, 1032, 120, rows, 120)
+                    var total = 120 + 120 + Math.round(key * numbers / 100) + 4 * key
+                    verify(total <= limit, "number row " + numbers + "%, keys " + percent + "%: " + total)
+                }
+            }
         }
 
         function test_typingAids() {
@@ -744,7 +807,7 @@ Item {
 
         // The quick slot's tool: the first of `tools`, shown and chosen.
         function test_quickToolChoice() {
-            var names = ["Emoji", "Text editing keys", "Voice typing"]
+            var names = ["Emoji", "Text editing keys", "Voice typing", "Translation"]
             var ids = Tools.defaultOrder.split(" ")
             var p = load("ParrotfishLayout.qml")
             var quick = byLabel(p, "Quick tool")
@@ -755,7 +818,7 @@ Item {
             compare(Dconf.values["/apps/parrotfish-keyboard/tools"], undefined, "showing writes nothing")
 
             menuItem(quick, "Voice typing").clicked()
-            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "voice emoji edit",
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "voice emoji edit translate",
                     "unset: every tool, the chosen one first")
             compare(quick.currentIndex, 2)
 

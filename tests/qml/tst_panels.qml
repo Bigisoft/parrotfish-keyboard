@@ -66,13 +66,14 @@ Item {
     Component {
         id: barLayout
         Item {
-            property var toolsLine: ["emoji", "edit", "voice"]
+            property var toolsLine: ["emoji", "edit", "voice", "translate"]
             property string openTool: ""
             property bool toolsLatched: false
             property bool toolsDismissed: false
             property bool toolsBlocked: false
             property bool toolsLeft: false
             property bool splitEmojiKey: true   // split's emoji key is there
+            property bool stripOpen: false
             property double lastCharacterPress: 0
             property int longPressDelay: 400
             property var ran: []
@@ -288,7 +289,7 @@ Item {
             mouseClick(control(bar, "endSlot"))
             compare(bar.layout.toolsLatched, true)
             barShows(bar, "tools")
-            compare(lineTools(bar), ["emoji", "edit", "voice"])
+            compare(lineTools(bar), ["emoji", "edit", "voice", "translate"])
             compare(control(bar, "quickSlot"), null, "the line has it")
             var end = control(bar, "endSlot")
             compare(iconOf(end), "icon-m-keyboard")
@@ -317,7 +318,7 @@ Item {
         function test_barAutoLineEmptyField() {
             var bar = smartBar({"emptyField": true})
             barShows(bar, "tools")
-            compare(lineTools(bar).length, 3)
+            compare(lineTools(bar).length, 4)
             bar.emptyField = false
             barShows(bar, "typing")
         }
@@ -439,6 +440,22 @@ Item {
             barShows(bar, "typing")
         }
 
+        // The translation strip is no panel: the bar goes on, translate lit,
+        // emoji still there.
+        function test_barStripOpen() {
+            var bar = smartBar({}, {"openTool": "translate"})
+            barShows(bar, "typing")
+            compare(iconOf(control(bar, "endSlot")), "icon-m-menu")
+            mouseClick(control(bar, "endSlot"))
+            barShows(bar, "tools")
+            var translate = lineSlot(bar, "translate")
+            compare(translate.iconName, "icon-m-language-choice", "lit: its own icon")
+            verify(control(translate, "litHighlight") !== null, "lit: highlighted")
+            verify(lineSlot(bar, "emoji").enabled)
+            mouseClick(lineSlot(bar, "emoji"))
+            compare(bar.layout.ran, [["emoji", false]])
+        }
+
         // The open tool in the quick slot, the bar in Typing (a Backspace
         // drag over the panel's line): lit there.
         function test_barQuickSlotLit() {
@@ -446,6 +463,15 @@ Item {
             barShows(bar, "typing")
             var quick = control(bar, "quickSlot")
             compare(quick.iconName, "icon-m-text-input")
+            verify(control(quick, "litHighlight") !== null)
+        }
+
+        // The strip open with the translate tool in the quick slot: lit there.
+        function test_barQuickSlotLitByStrip() {
+            var bar = smartBar({}, {"toolsLine": ["translate", "emoji"], "openTool": "translate"})
+            barShows(bar, "typing")
+            var quick = control(bar, "quickSlot")
+            compare(quick.iconName, "icon-m-language-choice")
             verify(control(quick, "litHighlight") !== null)
         }
 
@@ -519,7 +545,7 @@ Item {
         function test_barLineScrolls() {
             var bar = smartBar({"emptyField": true})
             var list = control(bar, "toolLine")
-            compare(list.interactive, false, "three fit")
+            compare(list.interactive, false, "four fit")
             bar.width = 500
             compare(lineSlots(bar)[0].width, bar.height, "square at least")
             tryVerify(function() { return list.contentWidth > list.width })
@@ -555,7 +581,7 @@ Item {
             compare(iconOf(slot), "icon-m-clipboard")
             compare(control(slot, "slotLabel").text, "two lines")
             compare(control(lineSlot(bar, "edit"), "slotLabel"), null, "a tool: no text")
-            compare(lineTools(bar), ["emoji", "edit", "voice"], "not a tool")
+            compare(lineTools(bar), ["emoji", "edit", "voice", "translate"], "not a tool")
             compare(list.interactive, false, "the tools still fit")
             mouseClick(slot)
             compare(bar.handler.pasted, ["two\nlines"], "the text as it is")
@@ -686,7 +712,7 @@ Item {
             var list = control(bar, "toolLine")
             compare(list.orientation, ListView.Vertical)
             var slots = columnSlots(bar)
-            compare(slots.map(function(s) { return s.tool }), ["emoji", "edit", "voice"])
+            compare(slots.map(function(s) { return s.tool }), ["emoji", "edit", "voice", "translate"])
             for (var i = 0; i < slots.length; ++i) {
                 compare(slots[i].width, bar.width, slots[i].tool + ": the column's width")
                 verify(slots[i].height >= Theme.itemSizeSmall, slots[i].tool + ": 10 mm at least")
@@ -701,7 +727,7 @@ Item {
             compare(list.y, 0)
             compare(list.height, end.y)
             compare(list.width, bar.width)
-            compare(list.interactive, false, "three fit")
+            compare(list.interactive, false, "four fit")
             mouseClick(lineSlot(bar, "voice"))
             compare(bar.layout.ran, [["voice", false]])
             compare(bar.layout.toolsLatched, false, "a tap on a tool ends the latch")
@@ -778,6 +804,19 @@ Item {
             compare(bar.layout.ran, [["edit", false]], "a plain tap")
         }
 
+        // While the translation strip is open the automatic line never shows;
+        // a latch still does.
+        function test_columnStripOpen() {
+            var bar = toolColumn({"emptyField": true}, {"stripOpen": true})
+            barShows(bar, "typing")
+            bar.layout.toolsLatched = true
+            barShows(bar, "tools")
+            bar.layout.toolsLatched = false
+            barShows(bar, "typing")
+            bar.layout.stripOpen = false
+            barShows(bar, "tools")
+        }
+
         // In the column too: the keyboard control dismisses the
         // automatic line until the layout clears the dismissal.
         function test_columnDismissAutoLine() {
@@ -796,7 +835,7 @@ Item {
         // toggle at the column's foot, where the close control is while the
         // line shows. The same place opens and closes.
         function test_columnToggleWithoutEmojiKey() {
-            var bar = toolColumn({}, {"splitEmojiKey": false, "toolsLine": ["edit", "voice"]})
+            var bar = toolColumn({}, {"splitEmojiKey": false, "toolsLine": ["edit", "voice", "translate"]})
             barShows(bar, "typing")
             var end = control(bar, "endSlot")
             verify(end !== null, "the toggle")
@@ -817,7 +856,7 @@ Item {
             compare(end.y, y, "the same place")
             compare(end.height, Theme.itemSizeSmall)
             compare(control(bar, "toolLine").height, end.y, "the line above it")
-            compare(columnSlots(bar).map(function(s) { return s.tool }), ["edit", "voice"])
+            compare(columnSlots(bar).map(function(s) { return s.tool }), ["edit", "voice", "translate"])
             mouseClick(end)
             compare(bar.layout.toolsLatched, false)
             compare(bar.layout.ran, [], "no tool ran")
@@ -825,8 +864,8 @@ Item {
             compare(iconOf(control(bar, "endSlot")), "icon-m-menu")
         }
 
-        // The automatic line dismissed, or held back by app suggestions or a
-        // hint: the toggle still opens it.
+        // The automatic line dismissed, or held back by app suggestions, a
+        // hint or the strip: the toggle still opens it.
         function test_columnToggleReachesTheTools() {
             var bar = toolColumn({"predicts": false}, {"splitEmojiKey": false})
             barShows(bar, "tools")
@@ -840,7 +879,7 @@ Item {
             barShows(bar, "typing")
             bar.layout.toolsDismissed = false
             barShows(bar, "tools")
-            var holds = [[bar, "appSuggestions"], [bar, "hint"]]
+            var holds = [[bar, "appSuggestions"], [bar, "hint"], [bar.layout, "stripOpen"]]
             for (var i = 0; i < holds.length; ++i) {
                 holds[i][0][holds[i][1]] = true
                 barShows(bar, "typing")
@@ -895,7 +934,7 @@ Item {
         // and hides it with itself under a panel.
         function test_middleColumnToggle() {
             var layout = createTemporaryQmlObject('import QtQuick 2.15; Item { property bool emojiView: false;'
-                + ' property bool editView: false; property bool voiceView: false;'
+                + ' property bool editView: false; property bool voiceView: false; property bool pickerOpen: false;'
                 + ' property var toolsLine: ["voice", "edit"]; property bool splitEmojiKey: false;'
                 + ' property bool toolsLatched: false;'
                 + ' property string openTool: editView ? "edit" : "" }', root)
@@ -904,7 +943,7 @@ Item {
             column.layout = layout
             verify(control(column, "endSlot") !== null, "the toggle")
             compare(column.reserved, Theme.itemSizeSmall)
-            var panels = ["emojiView", "editView", "voiceView"]
+            var panels = ["emojiView", "editView", "voiceView", "pickerOpen"]   // the last: the strip's languages
             for (var i = 0; i < panels.length; ++i) {
                 layout[panels[i]] = true
                 compare(control(column, "endSlot"), null, panels[i] + ": hidden")

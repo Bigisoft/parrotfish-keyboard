@@ -33,7 +33,7 @@ InputHandler {
     property double _ownChangeTime: 0
     // The field reported that it is empty, and nothing is composed or was
     // sent since (as ParrotfishHandler's): the smart bar and the layout's
-    // dismissal.
+    // dismissal. Maliit's field: this handler never types into the strip.
     readonly property bool fieldEmpty: MInputMethodQuick.surroundingTextValid && MInputMethodQuick.surroundingText === ""
                                        && !engine.composing && !_sentUnreported
     property bool _sentUnreported: false
@@ -537,14 +537,16 @@ InputHandler {
 
             DeleteColumn {
                 id: deleteColumn
-                anchors { fill: parent; bottomMargin: verticalContainer.reserved }
+                anchors { fill: parent; topMargin: verticalContainer.stripSpace
+                          bottomMargin: verticalContainer.reserved }
                 z: 3
                 drag: inputHandler.deleteDrag
             }
 
             BarHint {
                 id: columnHint
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top
+                          topMargin: verticalContainer.stripSpace }
                 opacity: verticalContainer.typingOpacity
                 enabled: opacity > 0
                 visible: inputHandler._problemHint !== "" && verticalList.count === 0
@@ -568,7 +570,8 @@ InputHandler {
                 id: verticalList
 
                 anchors.fill: undefined
-                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: verticalGridButton.top
+                          topMargin: verticalContainer.stripSpace }
                 opacity: verticalContainer.typingOpacity
                 enabled: opacity > 0
                 visible: !deleteColumn.covering

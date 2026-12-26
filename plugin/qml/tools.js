@@ -6,9 +6,10 @@
 // tools show, in what order, what the bar shows and when a tap counts. The
 // layout and the settings pages read them too.
 
-// The smart bar's tool line while the tools setting is unset: every tool.
-var defaultOrder = "emoji edit voice"
-var ids = ["emoji", "edit", "voice", "more"]
+// The smart bar's tool line while the tools setting is unset: every tool,
+// translation included.
+var defaultOrder = "emoji edit voice translate"
+var ids = ["emoji", "edit", "voice", "translate", "more"]
 // A tool tap this soon after a character key is a stray hit while typing.
 var tapQuietMs = 200
 
@@ -17,6 +18,7 @@ function icon(id) {
     switch (id) {
     case "edit": return "icon-m-text-input"
     case "voice": return "icon-m-mic"
+    case "translate": return "icon-m-language-choice"
     case "more": return "icon-m-menu"
     }
     return ""
@@ -29,19 +31,28 @@ function tapCounts(startedOnKey, msSinceCharacter) {
 }
 
 // The tool whose panel is open, or "". Voice first: while it runs no other
-// panel is meant to be open.
-function openTool(emojiView, voiceView, editView) {
-    return voiceView ? "voice" : emojiView ? "emoji" : editView ? "edit" : ""
+// panel is meant to be open. The translation strip (`translateOpen`) last:
+// the emoji panel may be open under it.
+function openTool(emojiView, voiceView, editView, translateOpen) {
+    return voiceView ? "voice" : emojiView ? "emoji" : editView ? "edit"
+         : translateOpen === true ? "translate" : ""
 }
 
-// The layout's panels that close as `opened` ("emoji", "edit", "voice")
-// opens: one panel at a time. Voice is never among them, the handler ends
-// it.
+// The layout's panels that close as `opened` ("emoji", "edit", "voice",
+// "translate") opens: one panel at a time. Voice is never among them, the
+// handler ends it. The translation strip ("translate") closes the panels
+// and is closed by the editing panel; the emoji panel and voice leave it
+// open (an emoji goes into the strip).
 function panelsClosedBy(opened) {
     var own = ["emoji", "edit"]
+    if (opened === "translate")
+        return own
     if (opened !== "voice" && own.indexOf(opened) < 0)
         return []
-    return own.filter(function(id) { return id !== opened })
+    var closed = own.filter(function(id) { return id !== opened })
+    if (opened === "edit")
+        closed.push("translate")
+    return closed
 }
 
 // The known tools of `value` (space separated; blank or unset: defaultOrder),
@@ -88,13 +99,14 @@ function controls(toolLine) {
 
 // What the smart bar shows: "typing", "tools" (the tool line) or "panel"
 // (the tool line under an open panel). `s`: { panelOpen, blocked, latched,
-// appSuggestions, hint, dismissed, emptyField, predicts, deleting,
-// toggle }. The first rule that matches wins. `dismissed`: the automatic
-// line (an empty field, a field that never predicts) closed by its end
-// control, until the layout clears it. Without the toggle (one tool or
-// none, see controls()) there is no tool line: never "tools". A prediction
-// list empty for a moment changes nothing, so the bar doesn't flicker while
-// typing.
+// appSuggestions, hint, dismissed, stripOpen, emptyField, predicts,
+// deleting, toggle }. The first rule that matches wins. `dismissed`: the
+// automatic line (an empty field, a field that never predicts) closed by
+// its end control, until the layout clears it. `stripOpen`: the
+// translation strip is open, the bar stays for suggestions (no automatic
+// line; the toggle still opens it). Without the toggle (one tool or none, see
+// controls()) there is no tool line: never "tools". A prediction list empty
+// for a moment changes nothing, so the bar doesn't flicker while typing.
 function mode(s) {
     if (s.blocked || s.deleting)
         return "typing"
@@ -102,7 +114,9 @@ function mode(s) {
         return "panel"
     if (s.latched && s.toggle)
         return "tools"
-    if (s.appSuggestions || s.hint || s.dismissed)
+    if (s.appSuggestions || s.hint)
+        return "typing"
+    if (s.dismissed || s.stripOpen)
         return "typing"
     return s.toggle && (s.emptyField || s.predicts === false) ? "tools" : "typing"
 }

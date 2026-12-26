@@ -5,8 +5,9 @@
 // bar has the edit tool, ToolsBar), for the layout's panel (layout.editView,
 // which the handler changes on toggleRequested). None while it isn't
 // available: the switch is off (layout.editAllowed), voice runs or Chinese
-// is composed (allowed), the layout has no such panel, or the tools setting
-// leaves edit out of the layout's toolsLine (as the bar).
+// is composed (allowed), the layout has no such panel, the translation
+// strip is open (one panel at a time), or the tools setting leaves edit
+// out of the layout's toolsLine (as the bar).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -19,6 +20,7 @@ BackgroundItem {
 
     readonly property bool available: allowed && layout !== null && layout !== undefined
                                       && layout.editView !== undefined && layout.editAllowed === true
+                                      && layout.stripOpen !== true
                                       && (layout.toolsLine === undefined || layout.toolsLine.indexOf("edit") >= 0)
     readonly property bool open: available && layout.editView === true
     readonly property string iconSource: open ? "image://theme/icon-m-keyboard" : "image://theme/icon-m-text-input"

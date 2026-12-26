@@ -31,12 +31,20 @@ function keysLeft(side, sticky, languageKeysValue, oldStickySide, oldLanguageSid
 
 // The row height: Jolla's (`jolla`) times `percent`. Taller than Jolla's in
 // landscape, the keyboard (`rows` rows and, unless split, the bar above them,
-// `bar`) stays within three quarters of the screen's short side; the cap
-// never makes a row lower than Jolla's.
-function keyHeight(jolla, percent, portrait, screenShort, bar, rows) {
+// `bar`, and the translation strip under the bar while it is open, `strip`)
+// stays within three quarters of the screen's short side. The cap never
+// makes a row lower than Jolla's, but with the strip and the bar (full
+// width): down to 80% of it. The smart bar's tools are in the bar and add
+// nothing.
+function keyHeight(jolla, percent, portrait, screenShort, bar, rows, strip) {
     var h = Math.round(jolla * percent / 100)
-    if (portrait || percent <= 100)
+    if (portrait)
         return h
-    var cap = Math.floor((0.75 * screenShort - bar) / rows)
+    var row = strip > 0 ? strip : 0
+    var cap = Math.floor((0.75 * screenShort - bar - row) / rows)
+    if (row > 0 && bar > 0)
+        return Math.min(h, Math.max(cap, Math.round(jolla * 0.8)))
+    if (percent <= 100)
+        return h
     return Math.max(jolla, Math.min(h, cap))
 }

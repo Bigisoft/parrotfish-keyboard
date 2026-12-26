@@ -239,10 +239,18 @@ if(PARROTFISH_PLUGIN AND QMLTESTRUNNER)
     set_tests_properties(qml PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
 endif()
 
-# The layout's pure parts (arrangements, handler choice): no plugin needed.
+# The layout: its pure parts (arrangements, handler choice) need no plugin;
+# with it, also the translation strip in the real layout.
 if(QMLTESTRUNNER)
-    add_test(NAME qml-layout COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-layout.sh)
+    set(layout_build)
+    if(PARROTFISH_PLUGIN AND TARGET parrotfish-translate-standin)
+        set(layout_build ${PROJECT_BINARY_DIR})
+    endif()
+    add_test(NAME qml-layout COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-layout.sh ${layout_build})
     set_tests_properties(qml-layout PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
+    # The translation strip's text model: no plugin needed either.
+    add_test(NAME qml-stripfield COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-stripfield.sh)
+    set_tests_properties(qml-stripfield PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
 endif()
 
 # The layout's panels (tests/qml/tst_panels.qml): with the plugin, Jolla's keys stood in for.
@@ -250,6 +258,9 @@ if(PARROTFISH_PLUGIN AND QMLTESTRUNNER)
     add_test(NAME qml-panels COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/run-panels.sh ${PROJECT_BINARY_DIR})
     set_tests_properties(qml-panels PROPERTIES ENVIRONMENT "QMLTESTRUNNER=${QMLTESTRUNNER}")
 endif()
+
+# The field seam: the handlers reach the field only through their field property.
+add_test(NAME qml-seam COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/qml/seam-scan.sh ${PROJECT_SOURCE_DIR})
 
 # The settings pages (tests/settings), in a private D-Bus session with dconf.
 find_program(DBUS_RUN_SESSION dbus-run-session)

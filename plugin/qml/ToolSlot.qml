@@ -30,6 +30,8 @@ BackgroundItem {
 
     property bool _counts: false
     property bool _held: false
+    // The theme may lack the language icon.
+    property bool _noLanguageIcon: false
     readonly property bool _offered: offer !== "" && !lit
     readonly property bool _emoji: _offered || (tool === "emoji" && iconName === "")
 
@@ -82,8 +84,12 @@ BackgroundItem {
         x: slot.label !== "" ? Math.min(Theme.paddingMedium, Math.max(0, (parent.width - width) / 2))
                              : (parent.width - width) / 2
         visible: !slot._emoji
-        source: !visible || slot.iconName === "" ? "" : "image://theme/" + slot.iconName
+        source: !visible || slot.iconName === "" ? ""
+                : slot._noLanguageIcon && slot.iconName === "icon-m-language-choice" ? "image://theme/icon-m-about"
+                : "image://theme/" + slot.iconName
         highlighted: slot.highlighted || slot.lit && slot.litShown
+        onStatusChanged: if (status === Image.Error && slot.iconName === "icon-m-language-choice")
+                             languageFallback.start()
     }
 
     Label {
@@ -99,6 +105,13 @@ BackgroundItem {
         maximumLineCount: 1
         truncationMode: TruncationMode.Fade
         highlighted: slot.highlighted
+    }
+
+    // Later: the status changes while source is being bound.
+    Timer {
+        id: languageFallback
+        interval: 0
+        onTriggered: slot._noLanguageIcon = true
     }
 
     Image {

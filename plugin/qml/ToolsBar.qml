@@ -30,7 +30,7 @@ Item {
     id: bar
 
     // Of the layout: toolsLine, openTool, toolsLatched and toolsDismissed
-    // (written here), toolsBlocked, toolsLeft, splitEmojiKey,
+    // (written here), toolsBlocked, toolsLeft, stripOpen, splitEmojiKey,
     // lastCharacterPress, longPressDelay, runTool().
     property var layout: null
     property var handler: null   // replaceEmoticon(), paste()
@@ -44,12 +44,13 @@ Item {
     property bool vertical: false
 
     readonly property string mode: !_smart ? "typing" : Tools.mode({
-        "panelOpen": openTool !== "",
+        "panelOpen": openTool !== "" && openTool !== "translate",
         "blocked": _blocked,
         "latched": !!layout && layout.toolsLatched === true,
         "appSuggestions": appSuggestions,
         "hint": hint,
         "dismissed": !!layout && layout.toolsDismissed === true,
+        "stripOpen": !!layout && layout.stripOpen === true,
         "emptyField": emptyField,
         "predicts": predicts,
         "deleting": deleting,

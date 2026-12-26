@@ -273,6 +273,7 @@ Page {
                     case "emoji": return qsTr("Emoji")
                     case "edit": return qsTr("Text editing keys")
                     case "voice": return qsTr("Voice typing")
+                    case "translate": return qsTr("Translation")
                     }
                     return id
                 }

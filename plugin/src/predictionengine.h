@@ -132,6 +132,7 @@ public:
     // strong kept, strong undone.
     Q_INVOKABLE void logSlips(const QString &typed, const QString &meant, const QString &how);
     // With the debug file only: a word typed letter by letter was committed.
+    // Neither this nor logSlips() writes while learning is paused.
     Q_INVOKABLE void countWord();
     // With the debug file only: a suggestion was used, `how` "picked",
     // "next" or "fixed"; counted in slips.log (numbers only).

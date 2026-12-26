@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // A handler's verticalItem, the landscape split's middle bar: empty while
-// one of the layout's panels (emoji, text editing, voice input) is open (the
-// panel is under it).
+// one of the layout's panels (emoji, text editing, voice input,
+// the translation strip's languages) is open (the panel is under it).
 //
 // Split landscape has no suggestion bar: the smart bar's tool line shows
 // here, top to bottom (ToolsBar, vertical), when the split emoji key is
@@ -13,6 +13,9 @@
 // take typingOpacity and its edit button goes (the line has the tool).
 // Where the split has no emoji key (the layout's splitEmojiKey), the toggle
 // is at the column's foot: all of the handler's ends above it (reserved).
+//
+// Jolla gives the column the whole layout's height. The open translation
+// strip is at its top: everything starts under it (stripSpace).
 import QtQuick 2.6
 
 Item {
@@ -29,14 +32,15 @@ Item {
     readonly property bool toolsShown: toolsColumn.mode !== "typing"
     readonly property real typingOpacity: toolsColumn.typingOpacity
     readonly property real reserved: toolsColumn.reserved   // the toggle's height, or 0
+    readonly property real stripSpace: layout && layout.stripOpen === true ? layout.stripHeight : 0
 
     visible: !(layout && (layout.emojiView === true || layout.editView === true
-                             || layout.voiceView === true))
+                             || layout.voiceView === true || layout.pickerOpen === true))
 
     ToolsBar {
         id: toolsColumn
         objectName: "toolsColumn"
-        anchors.fill: parent
+        anchors { fill: parent; topMargin: column.stripSpace }
         z: 2
         vertical: true
         layout: column.layout
