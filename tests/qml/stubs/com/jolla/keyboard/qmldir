@@ -6,3 +6,4 @@ InputHandler 1.0 InputHandler.qml
 TopItem 1.0 TopItem.qml
 HorizontalPredictionListView 1.0 HorizontalPredictionListView.qml
 VerticalPredictionListView 1.0 VerticalPredictionListView.qml
+singleton SampleCache 1.0 SampleCache.qml
