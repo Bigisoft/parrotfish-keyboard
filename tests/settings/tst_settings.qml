@@ -714,6 +714,34 @@ Item {
             p.destroy()
         }
 
+        // The quick slot's tool: the first of `tools`, shown and chosen.
+        function test_quickToolChoice() {
+            var names = ["Emoji", "Text editing keys", "Voice typing"]
+            var ids = Tools.defaultOrder.split(" ")
+            var p = load("ParrotfishLayout.qml")
+            var quick = byLabel(p, "Quick tool")
+            verify(quick !== null, "the choice")
+            compare(quick.currentIndex, 0, "unset: emoji")
+            for (var i = 0; i < ids.length; ++i)
+                verify(menuItem(quick, names[i]) !== null, names[i])
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], undefined, "showing writes nothing")
+
+            menuItem(quick, "Voice typing").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "voice emoji edit",
+                    "unset: every tool, the chosen one first")
+            compare(quick.currentIndex, 2)
+
+            // A set value keeps its order; a tool left out of it joins.
+            Dconf.values = { "/apps/parrotfish-keyboard/tools": "voice emoji" }
+            compare(quick.currentIndex, ids.indexOf("voice"), "the first of the set value")
+            menuItem(quick, "Emoji").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "emoji voice")
+            menuItem(quick, "Text editing keys").clicked()
+            compare(Dconf.values["/apps/parrotfish-keyboard/tools"], "edit emoji voice")
+            compare(quick.currentIndex, ids.indexOf("edit"))
+            p.destroy()
+        }
+
         // The page's Keys choice has the layout's rows (arrangements.js).
         function test_keySets() {
             var p = load("ParrotfishLanguages.qml")
@@ -800,6 +828,7 @@ Item {
             verify(p.text.indexOf("\nenabled_layouts ") >= 0, p.text)
             verify(p.text.indexOf("\nkey-fill -\n") >= 0, p.text)
             verify(p.text.indexOf("\nedit-panel -\n") >= 0, p.text)
+            verify(p.text.indexOf("\ntools -\n") >= 0, p.text)
             verify(p.text.indexOf("\ndictionaries ") >= 0, p.text)
             p.destroy()
         }

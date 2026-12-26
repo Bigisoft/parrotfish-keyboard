@@ -7,11 +7,12 @@ import QtQuick 2.15
 import com.jolla.keyboard 1.0
 
 KeyBase {
-    property string captionShifted
     property string symView
     property string symView2
-    property int separator: SeparatorState.AutomaticSeparator
-    property bool showHighlight: true
+    property string accents
+    property string accentsShifted
+    property int fontSizeMode: 0
+    property real pixelSize: 0
 
     keyType: KeyType.CharacterKey
 }

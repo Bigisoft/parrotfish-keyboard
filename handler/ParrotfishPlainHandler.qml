@@ -4,9 +4,9 @@
 //
 // The Parrotfish layouts' plain handler (handlerchoice.js picks it): Jolla's
 // PasteInputHandler.qml (jolla-keyboard 0.10.4, Jolla Ltd., BSD-3-Clause),
-// which 5.2 doesn't export, plus the emoji and edit buttons. No recent
-// emoji: most of these fields ask not to be stored (shown passwords,
-// autocomplete off).
+// which 5.2 doesn't export, plus the smart bar's tools. No recent emoji:
+// most of these fields ask not to be stored (shown passwords, autocomplete
+// off).
 // Swipe typing where the field allows it (search fields, address bars):
 // the word goes straight in, its others fill the bar until the next key.
 import QtQuick 2.6
@@ -22,6 +22,16 @@ InputHandler {
     readonly property var _own: keyboard.layout && keyboard.layout.ownHandler ? keyboard.layout.ownHandler : null
     // SwipeTyping.qml reads letters and logs with it.
     readonly property var engine: _own ? _own.engine : null
+    // The field reported that it is empty, and nothing was sent since (as
+    // ParrotfishHandler's): the smart bar and the layout's dismissal.
+    readonly property bool fieldEmpty: MInputMethodQuick.surroundingTextValid && MInputMethodQuick.surroundingText === "" && !_sentUnreported
+    property bool _sentUnreported: false
+    onActiveChanged: if (active) _sentUnreported = false
+    // `text` is about to be sent (before: a report may come at once).
+    function _noteSent(text) {
+        if (text)
+            _sentUnreported = true
+    }
     // The last swiped word while it is just before the cursor, and the others.
     property string _swiped: ""
     property var _others: []
@@ -50,6 +60,7 @@ InputHandler {
         var words = _own.swipeWords(path, capitals, before + space, doubles)
         if (words.length === 0)
             return
+        _noteSent(words[0])
         MInputMethodQuick.sendCommit(space + words[0])
         if (capitals === 1)
             keyboard.shiftState = ShiftState.NoShift
@@ -65,7 +76,13 @@ InputHandler {
 
     Connections {
         target: MInputMethodQuick
-        onFocusTargetChanged: plain._clearSwipe()
+        onFocusTargetChanged: {
+            plain._clearSwipe()
+            plain._sentUnreported = false
+        }
+        onActiveChanged: if (!MInputMethodQuick.active) plain._sentUnreported = false
+        onSurroundingTextChanged: plain._sentUnreported = false
+        onCursorPositionChanged: plain._sentUnreported = false
     }
 
     signal keyClicked()
@@ -89,6 +106,9 @@ InputHandler {
             MInputMethodQuick.sendCommit("", -1, 1)
             return true
         }
+        // Jolla's keyboard sends the key's text.
+        if (pressedKey && pressedKey.key !== Qt.Key_Backspace && pressedKey.key !== Qt.Key_Return)
+            _noteSent(pressedKey.text)
         return false
     }
 
@@ -100,43 +120,48 @@ InputHandler {
             _clearSwipe()
             return
         }
+        _noteSent(text)
         MInputMethodQuick.sendCommit(text, -MInputMethodQuick.cursorPosition,
                                      MInputMethodQuick.surroundingText.length)
     }
     // We're using an unused key modifier flag as a back channel.
     onRemove: MInputMethodQuick.sendKey(Qt.Key_Delete, 0x80000000, text)
     onPaste: {
+        keyboard.expandedPaste = false
         if (keyboard.pasteEnabled)
             pasteText(Clipboard.text)
     }
     function pasteText(text) {
+        _noteSent(text)
         MInputMethodQuick.sendCommit(text)
     }
 
     topItem: Component {
         TopItem {
-            EmojiBarButton {
-                id: emojiButton
+            // The smart bar (ToolsBar): these fields never predict, so the
+            // tool line shows unless the app's suggestions or the swiped
+            // word's others are there.
+            ToolsBar {
+                id: toolsBar
+                objectName: "toolsBar"
+                anchors.fill: parent
                 z: 1
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
                 layout: keyboard.layout
-                onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
-            }
-
-            // The text editing panel's, next to the emoji button.
-            EditBarButton {
-                id: editButton
-                z: 1
-                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
-                width: available ? height : 0
-                layout: keyboard.layout
-                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+                handler: plain
+                emptyField: plain.fieldEmpty
+                pasteEnabled: keyboard.pasteEnabled === true
+                predicts: false
+                appSuggestions: suggestionModel.count > 0
             }
 
             HorizontalPredictionListView {
                 id: horizontalList
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: editButton.left }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 clip: true
                 handler: plain
                 model: suggestionModel
@@ -156,14 +181,25 @@ InputHandler {
     // The landscape split's middle bar: its emoji key is in the third row.
     verticalItem: Component {
         MiddleColumn {
+            id: verticalContainer
             layout: keyboard.layout
+            // The tool line's facts, as the bar's ToolsBar.
+            handler: plain
+            emptyField: plain.fieldEmpty
+            pasteEnabled: keyboard.pasteEnabled === true
+            predicts: false
+            appSuggestions: suggestionModel.count > 0
 
-            // At the foot of the column: split landscape has no bar.
+            // At the foot of the column (above the toggle, if it is there):
+            // split landscape has no bar. Not while the tool line shows (it
+            // has the tool).
             EditBarButton {
                 id: editColumnButton
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+                          bottomMargin: verticalContainer.reserved }
                 height: available ? geometry.keyHeightLandscape : 0
                 layout: keyboard.layout
+                allowed: !verticalContainer.toolsShown
                 onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
             }
 
@@ -171,6 +207,8 @@ InputHandler {
                 id: verticalList
                 anchors.fill: undefined
                 anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 handler: plain
                 model: suggestionModel
                 canRemove: plain._others.length === 0 && !!MInputMethodQuick.extensions.autoFillCanRemove

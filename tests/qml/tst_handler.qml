@@ -5,6 +5,7 @@ import QtQuick 2.15
 import QtTest 1.2
 import com.meego.maliitquick 1.0
 import com.jolla.keyboard 1.0
+import Sailfish.Silica 1.0
 import Nemo.Configuration 1.0
 import "handlers"
 import Parrotfish.Keyboard 1.0
@@ -29,13 +30,34 @@ Item {
         id: letters
         property bool numberRow
         property string languageCode: "PARROTFISH"
+        property string script: "Latn"   // of the keys, for the dictionaries
         property string arrangementName: "QWERTY"
         property int keyHeightPercent: 100
         property bool numberRowOn: numberRow
         property bool automaticCapitals: true
         property bool emojiView: false
         property bool editView: false
-        property bool editAllowed: true
+        property bool editAllowed: true   // the column's edit button
+        property bool passwordField: false
+        // The smart bar's state, a stand-in for ParrotfishKeyboard.qml's
+        // (tst_smartbar.qml tests the real one): the tools the tests list,
+        // for the handler in `toolsHandler`.
+        property var toolsLine: ["emoji", "edit", "voice"]
+        property var toolsHandler: null
+        readonly property string openTool: emojiView ? "emoji" : editView ? "edit" : ""
+        readonly property bool toolsBlocked: !!toolsHandler && toolsHandler.toolsBlocked === true
+        property bool toolsLeft: false
+        property bool splitEmojiKey: true   // split's emoji key is there
+        property bool toolsLatched: false
+        property bool toolsDismissed: false
+        property double lastCharacterPress: 0
+        property int longPressDelay: 500
+        function runTool(tool, held) {
+            if (tool === "emoji")
+                emojiView = !emojiView
+            else if (tool === "edit")
+                editView = !editView
+        }
         width: 1080; height: 800
         Repeater {
             model: letters.numberRow ? "1234567890".split("") : []
@@ -72,6 +94,7 @@ Item {
         property Item lastInitialKey
         property real dragThreshold: 50
         property bool layoutChangeAllowed: true
+        property bool pasteEnabled: false
         property string mode: "common"
         property string language: "PARROTFISH"
         property bool portraitMode: true
@@ -152,6 +175,21 @@ Item {
         return MInputMethodQuick.committedText
     }
 
+    // A key that is not among the letters (Return, Paste), tapped; returns
+    // what the handler returned.
+    function tapKey(code) {
+        var k = Qt.createQmlObject('import QtQuick 2.15; import com.jolla.keyboard 1.0; Item { property int keyType: KeyType.FunctionKey; property string caption: ""; property string text: ""; property int key: ' + code + ' }', root)
+        return tap(k)
+    }
+    function tapReturn() {
+        return tapKey(Qt.Key_Return)
+    }
+    // A tap on the letter `c` with the plain handler.
+    function tapWith(h, c) {
+        h.pressedKey = keyFor(c)
+        return h.handleKeyClick()
+    }
+
     TestCase {
         name: "Handler"
         when: windowShown
@@ -171,7 +209,10 @@ Item {
             MInputMethodQuick.anchorPosition = -1
             MInputMethodQuick.surroundingTextValid = false
             MInputMethodQuick.autoCapitalizationEnabled = true
+            MInputMethodQuick.hiddenText = false
             keyboard.layout = withNumbers
+            keyboard.pasteEnabled = false
+            MInputMethodQuick.focusTargetChanged(true)   // another field: nothing sent to it yet
             handler.active = false
             handler.active = true
             handler.reset()
@@ -2393,27 +2434,625 @@ Item {
             compare(MInputMethodQuick.committedText, "ecosia.org")
         }
 
-        // The emoji button follows the layout: none where it allows no emoji
-        // (passwords), and only with a layout that has the panel.
-        function test_emojiButtonAllowed() {
-            var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EmojiBarButton {'
-                + ' layout: QtObject { property bool emojiView: false; property bool emojiAllowed: false } }', root)
-            compare(b.available, false, "not allowed")
-            b.layout.emojiAllowed = true
-            compare(b.available, true)
-            b.layout = Qt.createQmlObject('import QtQuick 2.15; QtObject { property bool emojiView: false }', root)
-            compare(b.available, true, "a layout without the rule")
-            b.layout = null
-            compare(b.available, false, "no layout")
-            b.destroy()
+        // The bar (topItem) of `h` (the main handler if none) on the
+        // stand-in layout, its smart bar in toolsBar; destroy() when done.
+        function smartBar(h) {
+            h = h || handler
+            withNumbers.toolsHandler = h
+            withNumbers.toolsLine = ["emoji", "edit", "voice"]
+            withNumbers.toolsLeft = false
+            withNumbers.toolsLatched = false
+            withNumbers.toolsDismissed = false
+            withNumbers.emojiView = false
+            withNumbers.editView = false
+            var top = h.topItem.createObject(root, { "width": 1080, "height": 140 })
+            verify(toolsBarIn(top), "a ToolsBar in the bar")
+            return top
+        }
+        function toolsBarIn(top) {
+            return findIn(top, function(item) { return item.objectName === "toolsBar" })
+        }
+        function findIn(item, test) {
+            if (test(item))
+                return item
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = findIn(item.children[i], test)
+                if (found)
+                    return found
+            }
+            return null
+        }
+        function named(item, name) {
+            return findIn(item, function(i) { return i.objectName === name })
+        }
+        // The bar's suggestions, its Backspace-drag overlay and its hint:
+        // children of the bar (the overlay has a hint of its own).
+        function childOf(top, test) {
+            for (var i = 0; i < top.children.length; ++i)
+                if (test(top.children[i]))
+                    return top.children[i]
+            return null
+        }
+        function suggestionsIn(top) {
+            return childOf(top, function(i) { return i.highlightRangeMode !== undefined && i.canRemove !== undefined })
+        }
+        function deleteBarIn(top) {
+            return childOf(top, function(i) { return i.covering !== undefined && i.drag !== undefined })
+        }
+        function hintIn(top) {
+            return childOf(top, function(i) { return i.warning !== undefined && i.stacked !== undefined })
+        }
+        function handlerSource(file) {
+            var x = new XMLHttpRequest()
+            x.open("GET", Qt.resolvedUrl(file), false)
+            x.send()
+            return x.responseText
         }
 
-        // The text editing panel's button, next to the emoji button: only
+        // The tools live in the smart bar (ToolsBar): the bar has no emoji or
+        // edit button of its own (the edit button stays in split's middle
+        // column).
+        function test_barButtonsGone() {
+            var files = ["handlers/ParrotfishHandler.qml", "handlers/ParrotfishPlainHandler.qml"]
+            for (var j = 0; j < files.length; ++j) {
+                var text = handlerSource(files[j])
+                var bar = text.slice(text.indexOf("topItem: Component"), text.indexOf("verticalItem: Component"))
+                verify(bar.length > 0, files[j])
+                var buttons = ["EmojiBarButton", "EditBarButton"]
+                for (var k = 0; k < buttons.length; ++k)
+                    compare(bar.indexOf(buttons[k]), -1, files[j] + ": no " + buttons[k] + " in the bar")
+                verify(bar.indexOf("ToolsBar {") > 0, files[j] + ": the smart bar")
+            }
+        }
+
+        // The column's edit button follows the tools setting as the bar's
+        // line does: a tool left out of it shows in neither. A layout
+        // without the smart bar keeps it.
+        function test_columnButtonsFollowTheLine() {
+            var e = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true;'
+                + ' property var toolsLine: ["emoji", "voice"] } }', root)
+            compare(e.available, false, "not in the line")
+            e.layout.toolsLine = ["edit"]
+            compare(e.available, true, "in the line")
+            e.destroy()
+        }
+
+        // Split landscape's middle column (verticalItem): its ToolsBar
+        // (vertical) with the handler's facts. While the tool line shows
+        // (the split emoji key held, or as in the bar), the column's
+        // suggestions and hint fade and its edit button goes: the line has
+        // that tool, twice would be one too many.
+        function test_columnToolLine() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                withNumbers.toolsHandler = hs[i]
+                withNumbers.toolsLine = ["emoji", "edit", "voice"]
+                withNumbers.toolsLatched = false
+                withNumbers.toolsDismissed = true   // no automatic line to start with
+                withNumbers.emojiView = false
+                withNumbers.editView = false
+                Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                 "/apps/parrotfish-keyboard/autocorrect": "normal" }
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                try {
+                    var tools = named(column, "toolsColumn")
+                    verify(tools !== null, i + ": a ToolsBar in the column")
+                    compare(tools.vertical, true)
+                    compare(tools.layout, withNumbers)
+                    compare(tools.predicts, i === 0, i + ": the plain handler never predicts")
+                    var edit = findIn(column, function(c) { return c.iconSource !== undefined && c.available !== undefined })
+                    var list = findIn(column, function(c) { return c.canRemove !== undefined && c.orientation !== undefined })
+                    verify(edit !== null && list !== null, i + ": the column's parts")
+                    compare(tools.mode, "typing")
+                    verify(edit.visible, i + ": the edit button while typing")
+                    compare(list.opacity, 1)
+                    withNumbers.toolsLatched = true
+                    compare(tools.mode, "tools", i + ": latched")
+                    verify(!edit.visible, i + ": not twice")
+                    tryCompare(list, "opacity", 0)
+                    compare(list.enabled, false)
+                    withNumbers.toolsLatched = false
+                    compare(tools.mode, "typing")
+                    verify(edit.visible, i + ": back")
+                    tryCompare(list, "opacity", 1)
+
+                    edit.clicked(null)
+                    compare(withNumbers.editView, true, i + ": it opens the panel")
+                    compare(column.visible, false, i + ": the column is empty under the panel")
+                    withNumbers.editView = false
+                    withNumbers.editAllowed = false
+                    compare(edit.height, 0, i + ": the switch off: no room taken")
+                    withNumbers.editAllowed = true
+
+                    // The handler's facts, as they change.
+                    compare(tools.emptyField, false, i + ": no text reported")
+                    MInputMethodQuick.surroundingTextValid = true
+                    compare(tools.emptyField, true, i + ": reported empty")
+                    compare(tools.appSuggestions, false)
+                    MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+                    compare(tools.appSuggestions, true, i + ": the app's suggestions")
+                    MInputMethodQuick.extensions = ({})
+                    compare(tools.appSuggestions, false)
+                    compare(tools.hint, false)
+                    compare(tools.deleting, false)
+                    if (hs[i] !== handler)
+                        continue
+                    handler.deleteDrag.hinting = true
+                    compare(tools.deleting, true, "a Backspace drag")
+                    handler.deleteDrag.hinting = false
+                    compare(tools.deleting, false)
+                    var hint = childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined })
+                    verify(hint !== null, "the column's hint")
+                    withNumbers.script = "Cyrl"   // no chosen language for such keys
+                    tryCompare(tools, "hint", true)
+                    verify(hint.visible)
+                    compare(hint.opacity, 1)
+                    withNumbers.toolsLatched = true
+                    tryCompare(hint, "opacity", 0)
+                    compare(hint.enabled, false, "no tap on a hidden hint")
+                    withNumbers.toolsLatched = false
+                    tryCompare(hint, "opacity", 1)
+                } finally {
+                    column.destroy()
+                    withNumbers.toolsDismissed = false
+                    withNumbers.toolsLatched = false
+                    handler.deleteDrag.hinting = false
+                    withNumbers.script = "Latn"
+                    MInputMethodQuick.extensions = ({})
+                    MInputMethodQuick.surroundingTextValid = false
+                    Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                     "/apps/parrotfish-keyboard/autocorrect": "normal" }
+                }
+            }
+        }
+
+        // The smart bar over each bar: it fills it above the suggestions,
+        // with the layout, the handler and the handler's facts.
+        function test_barHasToolsBar() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                var what = i === 0 ? "Latin: " : "plain: "
+                compare(bar.layout, withNumbers, what + "the layout")
+                compare(bar.handler, hs[i], what + "the handler")
+                compare(bar.width, 1080, what + "fills the bar")
+                compare(bar.height, 140)
+                compare(bar.z, 1, what + "above the suggestions")
+                compare(bar.predicts, i === 0, what + "predicts")
+                compare(bar.reserved, 280, what + "quick slot and toggle")
+                top.destroy()
+            }
+            var text = handlerSource("handlers/ParrotfishHandler.qml")
+            verify(text.indexOf("hint: hintArea.visible") > 0, "the dictionary hint wins")
+            verify(text.indexOf("deleting: deleteBar.covering") > 0, "a Backspace drag over the bar")
+            verify(text.indexOf("appSuggestions: inputHandler.showApplicationSuggestions") > 0, "app suggestions win")
+        }
+
+        // The suggestions, the Backspace-drag overlay and the hint end where
+        // the tools begin (on the left when the added keys are), and fade
+        // out under the tool line.
+        function test_barSuggestionsBesideTheTools() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            var parts = { "suggestions": suggestionsIn(top), "delete bar": deleteBarIn(top), "hint": hintIn(top) }
+            for (var name in parts) {
+                verify(parts[name], name)
+                compare(parts[name].x, 0, name)
+                compare(parts[name].x + parts[name].width, 1080 - bar.reserved, name + " ends at the tools")
+            }
+            withNumbers.toolsLeft = true
+            for (name in parts) {
+                compare(parts[name].x, bar.reserved, name + ": mirrored")
+                compare(parts[name].x + parts[name].width, 1080, name + ": mirrored")
+            }
+            withNumbers.toolsLeft = false
+            var list = parts["suggestions"]
+            compare(list.opacity, 1)
+            verify(list.enabled)
+            withNumbers.toolsLatched = true
+            compare(bar.mode, "tools")
+            tryCompare(list, "opacity", 0)
+            verify(!list.enabled, "no tap on a hidden suggestion")
+            verify(deleteBarIn(top).z > bar.z, "the drag still covers the line")
+            withNumbers.toolsLatched = false
+            tryCompare(list, "opacity", 1)
+            top.destroy()
+        }
+
+        // The empty field is the handler's fact, known only once the field
+        // reports its text.
+        function test_barEmptyField() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            compare(bar.emptyField, false, "no text reported")
+            compare(bar.mode, "typing")
+            MInputMethodQuick.surroundingTextValid = true
+            compare(bar.emptyField, true, "reported empty")
+            compare(bar.mode, "tools", "the automatic line")
+            type("h")
+            compare(bar.emptyField, false, "a word being typed")
+            compare(bar.mode, "typing")
+            handler.reset()
+            context("hello ")
+            compare(bar.emptyField, false)
+            top.destroy()
+        }
+
+        // Counts how often the empty-field fact of `bar` turns true (the
+        // layout clears a dismissal then).
+        function countEmptied(bar) {
+            var counted = { "times": 0 }
+            bar.emptyFieldChanged.connect(function() { if (bar.emptyField) counted.times++ })
+            return counted
+        }
+
+        // A word sent and not reported yet is in the field: the
+        // bar doesn't flash to the tools after the first word. Once the app
+        // reports, its text counts, also "" after a sent message.
+        function test_barWaitsForTheReport() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            MInputMethodQuick.surroundingTextValid = true
+            compare(bar.mode, "tools", "an empty field")
+            var emptied = countEmptied(bar)
+            compare(type("hello "), "hello ")
+            compare(MInputMethodQuick.surroundingText, "", "not reported yet")
+            compare(bar.emptyField, false, "the word was sent")
+            compare(bar.mode, "typing")
+            type("you ")
+            compare(bar.mode, "typing", "nor after the second")
+            compare(emptied.times, 0, "not even for a moment")
+            field("hello you ")
+            compare(bar.mode, "typing")
+            tapReturn()
+            field("")
+            compare(bar.emptyField, true, "sent: the app reports an empty field")
+            compare(bar.mode, "tools")
+            compare(emptied.times, 1)
+            top.destroy()
+        }
+
+        // A paste, a dictation's text and an app suggestion too.
+        function test_barPasteWaitsForTheReport() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            MInputMethodQuick.surroundingTextValid = true
+            var emptied = countEmptied(bar)
+            handler.pasteText("pasted")
+            compare(bar.emptyField, false, "pasted, not reported")
+            handler.pasteText("again")
+            compare(bar.emptyField, false)
+            compare(emptied.times, 0, "not even for a moment")
+            field("pastedagain")
+            field("")
+            compare(bar.emptyField, true)
+            handler._voiceDone("dictated")
+            compare(bar.emptyField, false, "dictated, not reported")
+            field("dictated")
+            field("")
+            MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+            try {
+                handler.select("me@example.org", 0)
+                compare(bar.emptyField, false, "picked, not reported")
+            } finally {
+                MInputMethodQuick.extensions = ({})
+                top.destroy()
+            }
+        }
+
+        // A terminal never reports text: once something was typed the line
+        // doesn't come back after each word, and a dismissal holds (the
+        // layout clears it when the fact turns true) until another field.
+        function test_barTerminalStaysInTyping() {
+            terminal()
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            compare(bar.mode, "tools", "nothing typed yet")
+            var emptied = countEmptied(bar)
+            type("ls ")
+            compare(bar.mode, "typing", "after a word")
+            MInputMethodQuick.report()
+            compare(bar.mode, "typing", "an empty report tells nothing there")
+            type("foo ")
+            compare(bar.mode, "typing")
+            backspace()
+            compare(bar.mode, "typing", "after a Backspace")
+            tapReturn()
+            compare(bar.mode, "typing", "after Enter")
+            type("cd ")
+            compare(bar.mode, "typing")
+            compare(emptied.times, 0, "the dismissal holds")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(bar.mode, "tools", "another field")
+            top.destroy()
+        }
+
+        // The plain handler, whose letters Jolla's keyboard sends.
+        function test_barPlainWaitsForTheReport() {
+            var top = smartBar(plainHandler)
+            var bar = toolsBarIn(top)
+            MInputMethodQuick.surroundingTextValid = true
+            compare(bar.emptyField, true)
+            var emptied = countEmptied(bar)
+            compare(tapWith(plainHandler, "a"), false, "Jolla's to send")
+            compare(bar.emptyField, false, "sent, not reported")
+            tapWith(plainHandler, "b")
+            compare(emptied.times, 0)
+            field("ab")
+            compare(bar.emptyField, false)
+            field("")
+            compare(bar.emptyField, true, "reported empty")
+            plainHandler.pasteText("pasted")
+            compare(bar.emptyField, false, "a paste")
+            MInputMethodQuick.focusTargetChanged(true)
+            compare(bar.emptyField, true, "another field")
+            plainHandler.select("ecosia.org", 0)
+            compare(bar.emptyField, false, "a pick")
+            top.destroy()
+        }
+
+        // The handlers tell the layout and their bars the same fact.
+        function test_oneEmptyFieldFact() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                compare(hs[i].fieldEmpty, false, i + ": no text reported")
+                MInputMethodQuick.surroundingTextValid = true
+                compare(hs[i].fieldEmpty, true, i + ": reported empty")
+                compare(toolsBarIn(top).emptyField, true)
+                hs[i].pasteText("x")
+                compare(hs[i].fieldEmpty, false, i + ": sent")
+                compare(toolsBarIn(top).emptyField, false)
+                MInputMethodQuick.focusTargetChanged(true)
+                MInputMethodQuick.surroundingTextValid = false
+                top.destroy()
+            }
+        }
+
+        // Jolla's paste button is the suggestions' header, gone
+        // with them; the tool line starts with Paste.
+        function test_barPasteReachable() {
+            var hs = [handler, plainHandler]   // an empty field, one that never predicts
+            Clipboard.text = "from the clipboard"
+            for (var i = 0; i < hs.length; ++i) {
+                keyboard.pasteEnabled = false
+                MInputMethodQuick.focusTargetChanged(true)
+                MInputMethodQuick.surroundingTextValid = i === 0
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                compare(bar.mode, "tools", i + ": the automatic line")
+                tryCompare(named(bar, "toolLine"), "opacity", 1)
+                var slot = named(bar, "pasteSlot")
+                verify(slot !== null, i + ": a Paste slot")
+                verify(!slot.visible, i + ": nothing to paste")
+                keyboard.pasteEnabled = true
+                verify(slot.visible, i + ": the clipboard has text")
+                var list = suggestionsIn(top)
+                verify(named(list, "pasteHeader") !== null, i + ": Jolla's button")
+                tryCompare(list, "opacity", 0)
+                verify(!list.enabled, i + ": which can't be tapped now")
+                keyboard.expandedPaste = true
+                MInputMethodQuick.committedText = ""
+                mouseClick(slot)
+                compare(MInputMethodQuick.committedText, "from the clipboard", i + ": pasted")
+                compare(keyboard.expandedPaste, false, i + ": as after Jolla's button")
+                if (i === 0) {
+                    compare(bar.mode, "typing", "text in the field: the suggestions again")
+                    tryCompare(list, "opacity", 1)
+                    verify(list.enabled, "with Jolla's button")
+                }
+                top.destroy()
+            }
+        }
+
+        // A password field has one tool and no line: Jolla's paste button
+        // stays, Paste makes no second tool.
+        function test_barPastePasswordField() {
+            var hs = [handler, plainHandler]
+            Clipboard.text = "secret"
+            keyboard.pasteEnabled = true
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.hiddenText = true
+            for (var i = 0; i < hs.length; ++i) {
+                var top = smartBar(hs[i])
+                var bar = toolsBarIn(top)
+                withNumbers.toolsLine = ["edit"]
+                compare(bar.mode, "typing", i + ": no line")
+                var list = suggestionsIn(top)
+                tryCompare(list, "opacity", 1)
+                verify(list.enabled && named(list, "pasteHeader").visible, i + ": Jolla's button")
+                compare(named(bar, "endSlot").tool, "edit")
+                verify(!named(bar, "pasteSlot").visible, i + ": not twice")
+                top.destroy()
+            }
+        }
+
+        // Split without the emoji key: the toggle at the column's foot, and
+        // the handler's own things end above it. With the key they go down
+        // to the foot, as ever.
+        function test_columnEndsAboveTheToggle() {
+            var hs = [handler, plainHandler]
+            for (var i = 0; i < hs.length; ++i) {
+                withNumbers.toolsHandler = hs[i]
+                withNumbers.toolsLine = ["edit", "voice"]
+                withNumbers.toolsLatched = false
+                withNumbers.toolsDismissed = true   // no automatic line
+                withNumbers.emojiView = false
+                withNumbers.editView = false
+                withNumbers.splitEmojiKey = false
+                Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                 "/apps/parrotfish-keyboard/autocorrect": "normal" }
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                try {
+                    var tools = named(column, "toolsColumn"), end = named(column, "endSlot")
+                    var edit = findIn(column, function(c) { return c.iconSource !== undefined && c.available !== undefined })
+                    var list = findIn(column, function(c) { return c.canRemove !== undefined && c.orientation !== undefined })
+                    verify(tools && end && edit && list, i + ": the column's parts")
+                    verify(end.visible, i + ": the toggle")
+                    compare(end.height, Theme.itemSizeSmall)
+                    compare(end.y + end.height, column.height, i + ": at the foot")
+                    verify(edit.visible, i + ": the column's button")
+                    compare(edit.y + edit.height, end.y, i + ": the edit button above it")
+                    compare(list.y + list.height, edit.y, i + ": then the suggestions")
+                    verify(list.height > 0, i + ": with room left")
+                    if (hs[i] === handler) {
+                        var hint = childOf(column, function(c) { return c.warning !== undefined && c.stacked !== undefined })
+                        compare(hint.y + hint.height, end.y, "the hint above it")
+                        var deletes = childOf(column, function(c) { return c.covering !== undefined && c.drag !== undefined })
+                        verify(deletes.y + deletes.height <= end.y, "a Backspace drag's steps too")
+                    }
+
+                    // The app's suggestions don't take the tools away.
+                    MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+                    withNumbers.toolsDismissed = false
+                    compare(tools.appSuggestions, true)
+                    compare(tools.mode, "typing", i + ": the app's suggestions")
+                    verify(end.visible)
+                    mouseClick(end)
+                    compare(tools.mode, "tools", i + ": the toggle opens the line")
+                    verify(!edit.visible, i + ": not twice")
+                    compare(list.y + list.height, end.y, i + ": still above it")
+                    mouseClick(end)
+                    compare(withNumbers.toolsLatched, false)
+                    compare(tools.mode, "typing", i + ": the same place closes it")
+
+                    // With the emoji key: no toggle, all as before.
+                    withNumbers.splitEmojiKey = true
+                    verify(!end.visible, i + ": the emoji key does it")
+                    compare(edit.y + edit.height, column.height, i + ": at the foot again")
+                    compare(list.y + list.height, edit.y)
+                    if (hs[i] === handler)
+                        compare(hint.height, column.height)
+                } finally {
+                    column.destroy()
+                    withNumbers.splitEmojiKey = true
+                    withNumbers.toolsDismissed = false
+                    withNumbers.toolsLatched = false
+                    MInputMethodQuick.extensions = ({})
+                    Dconf.values = { "/apps/parrotfish-keyboard/languages": "en",
+                                     "/apps/parrotfish-keyboard/autocorrect": "normal" }
+                }
+            }
+        }
+
+        // The Pinyin column too, by its text: tst_cjkhandler needs the
+        // pinyin data, which Checks doesn't have.
+        function test_pinyinColumnEndsAboveTheToggle() {
+            var text = handlerSource("handlers/ParrotfishCjkHandler.qml")
+            var column = text.slice(text.indexOf("verticalItem: Component"))
+            verify(column.length > 0 && column.length < text.length, "the column")
+            var parts = ["DeleteColumn", "GridButton"]   // the hint and the candidates end at the grid button
+            for (var i = 0; i < parts.length; ++i) {
+                var part = column.slice(column.indexOf(parts[i] + " {"))
+                part = part.slice(0, part.indexOf("}\n\n"))
+                verify(part.indexOf("bottomMargin: verticalContainer.reserved") > 0, parts[i])
+            }
+            compare(column.split("bottom: verticalGridButton.top").length, 3, "the hint and the candidates")
+        }
+
+        // Split's column: its Paste button is the header of its suggestions.
+        function test_columnPasteReachable() {
+            var hs = [handler, plainHandler]
+            Clipboard.text = "from the clipboard"
+            for (var i = 0; i < hs.length; ++i) {
+                smartBar(hs[i]).destroy()   // the layout's state
+                keyboard.pasteEnabled = true
+                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
+                var tools = named(column, "toolsColumn")
+                withNumbers.toolsLatched = true
+                compare(tools.mode, "tools")
+                tryCompare(named(tools, "toolLine"), "opacity", 1)
+                var slot = named(tools, "pasteSlot")
+                verify(slot !== null && slot.visible, i + ": a Paste slot")
+                MInputMethodQuick.committedText = ""
+                mouseClick(slot)
+                compare(MInputMethodQuick.committedText, "from the clipboard", i + ": pasted")
+                compare(withNumbers.toolsLatched, false, i + ": as a tool, it ends the latch")
+                keyboard.pasteEnabled = false
+                verify(!slot.visible, i + ": nothing to paste")
+                column.destroy()
+            }
+        }
+
+        // Android app suggestions and autofill always win over the automatic
+        // line; the toggle stays. Also in the plain handler.
+        function test_barAppSuggestionsWin() {
+            MInputMethodQuick.surroundingTextValid = true
+            MInputMethodQuick.extensions = { "autoFillSuggestions": ["me@example.org"] }
+            try {
+                var hs = [handler, plainHandler]
+                for (var i = 0; i < hs.length; ++i) {
+                    var top = smartBar(hs[i])
+                    var bar = toolsBarIn(top)
+                    compare(bar.appSuggestions, true, i + ": the app's suggestions")
+                    compare(bar.mode, "typing", i + ": they win")
+                    verify(named(bar, "endSlot").visible, i + ": the toggle stays")
+                    mouseClick(named(bar, "endSlot"))
+                    compare(bar.mode, "tools", i + ": and opens the line")
+                    top.destroy()
+                }
+            } finally {
+                MInputMethodQuick.extensions = ({})
+                withNumbers.toolsLatched = false
+            }
+        }
+
+        // The emoticon before the cursor is offered on the quick slot; a tap
+        // takes it.
+        function test_barEmoticonOffer() {
+            var top = smartBar()
+            var bar = toolsBarIn(top)
+            context("Hi ")
+            type(":)")
+            compare(bar.offer, "\u{1F642}")
+            var quick = named(bar, "quickSlot")
+            verify(quick.visible)
+            MInputMethodQuick.committedText = ""
+            mouseClick(quick)
+            compare(MInputMethodQuick.committedText, "\u{1F642}", "taken")
+            compare(withNumbers.emojiView, false, "not the panel")
+            top.destroy()
+        }
+
+        // A password field: no emoji offered, so the only tool (edit, in the
+        // toggle's place) stays itself; no quick slot, no empty line.
+        function test_barPasswordSingleTool() {
+            var top = smartBar()
+            try {
+                var bar = toolsBarIn(top)
+                withNumbers.toolsLine = ["edit"]
+                context("Hi ")
+                type(":)")
+                verify(handler.emoticonBefore !== null)
+                MInputMethodQuick.hiddenText = true
+                compare(bar.offer, "", "a hidden field")
+                MInputMethodQuick.hiddenText = false
+                withNumbers.passwordField = true
+                compare(bar.offer, "", "a password field shown")
+                verify(!named(bar, "quickSlot").visible, "no quick slot")
+                var end = named(bar, "endSlot")
+                verify(end.visible)
+                compare(end.tool, "edit", "the single tool")
+                compare(bar.reserved, 140)
+                MInputMethodQuick.surroundingTextValid = true
+                MInputMethodQuick.surroundingText = ""
+                compare(bar.mode, "typing", "no empty line")
+            } finally {
+                // Also when a check fails: later tests need a normal field.
+                withNumbers.passwordField = false
+                top.destroy()
+            }
+        }
+
+        // The text editing panel's button, in split's middle column: only
         // with the switch on (editAllowed), not during voice input
         // (allowed), only with a layout that has the panel.
         function test_editButton() {
             var b = Qt.createQmlObject('import QtQuick 2.15; import Parrotfish.Keyboard 1.0; EditBarButton {'
-                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true } }', root)
+                + ' height: 100; layout: QtObject { property bool editView: false; property bool editAllowed: true } }',
+                root)
             var toggled = 0
             b.toggleRequested.connect(function() { toggled++ })
             compare(b.available, true)
@@ -2440,62 +3079,24 @@ Item {
             b.destroy()
         }
 
-        // Each bar puts the edit button right next to the emoji button.
+        // The edit button is in split's middle column only; the bar has the
+        // edit tool, and its suggestions end at the tools.
         function test_editButtonInTheBars() {
             var files = ["handlers/ParrotfishHandler.qml", "handlers/ParrotfishPlainHandler.qml"]
             for (var i = 0; i < files.length; ++i) {
-                var x = new XMLHttpRequest()
-                x.open("GET", Qt.resolvedUrl(files[i]), false)
-                x.send()
-                var text = x.responseText
+                var text = handlerSource(files[i])
                 var bar = text.indexOf("topItem: Component")
                 var column = text.indexOf("verticalItem: Component")
                 verify(bar > 0 && column > bar, files[i])
-                var button = text.indexOf("EditBarButton {", bar)
-                verify(button > bar && button < column, files[i] + ": in the bar")
-                verify(/EditBarButton \{[^}]*anchors \{ right: emojiButton\.left;/.test(text.slice(bar, column)),
-                       files[i] + ": left of the emoji button")
+                compare(text.slice(bar, column).indexOf("EditBarButton {"), -1, files[i] + ": not in the bar")
                 verify(text.indexOf("EditBarButton {", column) > column, files[i] + ": in split's middle column")
-                verify(text.slice(bar, column).indexOf("right: editButton.left") > 0,
-                       files[i] + ": the suggestions end at it")
-            }
-        }
-
-        // The handlers' real bar and split's middle column: a tap on the edit
-        // button there opens and closes the layout's panel, and the
-        // suggestions end at it.
-        function test_editButtonOpensThePanel() {
-            function button(item) {
-                for (var i = 0; i < item.children.length; ++i) {
-                    var c = item.children[i]
-                    if (c.iconSource !== undefined && c.available !== undefined)
-                        return c
-                }
-                return null
             }
             var hs = [handler, plainHandler]
-            for (var i = 0; i < hs.length; ++i) {
-                var bar = hs[i].topItem.createObject(root, { "width": 1080, "height": 140 })
-                var column = hs[i].verticalItem.createObject(root, { "width": 150, "height": 800 })
-                var b = button(bar), c = button(column)
-                verify(b !== null && c !== null, i + ": both have the button")
-                compare(b.width, 140, i + ": square in the bar")
-                compare(c.y + c.height, 800, i + ": at the column's foot")
-                compare(c.height, 100)
-                b.clicked(null)
-                compare(withNumbers.editView, true, i + ": open")
-                compare(column.visible, false, i + ": the column is empty under the panel")
-                b.clicked(null)
-                compare(withNumbers.editView, false, i + ": closed")
-                c.clicked(null)
-                compare(withNumbers.editView, true, i + ": from the column")
-                withNumbers.editView = false
-                withNumbers.editAllowed = false
-                compare(b.width, 0, i + ": the switch off: no room taken")
-                compare(c.height, 0)
-                withNumbers.editAllowed = true
-                bar.destroy()
-                column.destroy()
+            for (var j = 0; j < hs.length; ++j) {
+                var top = smartBar(hs[j])
+                var list = suggestionsIn(top)
+                compare(list.x + list.width, 1080 - toolsBarIn(top).reserved, j + ": the suggestions end at the tools")
+                top.destroy()
             }
         }
 

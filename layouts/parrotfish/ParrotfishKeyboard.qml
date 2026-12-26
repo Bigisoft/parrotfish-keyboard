@@ -8,6 +8,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import com.meego.maliitquick 1.0
 import Nemo.Configuration 1.0
+import com.jolla.keyboard 1.0
 import Parrotfish.Keyboard 1.0
 import "../.."
 import "arrangements.js" as Arrangements
@@ -209,23 +210,27 @@ KeyboardLayout {
     // again: Jolla reads a key's `active` only then).
     readonly property bool emojiAllowed: !_fieldKind.password
                                          && MInputMethodQuick.contentType === Maliit.FreeTextContentType
+    // Split landscape's emoji key (EmojiButtonKey) is there: a hold on it
+    // opens the tool line. Without it the middle column has a toggle.
+    readonly property bool splitEmojiKey: splitActive && emojiAllowed
     onEmojiAllowedChanged: {
         if (!emojiAllowed)
             emojiView = false
         if (splitActive)
             _relayoutLater.restart()
     }
-    // One panel at a time: two would stack, the keyboard twice as tall. The
-    // handler ends voice input itself.
+    // One panel at a time (Tools.panelsClosedBy): two would stack, the
+    // keyboard twice as tall.
     function _closePanelsFor(opened) {
-        if (opened !== "emoji")
+        var closed = Tools.panelsClosedBy(opened)
+        if (closed.indexOf("emoji") >= 0)
             emojiView = false
-        if (opened !== "edit")
+        if (closed.indexOf("edit") >= 0)
             editView = false
     }
     // The text editing panel (edit/EditPanel.qml) instead of the rows, while
     // its switch is on, not during voice input nor a Chinese composition
-    // (toolsBlocked). The bar's edit button opens it. Open, the handler
+    // (toolsBlocked). The bar's edit tool opens it. Open, the handler
     // treats it as the slide on the spacebar: the word being typed goes in
     // as typed, and no word is taken back while the cursor moves.
     property bool editView: false
@@ -251,11 +256,54 @@ KeyboardLayout {
         defaultValue: true
     }
     readonly property var _handlerInUse: typeof keyboard !== "undefined" ? keyboard.inputHandler : null
+
+    // The smart bar's state (plugin/qml/ToolsBar.qml in the handlers' bars
+    // reads it, the rules are tools.js). The tool line: the tools setting's
+    // entries available here (Tools.line); a password field: edit only.
+    readonly property var toolsLine: Tools.line(toolsConfig.value, {
+        "emoji": emojiAllowed, "edit": editPanelOn,
+        "voice": voiceEnabled && !!_handlerInUse && typeof _handlerInUse.startVoice === "function"
+    })
+    // The tool whose panel is open: lit in the line.
+    readonly property string openTool: Tools.openTool(emojiView, voiceView, editView)
     readonly property bool toolsBlocked: !!_handlerInUse && _handlerInUse.toolsBlocked === true
+    // The bar's quick slot and end control on the added keys' side.
+    readonly property bool toolsLeft: _keysLeft
+    // The tool line asked for with the toggle (the bar sets it): until the
+    // next character key, another field or the keyboard hides.
+    property bool toolsLatched: false
+    // The automatic tool line (an empty field, a field that never predicts)
+    // closed with its end control (the bar sets it): until another field,
+    // the keyboard hides, the field is emptied or another layout is shown;
+    // not on every key.
+    property bool toolsDismissed: false
+    // When a character key was last pressed (Clock, ms): a tool tap this
+    // soon is a stray hit (Tools.tapCounts).
+    property double lastCharacterPress: 0
+    // The handler's fact, as its bar has it: the field reported that it
+    // holds nothing, and nothing was sent since.
+    readonly property bool _fieldEmpty: !!_handlerInUse && _handlerInUse.fieldEmpty === true
+    on_FieldEmptyChanged: if (_fieldEmpty) toolsDismissed = false
+    function runTool(tool, held) {
+        if (tool === "emoji") {
+            emojiView = !emojiView
+        } else if (tool === "edit") {
+            editView = !editView
+        } else if (tool === "voice") {
+            if (_handlerInUse && typeof _handlerInUse.startVoice === "function")
+                _handlerInUse.startVoice()
+        }
+    }
+    ConfigurationValue {
+        id: toolsConfig
+        key: "/apps/parrotfish-keyboard/tools"   // tool ids, space separated ("": Tools.defaultOrder)
+        defaultValue: ""
+    }
     // A password field, also once shown.
     readonly property bool passwordField: _fieldKind.password
     // Voice input's panel (voice/VoicePanel.qml) instead of the rows.
     property bool voiceView: false
+    // Here, not in runTool: the handler sets it, also when voice comes back.
     onVoiceViewChanged: if (voiceView) _closePanelsFor("voice")
     // The voice package and its model are installed, and voice isn't off.
     // Not on the Chinese layout: the speech model has no Chinese.
@@ -279,6 +327,8 @@ KeyboardLayout {
         if (!layoutInUse) {
             emojiView = false
             editView = false
+            toolsLatched = false
+            toolsDismissed = false
         }
         _updateAutocaps()
     }
@@ -658,6 +708,21 @@ KeyboardLayout {
     // by _placeNumbers().
     readonly property int _numberRowHeight: numberRowOn ? Math.round(keyHeight * numberRowPercent / 100) : 0
 
+    // The next character key ends the latched tool line (Tools.latchAfterKey)
+    // and stamps the press for the tap rule. Only while this layout is shown.
+    Connections {
+        target: parrotfishLayout.layoutInUse ? keyboard : null
+        onLastPressedKeyChanged: {
+            var key = keyboard.lastPressedKey
+            if (!key)
+                return
+            if (key.keyType === KeyType.CharacterKey)
+                parrotfishLayout.lastCharacterPress = Clock.now()
+            parrotfishLayout.toolsLatched = Tools.latchAfterKey(parrotfishLayout.toolsLatched, key.keyType,
+                                                                KeyType.CharacterKey)
+        }
+    }
+
     Item {
         id: numberRow
         visible: parrotfishLayout.numberRowOn && parrotfishLayout._rowsShown
@@ -774,8 +839,15 @@ KeyboardLayout {
 
     Connections {
         target: MInputMethodQuick
+        // Another field: the tool line as the field asks for it.
+        onFocusTargetChanged: {
+            parrotfishLayout.toolsLatched = false
+            parrotfishLayout.toolsDismissed = false
+        }
         onActiveChanged: {
             if (!MInputMethodQuick.active) {
+                parrotfishLayout.toolsLatched = false
+                parrotfishLayout.toolsDismissed = false
                 parrotfishLayout.emojiView = false
                 parrotfishLayout.editView = false
                 parrotfishLayout.voiceView = false

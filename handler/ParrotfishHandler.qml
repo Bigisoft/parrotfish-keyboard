@@ -137,9 +137,20 @@ InputHandler {
     property string _voiceBefore: ""
     property string _voicePrefix: ""
     readonly property bool voiceActive: Voice.state !== "off"
-    // The text editing panel closes meanwhile (the layout's toolsBlocked).
+    // The smart bar's tools are off meanwhile (the layout's toolsBlocked).
     readonly property bool toolsBlocked: voiceActive
     readonly property bool _emptyField: preedit === "" && MInputMethodQuick.surroundingText === ""
+    // The field reported that it is empty (one that reports nothing is not
+    // known to be), and nothing was sent since: the smart bar's automatic
+    // tool line, and the layout's dismissal of it.
+    // Not through _emptyField: as a report comes in, that one may still
+    // hold its last value when _sentUnreported goes.
+    readonly property bool fieldEmpty: MInputMethodQuick.surroundingTextValid && MInputMethodQuick.surroundingText === "" && preedit === ""
+                                       && !_sentUnreported
+    // Text was sent to the field and no report came since. A terminal's
+    // empty reports tell nothing: there until another field, or the
+    // keyboard is hidden.
+    property bool _sentUnreported: false
 
     // The layout's arrangement (qwerty, azerty, jcuken...): the language it
     // was last used for is remembered per layout.
@@ -246,6 +257,7 @@ InputHandler {
         deleteDrag.stop()
         _ownChange()
         if (showApplicationSuggestions) {
+            _noteSent(text)
             MInputMethodQuick.sendCommit(text, -MInputMethodQuick.cursorPosition,
                                          MInputMethodQuick.surroundingText.length)
             _awaitingReport = false   // not followed: the field's text
@@ -262,13 +274,17 @@ InputHandler {
         _awaitingReport = false
     }
 
-    onPaste: pasteText(Clipboard.text)
+    onPaste: {
+        keyboard.expandedPaste = false
+        pasteText(Clipboard.text)
+    }
 
     // `text`, typed after the word being written.
     function pasteText(text) {
         deleteDrag.stop()
         inputHandler._ownChange()
         inputHandler.commit(inputHandler.preedit)
+        _noteSent(text)
         MInputMethodQuick.sendCommit(text)
         inputHandler._awaitingReport = false
     }
@@ -291,6 +307,7 @@ InputHandler {
         _recentCorrections = []
         _recentUndos = []
         if (active) {
+            _sentUnreported = false
             _updateLayout()
             _contextChanged("open")
             takeBackCheck.restart()
@@ -347,6 +364,7 @@ InputHandler {
         onFocusTargetChanged: {
             inputHandler._leaveField()
             inputHandler._awaitingReport = false   // else a terminal's text would stay the context
+            inputHandler._sentUnreported = false
             inputHandler._logField("focus target, active editor " + activeEditor)
         }
     }
@@ -401,6 +419,11 @@ InputHandler {
     // The emoticon right before the cursor ({ text, emoji }), or null; the
     // word being typed counts (:P). Some apps report that word in their text.
     readonly property var emoticonBefore: Emoticons.atEnd(_textBeforeWord() + preedit)
+    // Its emoji, offered in the smart bar; none in a password field (also
+    // a shown one), where the only tool must stay itself.
+    readonly property string _barOffer: emoticonBefore && !MInputMethodQuick.hiddenText
+                                        && !(keyboard.layout && keyboard.layout.passwordField === true)
+                                        ? emoticonBefore.emoji : ""
 
     function _textBeforeWord() {
         return preedit !== "" ? _wordContext : _currentTextBefore()
@@ -525,6 +548,8 @@ InputHandler {
     function _fieldReported(why) {
         var late = _awaitingReport
         _reported = true
+        if (!fieldWriter.maybeTerminal())
+            _sentUnreported = false
         if (_undone !== null
                 && FieldText.sameEnd(FieldText.before(MInputMethodQuick), _undone.before + _undone.typed + _undone.suffix))
             _undone.shown = true
@@ -567,6 +592,12 @@ InputHandler {
         _resetKept = true
         _interruptedCommitted = committed
         preedit = ""
+    }
+
+    // `text` is about to be sent (before: a report may come at once).
+    function _noteSent(text) {
+        if (text)
+            _sentUnreported = true
     }
 
     // A key, a pick or a commit of ours changes the field.
@@ -1148,6 +1179,7 @@ InputHandler {
             return
         var sent = _voicePrefix + text
         _ownChange()
+        _noteSent(sent)
         MInputMethodQuick.sendCommit(sent)
         _committedOutside(_voiceBefore + sent, "voice")
     }
@@ -1176,6 +1208,7 @@ InputHandler {
             if (inputHandler.active)
                 predictionEngine.log("keyboard " + (MInputMethodQuick.active ? "shown" : "hidden"))
             if (!MInputMethodQuick.active) {
+                inputHandler._sentUnreported = false
                 Voice.pause()
                 return
             }
@@ -1244,6 +1277,7 @@ InputHandler {
         if (back === null || preedit !== back.word || text.substr(0, preedit.length) !== preedit)
             predictionEngine.committed(base, text)   // learned once kept (not again if taken back unchanged)
         _awaitingReport = true
+        _noteSent(text)
         // A word taken back before a space: a space typed after it replaces that one.
         if (hadWord)
             fieldWriter.commitWord(text, back !== null && back.next === " " && text.slice(-1) === " ", replaced)
@@ -1553,29 +1587,23 @@ InputHandler {
 
     topItem: Component {
         TopItem {
-            // The emoji button, above the suggestions (z), which are clipped at its edge.
-            EmojiBarButton {
-                id: emojiButton
-
+            // The smart bar (ToolsBar): the tools at the end, above the
+            // suggestions (z), which end at them (reserved) and fade out
+            // under the tool line (typingOpacity).
+            ToolsBar {
+                id: toolsBar
+                objectName: "toolsBar"
+                anchors.fill: parent
                 z: 1
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
                 layout: keyboard.layout
-                allowed: !inputHandler.voiceActive
-                // The emoji for the emoticon before the cursor, or "".
-                offer: !open && inputHandler.emoticonBefore ? inputHandler.emoticonBefore.emoji : ""
-                onOfferTaken: inputHandler.replaceEmoticon()
-                onToggleRequested: keyboard.layout.emojiView = !keyboard.layout.emojiView
-            }
-
-            // The text editing panel's, next to the emoji button.
-            EditBarButton {
-                id: editButton
-                z: 1
-                anchors { right: emojiButton.left; top: parent.top; bottom: parent.bottom }
-                width: available ? height : 0
-                layout: keyboard.layout
-                allowed: !inputHandler.voiceActive
-                onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
+                handler: inputHandler
+                emptyField: inputHandler.fieldEmpty
+                pasteEnabled: keyboard.pasteEnabled === true
+                predicts: true
+                appSuggestions: inputHandler.showApplicationSuggestions
+                hint: hintArea.visible
+                deleting: deleteBar.covering
+                offer: inputHandler._barOffer
             }
 
             Item {
@@ -1606,7 +1634,9 @@ InputHandler {
             // A drag from Backspace, or the hint, over the suggestions.
             DeleteBar {
                 id: deleteBar
-                anchors { left: parent.left; right: editButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
                 z: 3
                 visible: !inputHandler.voiceActive
                 drag: inputHandler.deleteDrag
@@ -1616,10 +1646,14 @@ InputHandler {
             // empty bar. Centred with an icon, unlike a suggestion.
             BarHint {
                 id: hintArea
-                anchors { left: parent.left; right: editButton.left; top: parent.top; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || predictionList.count === 0)
                          && !deleteBar.covering
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 warning: predictionEngine.dictionaryProblem === "unusable"
                 text: inputHandler._dictionaryHint
             }
@@ -1630,7 +1664,11 @@ InputHandler {
                 visible: !inputHandler.voiceActive && !deleteBar.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 anchors.fill: undefined
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: editButton.left }
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
+                          leftMargin: toolsBar.mirrored ? toolsBar.reserved : 0
+                          rightMargin: toolsBar.mirrored ? 0 : toolsBar.reserved }
+                opacity: toolsBar.typingOpacity
+                enabled: opacity > 0
                 clip: true
                 handler: inputHandler
                 model: inputHandler.showApplicationSuggestions ? suggestionModel: predictionEngine
@@ -1663,6 +1701,14 @@ InputHandler {
         MiddleColumn {
             id: verticalContainer
             layout: keyboard.layout
+            // The tool line's facts, as the bar's ToolsBar.
+            handler: inputHandler
+            emptyField: inputHandler.fieldEmpty
+            pasteEnabled: keyboard.pasteEnabled === true
+            predicts: true
+            appSuggestions: inputHandler.showApplicationSuggestions
+            hint: columnHint.visible
+            deleting: deleteColumn.covering
 
             property int inactivePadding: Theme.paddingMedium
 
@@ -1675,7 +1721,10 @@ InputHandler {
             }
 
             BarHint {
-                anchors.fill: parent
+                id: columnHint
+                anchors { fill: parent; bottomMargin: verticalContainer.reserved }
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 visible: inputHandler._dictionaryHint !== "" && !inputHandler.voiceActive
                          && (inputHandler._emptyField || verticalList.count === 0)
                          && !deleteColumn.covering
@@ -1684,13 +1733,16 @@ InputHandler {
                 text: inputHandler._dictionaryHint
             }
 
-            // At the foot of the column: split landscape has no bar.
+            // At the foot of the column (above the toggle, if it is there):
+            // split landscape has no bar. Not while the tool line shows (it
+            // has the tool).
             EditBarButton {
                 id: editColumnButton
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+                          bottomMargin: verticalContainer.reserved }
                 height: available ? geometry.keyHeightLandscape : 0
                 layout: keyboard.layout
-                allowed: !inputHandler.voiceActive
+                allowed: !inputHandler.voiceActive && !verticalContainer.toolsShown
                 onToggleRequested: keyboard.layout.editView = !keyboard.layout.editView
             }
 
@@ -1699,6 +1751,8 @@ InputHandler {
 
                 anchors.fill: undefined
                 anchors { left: parent.left; right: parent.right; top: parent.top; bottom: editColumnButton.top }
+                opacity: verticalContainer.typingOpacity
+                enabled: opacity > 0
                 visible: !deleteColumn.covering
                          && !(inputHandler._dictionaryHint !== "" && inputHandler._emptyField)
                 handler: inputHandler

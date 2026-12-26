@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 ccontino84
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
-// The text editing panel's button, in the bar next to the emoji button, or
-// in split landscape's middle column, for the layout's panel
-// (layout.editView, which the handler changes on toggleRequested). None
-// while it isn't available: the switch is off (layout.editAllowed), voice
-// runs or Chinese is composed (allowed), or the layout has no such panel.
+// The text editing panel's button in split landscape's middle column (the
+// bar has the edit tool, ToolsBar), for the layout's panel (layout.editView,
+// which the handler changes on toggleRequested). None while it isn't
+// available: the switch is off (layout.editAllowed), voice runs or Chinese
+// is composed (allowed), the layout has no such panel, or the tools setting
+// leaves edit out of the layout's toolsLine (as the bar).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -18,6 +19,7 @@ BackgroundItem {
 
     readonly property bool available: allowed && layout !== null && layout !== undefined
                                       && layout.editView !== undefined && layout.editAllowed === true
+                                      && (layout.toolsLine === undefined || layout.toolsLine.indexOf("edit") >= 0)
     readonly property bool open: available && layout.editView === true
     readonly property string iconSource: open ? "image://theme/icon-m-keyboard" : "image://theme/icon-m-text-input"
 
