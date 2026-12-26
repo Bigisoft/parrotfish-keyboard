@@ -78,9 +78,15 @@ path = ["tests/qml/stubs/**", "tests/settings/stubs/**"]
 SPDX-FileCopyrightText = "2026 ccontino84"
 SPDX-License-Identifier = "LGPL-2.1-or-later"
 
+# Mozilla's model registry and Remote Settings records, cut to a few pairs.
+[[annotations]]
+path = "tests/tools/translate/*.json"
+SPDX-FileCopyrightText = "Mozilla Foundation; 2026 ccontino84"
+SPDX-License-Identifier = "MPL-2.0"
+
 # No comments in these files (qmldir: Qt 5.6 on the phone; issue forms: GitHub; JSON).
 [[annotations]]
-path = ["plugin/qmldir", ".github/ISSUE_TEMPLATE/*.yml", "data/dictionaries.json", "data/chinese.json"]
+path = ["plugin/qmldir", ".github/ISSUE_TEMPLATE/*.yml", "data/dictionaries.json", "data/chinese.json", "data/translate.json"]
 SPDX-FileCopyrightText = "2026 ccontino84"
 SPDX-License-Identifier = "LGPL-2.1-or-later"
 

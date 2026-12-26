@@ -86,6 +86,7 @@ beside ONNX Runtime's and Silero VAD's notices). The downloader
 | ssplit-cpp (commit a311f98, github.com/browsermt/ssplit-cpp), University of Edinburgh | Apache-2.0 | none |
 | Marian's bundled libraries: CLI11 and half_float (BSD-3-Clause), cnpy, faiss (parts), mio, phf, spdlog, yaml-cpp, zstr (MIT), pathie-cpp (BSD-2-Clause), zlib (Zlib) | as named | none |
 | PCRE2 (the system's `libpcre2-8`), University of Cambridge | BSD-3-Clause | none; linked dynamically (statically, with its notice, in the zig fallback build) |
+| Firefox Translations models by Mozilla (github.com/mozilla/firefox-translations-models), downloaded by the user from the settings, not shipped | MPL-2.0 | none |
 
 The helper `parrotfish-translate` is our code (LGPL-2.1-or-later) linked
 statically with the engine above, which includes Apache-2.0 code

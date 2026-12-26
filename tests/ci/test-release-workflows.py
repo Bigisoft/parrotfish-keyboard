@@ -21,7 +21,7 @@ PACKAGES = (SOURCE / ".github/workflows/language-packages.yml").read_text(encodi
 ENGINE = (SOURCE / ".github/workflows/translate-engine.yml").read_text(encoding="utf-8")
 BUILD_RPM = (SOURCE / "ci/build-rpm.sh").read_text(encoding="utf-8")
 TRANSLATE = {name: (SOURCE / ".github/workflows" / name).read_text(encoding="utf-8")
-             for name in ("translate-engine.yml",)}
+             for name in ("translate-scheduled.yml", "translate-catalog.yml", "translate-engine.yml")}
 DRY = "${{ inputs.dry_run && 'dry-run-' || '' }}"
 
 
