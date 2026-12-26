@@ -5,6 +5,17 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 
 # Changelog
 
+## 1.6.2.6 (2026-12-26)
+
+A test build of a fork, not a Parrotfish release: 1.6.2.5 with update
+notices.
+
+- **Update notices:** once a day the phone asks GitHub whether a newer
+  release of this fork has been published, and shows one notification per
+  version; tap it to open the release page. Nothing is downloaded or
+  installed. Turn it off with *Check for updates* in the settings (one
+  switch for this keyboard and the other add-ons from the same author).
+
 ## 1.6.2.5 (2026-12-25)
 
 A test build of a fork, not a Parrotfish release: 1.6.2.4 with a lower

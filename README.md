@@ -10,10 +10,11 @@ Better typing for the Sailfish OS keyboard, in several languages at once.
 **Why Parrotfish?** Writing in more than one language on Sailfish means
 switching keyboards again and again, often in the middle of a sentence.
 Parrotfish follows the language you are writing instead. And it stays just
-a keyboard: fully open source, it changes nothing in the system, never
-goes online by itself (the only network access is a download you start in
-the settings: a language, the Chinese data, the speech model or a
-translation pack), and leaves out everything that isn't about typing.
+a keyboard: fully open source, it changes nothing in the system, sends
+nothing you type (it goes online for a download you start in the settings:
+a language, the Chinese data, the speech model or a translation pack, and
+once a day to ask whether a newer version is out, which you can turn off),
+and leaves out everything that isn't about typing.
 
 What it adds to Jolla's keyboard:
 
@@ -145,6 +146,19 @@ keyboard too; the languages then come from the settings. Since 1.5.2 the
 packages carry a signed build provenance, so its *Check build provenance*
 can be set to *Refuse unless verified*.
 
+## Update notices
+
+Once a day the phone asks GitHub whether a newer version of this fork
+(Bigisoft/parrotfish-keyboard) has been published. If there is one, you get
+a notification; tap it to open the release page, then install the new RPM as
+before. Nothing is downloaded or installed on its own, and the notice goes
+away once the update is installed. The languages releases are not versions
+of the keyboard and are never announced. Turn it off with *Check for
+updates* in the settings, or with `dconf write /apps/sfupdate/enabled
+false`: one switch for this keyboard and the other add-ons from the same
+author. Installing the original Parrotfish Keyboard, whose package has the
+same name, over this one removes the check with it.
+
 ## Uninstall
 
 From a terminal (Developer mode):
@@ -167,8 +181,12 @@ rm -r ~/.local/share/parrotfish-keyboard
 
 ## Safety and privacy
 
-- **Nothing leaves the phone.** The keyboard itself never connects to the
-  internet. The only access is a download you start in the settings:
+- **Nothing you type leaves the phone.** The keyboard itself never connects
+  to the internet. One access is not started by you: once a day a separate
+  program asks GitHub's public API for the newest release (see *Update
+  notices*; no account, nothing about you or the phone is sent beyond what
+  any request shows, and you can turn it off). The other is a download you
+  start in the settings:
   languages from Parrotfish's GitHub releases, the speech model from
   Hugging Face, translation packs from Mozilla. A separate program
   downloads them, and accepts only the files this version lists, checked
@@ -186,8 +204,9 @@ rm -r ~/.local/share/parrotfish-keyboard
   and settings to the stock keyboard. Jolla's own layouts are left as they
   are.
 - **No root, no extra permissions.** It installs like any app and runs
-  entirely as your user, inside Jolla's keyboard: no system services, no
-  programs that run as root, no added permission rules.
+  entirely as your user, inside Jolla's keyboard, plus a user timer for the
+  update check: no system services, no programs that run as root (the
+  package's install scripts apart), no added permission rules.
 - **Bug reports:** double-tap the version in Parrotfish's settings, then
   *Report a bug*. It opens a GitHub issue and fills in diagnostics: the versions, the keyboards and settings in use, and
   counts of learned data. They contain no words you typed. You see the

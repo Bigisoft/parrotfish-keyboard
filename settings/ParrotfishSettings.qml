@@ -191,6 +191,22 @@ Column {
         onClicked: pageStack.animatorPush(Qt.resolvedUrl("ParrotfishTranslate.qml"))
     }
 
+    // The daily check for a newer release (update/sfupdate-check), one switch
+    // for all of the author's add-ons; not part of Reset.
+    ConfigurationValue {
+        id: updateChecks
+        key: "/apps/sfupdate/enabled"
+        defaultValue: true
+    }
+
+    TextSwitch {
+        text: qsTr("Check for updates")
+        description: qsTr("Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.")
+        automaticCheck: false
+        checked: updateChecks.value !== false && updateChecks.value !== "false"
+        onClicked: updateChecks.value = !checked
+    }
+
     // The page Jolla loaded this section into (for the remorse popup).
     function _page() {
         for (var item = section.parent; item; item = item.parent)

@@ -722,6 +722,14 @@
             <numerusform>%n de activate</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Verifică actualizările</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>O dată pe zi întreabă GitHub dacă a apărut o versiune mai nouă a acestei tastaturi sau a celorlalte suplimente ale aceluiași autor și afișează o notificare. Se aplică tuturor.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>

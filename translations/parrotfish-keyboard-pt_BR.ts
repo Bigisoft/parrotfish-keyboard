@@ -721,6 +721,14 @@
             <numerusform>%n ativados</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Verificar atualizações</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Uma vez por dia, pergunta ao GitHub se há uma versão mais nova deste teclado ou dos outros complementos do mesmo autor e mostra uma notificação. Vale para todos.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>

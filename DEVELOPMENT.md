@@ -20,10 +20,11 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 | `voice/` | voice input (aarch64): the helper `parrotfish-voice` (`helper/`: microphone, Silero VAD, Parakeet through sherpa-onnx; its requests in `main.cpp`; `standin.cpp`, tones heard as words, for the emulator and the tests), `licenses/`; `fetch-deps.sh` downloads the prebuilt libraries into `deps/` |
 | `cjk/` | Chinese input (aarch64): the helper `parrotfish-cjk` (`helper/`: libime; its requests in `main.cpp`; `fakesession.cpp`, a few words, for the emulator); `fetch-deps.sh` downloads the pinned sources of fcitx5 (only its utility library is built) and libime into `deps/`, `patches/` are applied to them, `build-deps.sh` builds them (below); `licenses/` |
 | `helper-common/` | the helpers' line protocol (`protocol.h`) and seccomp network block (`sandbox.cpp`); `plugin/src/helperprocess.*` is the keyboard's side |
-| `downloader/` | `parrotfish-download`, the only program that uses the network, started by the settings: the speech model, the dictionaries and the pinyin data, as pinned, checked by SHA-256; its output in `main.cpp`; test `no-network` checks that the plugin and the keyboard's QML don't use the network |
+| `downloader/` | `parrotfish-download`, started by the settings (the only other program that uses the network is the update check, `update/`): the speech model, the dictionaries and the pinyin data, as pinned, checked by SHA-256; its output in `main.cpp`; test `no-network` checks that the plugin and the keyboard's QML don't use the network |
 | `settings/` | our section in Settings → Text input (`settings=` in both `.conf` files points to it, as XT9's does) |
 | `cli/` | `parrotfish`, a command that shows what the keyboard is learning (reads `learning.db`) |
 | `translations/` | the settings' and the voice panel's translations, `parrotfish-keyboard-<lang>.ts` (qsTr; the context is the QML file's name, a second argument tells gendered words apart: `qsTr("Off", "learning")`); new texts: `lupdate -no-obsolete -locations none settings handler layouts plugin/qml -ts translations/*.ts`, then translate them (Qt Linguist or by hand) and put back the SPDX header lupdate drops. Built with the SDK's Qt 5 `lrelease` (none on the PC: skipped), installed in `/usr/share/translations`, loaded by the plugin |
+| `update/` | the daily check for a newer release (*Update check*, below) |
 | `rpm/` | RPM spec (also used by SailfishOS:Chum, below) |
 | `tools/split-languages.py` | the RPM's file lists: each dictionary to its language package |
 | `tools/pf` | the developer front door (below): tests, lint, benchmark suite, comparisons, RPM |
@@ -39,6 +40,23 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 | `tests/settings/` | every settings page on the PC with the plugin and stand-ins for Silica; any QML warning fails it (ctest `settings`, needs `qmltestrunner`, `dbus-run-session` and `dconf`) |
 | `tests/tools/` | the data tools' corpus reading (ctest `corpus-tools`) |
 | `tests/bench/` | accuracy benchmarks: typos and autocorrect in running text (`sentence-bench`), next words (`nextword-bench`), single words (`typo-bench`), mixed languages (`lang-bench`) |
+
+## Update check
+
+`update/` holds the daily check for a newer release, shared by design with
+the author's other add-ons (sfvolume, sfeq and so on): every package ships
+its own copy of `sfupdate-check` (so no two own one file), a user service
+and timer, and one line in `/usr/share/sfupdate/repos.d/<package>`; only the
+directories are shared. The first copy to run in a day checks every
+registered package, with state and lock in `~/.cache/sfupdate`, so this
+keyboard's repository is also asked by the other add-ons' copies. Those take
+only `releases/latest`: publish dictionaries with `--latest=false`, or their
+check counts as failed and runs again every hour. This copy falls back to
+the list of releases then.
+
+The original package has the same name. When it replaces this one, `%preun`
+sees an update, so `%postun` takes the timer away once its file is gone.
+Tests: `tests/update/` (ctest `update-check`, `update-package`).
 
 ## Comments
 

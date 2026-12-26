@@ -36,6 +36,7 @@ class Scriptlets(unittest.TestCase):
         """The commands called, and whether the timer's enablement is left."""
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
+            at = root.as_posix()
             unit = root / f"usr/lib/systemd/user/{TIMER}"
             wants = root / f"etc/systemd/user/user-session.target.wants/{TIMER}"
             for path in (unit, wants):
@@ -47,10 +48,10 @@ class Scriptlets(unittest.TestCase):
             stubs.mkdir()
             for command in ("systemctl", "systemctl-user", "loginctl"):
                 said = "echo '1 100000 defaultuser seat0'" if command == "loginctl" and session else ":"
-                (stubs / command).write_text(f'#!/bin/sh\necho "{command} $*" >> "{root}/calls"\n{said}\n')
+                (stubs / command).write_text(f'#!/bin/sh\necho "{command} $*" >> "{at}/calls"\n{said}\n')
                 (stubs / command).chmod(0o755)
-            script = scriptlet(section).replace("/usr/lib/systemd", f"{root}/usr/lib/systemd") \
-                                       .replace("/etc/systemd", f"{root}/etc/systemd")
+            script = scriptlet(section).replace("/usr/lib/systemd", f"{at}/usr/lib/systemd") \
+                                       .replace("/etc/systemd", f"{at}/etc/systemd")
             subprocess.run(["sh", "-e", "-c", script, "scriptlet", str(count)], check=True,
                            env={"PATH": f"{stubs}:/usr/bin:/bin"})
             calls = root / "calls"

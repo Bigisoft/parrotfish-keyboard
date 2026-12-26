@@ -722,6 +722,14 @@
             <numerusform>Увімкнено: %n</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Перевіряти оновлення</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Раз на день запитує GitHub, чи вийшла новіша версія цієї клавіатури або інших доповнень того самого автора, і показує сповіщення. Діє для всіх.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>

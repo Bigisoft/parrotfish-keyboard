@@ -721,6 +721,14 @@
             <numerusform>%n ενεργές</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Έλεγχος για ενημερώσεις</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Μία φορά την ημέρα ρωτά το GitHub αν έχει βγει νεότερη έκδοση αυτού του πληκτρολογίου ή των άλλων πρόσθετων του ίδιου δημιουργού και εμφανίζει ειδοποίηση. Ισχύει για όλα.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>

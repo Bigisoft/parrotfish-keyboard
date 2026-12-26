@@ -721,6 +721,14 @@
             <numerusform>%n päällä</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Tarkista päivitykset</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Kysyy kerran päivässä GitHubilta, onko tästä näppäimistöstä tai saman tekijän muista lisäosista ilmestynyt uudempi versio, ja näyttää ilmoituksen. Koskee niitä kaikkia.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+[Unit]
+Description=Check for a newer version of parrotfish-keyboard
+After=dbus.socket
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/libexec/parrotfish-keyboard/sfupdate-check

@@ -721,6 +721,14 @@
             <numerusform>%n aan</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Controleren op updates</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Vraagt GitHub eenmaal per dag of er een nieuwere versie van dit toetsenbord of van de andere add-ons van dezelfde maker is, en toont een melding. Geldt voor allemaal.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>

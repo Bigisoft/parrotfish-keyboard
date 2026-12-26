@@ -721,6 +721,14 @@
             <numerusform>%n på</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Se etter oppdateringer</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Spør GitHub én gang om dagen om det finnes en nyere versjon av dette tastaturet eller av de andre tilleggene fra samme utvikler, og viser et varsel. Gjelder alle.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>

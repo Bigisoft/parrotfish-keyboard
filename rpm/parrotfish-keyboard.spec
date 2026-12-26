@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
 Name:       parrotfish-keyboard
-Version:    1.6.2.5
+Version:    1.6.2.6
 Release:    1
 Summary:    Better suggestions and autocorrect for the Sailfish OS keyboard
 URL:        https://github.com/ccontino84/parrotfish-keyboard
@@ -110,6 +110,11 @@ BuildRequires:  pkgconfig(libpcre2-8)
 %endif
 Requires:   jolla-keyboard
 Requires:   qt5-qtdeclarative
+# The daily check for a newer release (update/sfupdate-check): Python,
+# dconf and gdbus.
+Requires:   python3-base
+Requires:   dconf
+Requires:   glib2
 # No Requires on a language package: each would wait for the other when
 # installed one file at a time (from the Files app). Without one, the
 # keyboard types without suggestions, and the settings say so.
@@ -323,6 +328,12 @@ cmake --build build-rpm -- %{?_smp_mflags}
 DESTDIR=%{buildroot} cmake --install build-rpm
 # The dictionaries go to the language packages.
 python3 -I tools/split-languages.py %{buildroot}%{_datadir}/%{name} %{_datadir}/%{name}
+# The daily check for a newer release, as in the author's other add-ons: each
+# ships its own copy of the script and one line in sfupdate/repos.d.
+install -D -m 755 update/sfupdate-check %{buildroot}%{_libexecdir}/%{name}/sfupdate-check
+install -D -m 644 update/%{name}-update.service %{buildroot}%{_prefix}/lib/systemd/user/%{name}-update.service
+install -D -m 644 update/%{name}-update.timer %{buildroot}%{_prefix}/lib/systemd/user/%{name}-update.timer
+install -D -m 644 update/%{name}.repo %{buildroot}%{_datadir}/sfupdate/repos.d/%{name}
 
 # Restart the keyboard (a systemd user service) so that it loads the new
 # files: systemctl-user (Sailfish's systemd package) runs systemctl --user for
@@ -330,9 +341,42 @@ python3 -I tools/split-languages.py %{buildroot}%{_datadir}/%{name} %{_datadir}/
 %posttrans
 systemctl-user try-restart maliit-server.service || :
 
+# The update check: its timer enabled for every user and started in the
+# running session (the check also withdraws the notice of the version just
+# installed).
+%post
+systemctl --global enable %{name}-update.timer >/dev/null 2>&1 || :
+if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+    systemctl-user daemon-reload >/dev/null 2>&1 || :
+    systemctl-user start %{name}-update.timer >/dev/null 2>&1 || :
+    systemctl-user start --no-block %{name}-update.service >/dev/null 2>&1 || :
+fi
+
+%preun
+if [ $1 -eq 0 ]; then
+    if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+        systemctl-user stop %{name}-update.timer %{name}-update.service >/dev/null 2>&1 || :
+    fi
+    systemctl --global disable %{name}-update.timer >/dev/null 2>&1 || :
+fi
+
 %postun
 if [ $1 -eq 0 ]; then
     systemctl-user try-restart maliit-server.service || :
+fi
+# The original project's package has the same name: installed over this one
+# it takes the update check's files away, and %preun above sees an update.
+# The timer must go too.
+if [ $1 -ne 0 ] && [ ! -e /usr/lib/systemd/user/%{name}-update.timer ]; then
+    if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+        systemctl-user stop %{name}-update.timer %{name}-update.service >/dev/null 2>&1 || :
+    fi
+    systemctl --global disable %{name}-update.timer >/dev/null 2>&1 || :
+    # systemd may refuse to disable a unit whose file is gone.
+    rm -f /etc/systemd/user/user-session.target.wants/%{name}-update.timer
+    if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+        systemctl-user daemon-reload >/dev/null 2>&1 || :
+    fi
 fi
 
 %posttrans languages-latin
@@ -390,8 +434,15 @@ fi
 %{_bindir}/parrotfish
 %{_datadir}/translations/parrotfish-keyboard-*.qm
 %{_datadir}/%{name}
-# parrotfish-download; with devtools also pf-query and the benchmarks.
+# parrotfish-download, the update check; with devtools also pf-query and the
+# benchmarks.
 %{_libexecdir}/%{name}
+%{_prefix}/lib/systemd/user/%{name}-update.service
+%{_prefix}/lib/systemd/user/%{name}-update.timer
+# Shared with the author's other add-ons: the same directories in each.
+%dir %{_datadir}/sfupdate
+%dir %{_datadir}/sfupdate/repos.d
+%{_datadir}/sfupdate/repos.d/%{name}
 %if %{voiceui}
 %{_libexecdir}/%{name}-voice
 %endif

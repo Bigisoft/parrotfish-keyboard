@@ -723,6 +723,14 @@
             <numerusform>%n vklopljenih</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Preverjaj posodobitve</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Enkrat na dan vpraša GitHub, ali je izšla novejša različica te tipkovnice ali drugih dodatkov istega avtorja, in prikaže obvestilo. Velja za vse.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>

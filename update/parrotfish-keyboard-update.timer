@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 ccontino84
+# SPDX-License-Identifier: LGPL-2.1-or-later
+[Unit]
+Description=Daily check for a newer version of parrotfish-keyboard
+
+[Timer]
+Unit=parrotfish-keyboard-update.service
+OnStartupSec=10min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=user-session.target

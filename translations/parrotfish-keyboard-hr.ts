@@ -722,6 +722,14 @@
             <numerusform>%n uključenih</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Provjeravaj ažuriranja</translation>
+    </message>
+    <message>
+        <source>Once a day, asks GitHub whether a newer version of this keyboard or of the other add-ons from the same author is out, and shows a notification. Applies to all of them.</source>
+        <translation>Jednom dnevno pita GitHub je li izašla novija verzija ove tipkovnice ili drugih dodataka istog autora i prikazuje obavijest. Vrijedi za sve.</translation>
+    </message>
 </context>
 <context>
     <name>ParrotfishTyping</name>
